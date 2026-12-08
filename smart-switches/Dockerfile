@@ -1,7 +1,7 @@
 ARG BUILD_FROM
 ARG GO_BASE
 
-FROM golang:1.25 AS go
+FROM golang:1.26 AS go
 
 FROM $BUILD_FROM AS homeassistant
 
@@ -16,7 +16,7 @@ COPY ./site/public /smartswitches/site/public
 
 WORKDIR /smartswitches/server
 RUN go get ./...
-RUN CG_ENABLED=0 go build -o server .
+RUN CGO_ENABLED=0 go build -o server .
 
 COPY run.sh /
 RUN chmod a+x /run.sh

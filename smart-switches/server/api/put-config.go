@@ -6,6 +6,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/lucaspopp0/ha-smart-switches/smart-switches/config"
+	"github.com/lucaspopp0/ha-smart-switches/smart-switches/model"
 )
 
 type PutConfigRequest struct {
@@ -28,12 +29,14 @@ func (s *server) RegisterPutConfig(api huma.API) {
 }
 
 func (s *server) putConfig(ctx context.Context, req *PutConfigRequest) (*PutConfigResponse, error) {
-	err := req.Body.WriteFile()
+	if req.Body.Switches == nil {
+		req.Body.Switches = map[string]model.Switch{}
+	}
+
+	err := s.store.ReplaceConfig(ctx, &req.Body)
 	if err != nil {
 		return nil, err
 	}
-
-	s.cfg = req.Body
 
 	return &PutConfigResponse{
 		Body: req.Body,

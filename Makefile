@@ -11,6 +11,18 @@ tidy-server:
 	go fmt ./...
 .PHONY: tidy-server
 
+lint-server:
+	@$(MAKE) -C $(ADDON_ROOT)/server lint
+.PHONY: lint-server
+
+test-server:
+	@$(MAKE) -C $(ADDON_ROOT)/server unit-test
+.PHONY: test-server
+
+generate-mocks:
+	@$(MAKE) -C $(ADDON_ROOT)/server generate
+.PHONY: generate-mocks
+
 build-server:
 	@cd $(ADDON_ROOT); \
 	\

@@ -5,22 +5,14 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/danielgtaylor/huma/v2/humatest"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/logstore"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lucaspopp0/ha-smart-switches/smart-switches/model"
 )
-
-func newLogsTestAPI(t *testing.T) humatest.TestAPI {
-	t.Helper()
-
-	_, api := humatest.New(t)
-
-	s := &server{logs: logstore.New(t.TempDir(), 10)}
-	s.RegisterPostLogs(api)
-	s.RegisterGetLogs(api)
-
-	return api
-}
 
 func logsBody(switchName string, entries ...map[string]any) map[string]any {
 	if entries == nil {
@@ -39,140 +31,178 @@ func logEntry(seq int, msg string) map[string]any {
 	return map[string]any{"seq": seq, "t": seq * 1000, "lvl": "info", "msg": msg}
 }
 
-func decode[T any](t *testing.T, body []byte) T {
-	t.Helper()
+func TestPostLogs(t *testing.T) {
+	received := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 
-	var v T
-	if err := json.Unmarshal(body, &v); err != nil {
-		t.Fatalf("failed to decode %q: %v", body, err)
-	}
+	t.Run("stores entries with estimated times", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.nowFunc = func() time.Time { return received }
+		h.RegisterPostLogs(h.API)
 
-	return v
+		h.MockStore.EXPECT().
+			AppendLogs(mock.Anything, "kitchen", []model.LogEntry{
+				{Seq: 1, UptimeMs: 1000, Level: "info", Message: "a", Time: received.Add(-9 * time.Second)},
+				{Seq: 2, UptimeMs: 2000, Level: "info", Message: "b", Time: received.Add(-8 * time.Second)},
+			}).
+			Return(2, nil)
+
+		// Status must be exactly 200: the firmware doesn't accept other 2xx codes
+		resp := h.API.Post("/api/logs", logsBody("kitchen", logEntry(1, "a"), logEntry(2, "b")))
+		require.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
+
+		var got PostLogsResponseBody
+		require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &got))
+		assert.Equal(t, 2, got.Accepted)
+	})
+
+	t.Run("uses receipt time for entries from before a reboot", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.nowFunc = func() time.Time { return received }
+		h.RegisterPostLogs(h.API)
+
+		// t=50s is ahead of the reported uptime of 10s
+		h.MockStore.EXPECT().
+			AppendLogs(mock.Anything, "kitchen", []model.LogEntry{
+				{Seq: 1, UptimeMs: 50_000, Level: "info", Message: "old", Time: received},
+			}).
+			Return(1, nil)
+
+		body := logsBody("kitchen", map[string]any{"seq": 1, "t": 50_000, "lvl": "info", "msg": "old"})
+		resp := h.API.Post("/api/logs", body)
+		require.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
+	})
+
+	t.Run("accepts an unconfigured switch", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterPostLogs(h.API)
+
+		h.MockStore.EXPECT().AppendLogs(mock.Anything, "brand new switch", mock.Anything).Return(1, nil)
+
+		resp := h.API.Post("/api/logs", logsBody("brand new switch", logEntry(1, "hello")))
+		assert.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
+	})
+
+	t.Run("accepts an empty batch", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterPostLogs(h.API)
+
+		h.MockStore.EXPECT().AppendLogs(mock.Anything, "kitchen", mock.Anything).Return(0, nil)
+
+		resp := h.API.Post("/api/logs", logsBody("kitchen"))
+		assert.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
+	})
+
+	t.Run("store failure is a 500", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterPostLogs(h.API)
+
+		h.MockStore.EXPECT().AppendLogs(mock.Anything, "kitchen", mock.Anything).Return(0, assert.AnError)
+
+		resp := h.API.Post("/api/logs", logsBody("kitchen", logEntry(1, "a")))
+		assert.Equal(t, http.StatusInternalServerError, resp.Code, resp.Body.String())
+	})
+
+	t.Run("rejects invalid bodies", func(t *testing.T) {
+		tooMany := make([]map[string]any, 101)
+		for i := range tooMany {
+			tooMany[i] = logEntry(i, "x")
+		}
+
+		tests := map[string]map[string]any{
+			"empty switch":     logsBody("", logEntry(1, "a")),
+			"long switch":      logsBody(strings.Repeat("x", 101), logEntry(1, "a")),
+			"long message":     logsBody("kitchen", logEntry(1, strings.Repeat("x", 501))),
+			"too many entries": logsBody("kitchen", tooMany...),
+			"negative uptime":  {"switch": "kitchen", "uptime_ms": -1, "logs": []any{}},
+			"missing logs":     {"switch": "kitchen", "uptime_ms": 1},
+		}
+
+		for name, body := range tests {
+			t.Run(name, func(t *testing.T) {
+				h := newServerHarness(t)
+				h.RegisterPostLogs(h.API)
+
+				resp := h.API.Post("/api/logs", body)
+				assert.Equal(t, http.StatusUnprocessableEntity, resp.Code, resp.Body.String())
+			})
+		}
+	})
+
+	t.Run("rejects an oversized body", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterPostLogs(h.API)
+
+		big := logsBody("kitchen", logEntry(1, strings.Repeat("x", 400)))
+		big["version"] = strings.Repeat("v", 20_000)
+
+		resp := h.API.Post("/api/logs", big)
+		assert.Equal(t, http.StatusRequestEntityTooLarge, resp.Code, resp.Body.String())
+	})
 }
 
-func TestPostLogsStoresEntries(t *testing.T) {
-	api := newLogsTestAPI(t)
+func TestGetLogs(t *testing.T) {
+	t.Run("returns stored entries", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterGetLogs(h.API)
 
-	// Status must be exactly 200: the firmware doesn't accept other 2xx codes
-	resp := api.Post("/api/logs", logsBody("kitchen", logEntry(1, "a"), logEntry(2, "b")))
-	if resp.Code != http.StatusOK {
-		t.Fatalf("expected 200, got %d: %s", resp.Code, resp.Body.String())
-	}
+		at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+		h.MockStore.EXPECT().ListLogs(mock.Anything, "kitchen").Return([]model.LogEntry{
+			{Seq: 1, UptimeMs: 1000, Level: "warn", Message: "a", Time: at},
+		}, nil)
 
-	if got := decode[PostLogsResponseBody](t, resp.Body.Bytes()); got.Accepted != 2 {
-		t.Fatalf("expected 2 accepted, got %d", got.Accepted)
-	}
+		resp := h.API.Get("/api/logs?switch=kitchen")
+		require.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
 
-	resp = api.Get("/api/logs?switch=kitchen")
-	if resp.Code != http.StatusOK {
-		t.Fatalf("expected 200, got %d: %s", resp.Code, resp.Body.String())
-	}
+		var got GetLogsResponseBody
+		require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &got))
+		assert.Equal(t, []LogEntry{{Seq: 1, UptimeMs: 1000, Level: "warn", Message: "a", Time: at}}, got.Logs)
+	})
 
-	got := decode[GetLogsResponseBody](t, resp.Body.Bytes())
-	if len(got.Logs) != 2 || got.Logs[0].Message != "a" || got.Logs[1].Message != "b" {
-		t.Fatalf("unexpected logs: %+v", got.Logs)
-	}
-	if got.Logs[0].Time.IsZero() {
-		t.Fatal("expected a time to be estimated")
-	}
+	t.Run("no entries serializes as an empty array", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterGetLogs(h.API)
+
+		h.MockStore.EXPECT().ListLogs(mock.Anything, "nobody").Return(nil, nil)
+
+		resp := h.API.Get("/api/logs?switch=nobody")
+		require.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
+		assert.Contains(t, resp.Body.String(), `"logs":[]`)
+	})
+
+	t.Run("requires a switch", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterGetLogs(h.API)
+
+		resp := h.API.Get("/api/logs")
+		assert.Equal(t, http.StatusUnprocessableEntity, resp.Code, resp.Body.String())
+	})
+
+	t.Run("store failure is a 500", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterGetLogs(h.API)
+
+		h.MockStore.EXPECT().ListLogs(mock.Anything, "kitchen").Return(nil, assert.AnError)
+
+		resp := h.API.Get("/api/logs?switch=kitchen")
+		assert.Equal(t, http.StatusInternalServerError, resp.Code, resp.Body.String())
+	})
 }
 
-func TestPostLogsIgnoresResentEntries(t *testing.T) {
-	api := newLogsTestAPI(t)
+func TestEstimateLogTime(t *testing.T) {
+	received := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 
-	api.Post("/api/logs", logsBody("kitchen", logEntry(1, "a")))
-	resp := api.Post("/api/logs", logsBody("kitchen", logEntry(1, "a"), logEntry(2, "b")))
-
-	if got := decode[PostLogsResponseBody](t, resp.Body.Bytes()); got.Accepted != 1 {
-		t.Fatalf("expected 1 accepted, got %d", got.Accepted)
+	tests := map[string]struct {
+		reported, entry int64
+		want            time.Time
+	}{
+		"logged just now":        {reported: 10_000, entry: 10_000, want: received},
+		"logged earlier":         {reported: 10_000, entry: 4_000, want: received.Add(-6 * time.Second)},
+		"ahead means pre-reboot": {reported: 10_000, entry: 10_001, want: received},
 	}
 
-	resp = api.Get("/api/logs?switch=kitchen")
-	if got := decode[GetLogsResponseBody](t, resp.Body.Bytes()); len(got.Logs) != 2 {
-		t.Fatalf("expected 2 logs, got %+v", got.Logs)
-	}
-}
-
-func TestPostLogsAcceptsUnconfiguredSwitch(t *testing.T) {
-	api := newLogsTestAPI(t)
-
-	resp := api.Post("/api/logs", logsBody("brand new switch", logEntry(1, "hello")))
-	if resp.Code != http.StatusOK {
-		t.Fatalf("expected 200, got %d: %s", resp.Code, resp.Body.String())
-	}
-}
-
-func TestPostLogsAcceptsEmptyBatch(t *testing.T) {
-	api := newLogsTestAPI(t)
-
-	resp := api.Post("/api/logs", logsBody("kitchen"))
-	if resp.Code != http.StatusOK {
-		t.Fatalf("expected 200, got %d: %s", resp.Code, resp.Body.String())
-	}
-}
-
-func TestPostLogsRejectsInvalidBodies(t *testing.T) {
-	api := newLogsTestAPI(t)
-
-	tooMany := make([]map[string]any, 101)
-	for i := range tooMany {
-		tooMany[i] = logEntry(i, "x")
-	}
-
-	cases := map[string]map[string]any{
-		"empty switch":     logsBody("", logEntry(1, "a")),
-		"long switch":      logsBody(strings.Repeat("x", 101), logEntry(1, "a")),
-		"long message":     logsBody("kitchen", logEntry(1, strings.Repeat("x", 501))),
-		"too many entries": logsBody("kitchen", tooMany...),
-		"negative uptime": {
-			"switch": "kitchen", "uptime_ms": -1, "logs": []any{},
-		},
-		"missing logs": {
-			"switch": "kitchen", "uptime_ms": 1,
-		},
-	}
-
-	for name, body := range cases {
+	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			resp := api.Post("/api/logs", body)
-			if resp.Code != http.StatusUnprocessableEntity {
-				t.Fatalf("expected 422, got %d: %s", resp.Code, resp.Body.String())
-			}
+			assert.Equal(t, tc.want, estimateLogTime(received, tc.reported, tc.entry))
 		})
-	}
-}
-
-func TestPostLogsRejectsOversizedBody(t *testing.T) {
-	api := newLogsTestAPI(t)
-
-	big := logsBody("kitchen", logEntry(1, strings.Repeat("x", 400)))
-	big["version"] = strings.Repeat("v", 20_000)
-
-	resp := api.Post("/api/logs", big)
-	if resp.Code != http.StatusRequestEntityTooLarge {
-		t.Fatalf("expected 413, got %d: %s", resp.Code, resp.Body.String())
-	}
-}
-
-func TestGetLogsRequiresSwitch(t *testing.T) {
-	api := newLogsTestAPI(t)
-
-	resp := api.Get("/api/logs")
-	if resp.Code != http.StatusUnprocessableEntity {
-		t.Fatalf("expected 422, got %d: %s", resp.Code, resp.Body.String())
-	}
-}
-
-func TestGetLogsUnknownSwitchIsEmpty(t *testing.T) {
-	api := newLogsTestAPI(t)
-
-	resp := api.Get("/api/logs?switch=nobody")
-	if resp.Code != http.StatusOK {
-		t.Fatalf("expected 200, got %d: %s", resp.Code, resp.Body.String())
-	}
-
-	// Must serialize as [] rather than null
-	if !strings.Contains(resp.Body.String(), `"logs":[]`) {
-		t.Fatalf("expected an empty array, got %s", resp.Body.String())
 	}
 }

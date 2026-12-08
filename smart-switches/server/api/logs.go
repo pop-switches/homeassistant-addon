@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/logstore"
+	"github.com/lucaspopp0/ha-smart-switches/smart-switches/model"
 )
 
 const (
@@ -55,19 +55,22 @@ func (s *server) RegisterPostLogs(api huma.API) {
 }
 
 func (s *server) postLogs(ctx context.Context, req *PostLogsRequest) (*PostLogsResponse, error) {
-	entries := make([]logstore.Entry, 0, len(req.Body.Logs))
+	received := s.now().UTC()
+
+	entries := make([]model.LogEntry, 0, len(req.Body.Logs))
 	for _, l := range req.Body.Logs {
-		entries = append(entries, logstore.Entry{
+		entries = append(entries, model.LogEntry{
 			Seq:      l.Seq,
 			UptimeMs: l.UptimeMs,
 			Level:    l.Level,
 			Message:  l.Message,
+			Time:     estimateLogTime(received, req.Body.UptimeMs, l.UptimeMs),
 		})
 	}
 
 	// Unlike a button press, logs are accepted from switches that haven't been
 	// configured yet, since that is when they are most useful.
-	accepted, err := s.logs.Append(req.Body.Switch, req.Body.UptimeMs, entries)
+	accepted, err := s.store.AppendLogs(ctx, req.Body.Switch, entries)
 	if err != nil {
 		return nil, huma.Error500InternalServerError("Failed to store logs", err)
 	}
@@ -97,6 +100,18 @@ type LogEntry struct {
 	Time     time.Time `json:"time" doc:"Estimated time the entry was logged"`
 }
 
+// estimateLogTime converts a device uptime to wall-clock time, given the uptime
+// the device reported at the time of receipt. An entry whose uptime is ahead of
+// the reported one must be from before a reboot, so its real time can't be
+// derived and the time of receipt is used instead.
+func estimateLogTime(received time.Time, reportedUptimeMs, entryUptimeMs int64) time.Time {
+	if entryUptimeMs > reportedUptimeMs {
+		return received
+	}
+
+	return received.Add(-time.Duration(reportedUptimeMs-entryUptimeMs) * time.Millisecond)
+}
+
 func (s *server) RegisterGetLogs(api huma.API) {
 	huma.Register(api, huma.Operation{
 		Method:      http.MethodGet,
@@ -110,7 +125,7 @@ func (s *server) RegisterGetLogs(api huma.API) {
 }
 
 func (s *server) getLogs(ctx context.Context, req *GetLogsRequest) (*GetLogsResponse, error) {
-	stored, err := s.logs.List(req.Switch)
+	stored, err := s.store.ListLogs(ctx, req.Switch)
 	if err != nil {
 		return nil, huma.Error500InternalServerError("Failed to read logs", err)
 	}
