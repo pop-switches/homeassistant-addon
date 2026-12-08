@@ -27,7 +27,6 @@ body {
   border-radius: var(--radius-3);
   padding: var(--space-3);
   box-shadow: var(--shadow-5);
-  color: white;
 }
 
 .ToastRoot[data-state="open"] {
@@ -46,4 +45,12 @@ body {
 @keyframes toast-out {
   from { opacity: 1; }
   to { opacity: 0; }
+}
+
+/* Honor the user's reduced-motion preference (HA design guidelines) */
+@media (prefers-reduced-motion: reduce) {
+  .ToastRoot[data-state="open"],
+  .ToastRoot[data-state="closed"] {
+    animation: none;
+  }
 }
