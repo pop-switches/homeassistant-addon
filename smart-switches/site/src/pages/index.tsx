@@ -134,6 +134,19 @@ const IndexPage: React.FC<PageProps> = () => {
 
   let sw = currentSwitch ? config?.switches[currentSwitch] : undefined
 
+  // Testing only: fetch Home Assistant areas once on first open and log them.
+  // Failures are deliberately swallowed (console only) and never affect the UI.
+  React.useEffect(() => {
+    try {
+      createApi()
+        .listAreas()
+        .then(response => console.log("Areas:", response.areas))
+        .catch(e => console.warn("Failed to fetch areas:", e))
+    } catch (e) {
+      console.warn("Failed to fetch areas:", e)
+    }
+  }, [])
+
   React.useEffect(() => {
     if (loading) {
       return () => {}
