@@ -1,20 +1,17 @@
 import * as React from "react"
-import type { HeadFC, PageProps } from "gatsby"
 import { Text } from "@radix-ui/themes"
 
-import PageShell, { homePath, switchPath } from "../../components/page-shell"
-import NotFound from "../../components/blocks/not-found"
-import LayoutEditor from "../../components/editors/layout"
-import { useConfig } from "../../components/config-context"
-import { useSnackbar } from "../../components/snackbar"
+import PageShell, { homePath, switchPath } from "../page-shell"
+import NotFound from "../blocks/not-found"
+import LayoutEditor from "../editors/layout"
+import { useConfig } from "../config-context"
+import { useDocumentTitle } from "../../hooks/useDocumentTitle"
+import { useSnackbar } from "../snackbar"
 
-const LayoutPage: React.FC<PageProps> = ({ location }) => {
-  const params = new URLSearchParams(location.search)
-  const switchName = params.get("name") ?? ""
-  const layoutName = params.get("layout") ?? ""
-
+const LayoutView: React.FC<{ switchName: string, layoutName: string }> = ({ switchName, layoutName }) => {
   const { api, config, loading, error, saveConfig } = useConfig()
   const snackbar = useSnackbar()
+  useDocumentTitle(layoutName, switchName)
 
   const crumbs = [
     { label: "Switches", to: homePath() },
@@ -59,6 +56,4 @@ const LayoutPage: React.FC<PageProps> = ({ location }) => {
   )
 }
 
-export default LayoutPage
-
-export const Head: HeadFC = () => <title>Layout · Smart Switches</title>
+export default LayoutView

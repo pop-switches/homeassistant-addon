@@ -19,6 +19,7 @@ func newTestSite(t *testing.T) string {
 	files := map[string]string{
 		"index.html":                  `<script src="/__INGRESS_PREFIX__/app-1.js"></script>`,
 		"404/index.html":              `not found page`,
+		"switches/index.html":         `switches page /__INGRESS_PREFIX__/app-1.js`,
 		"app-1.js":                    `fetch("/__INGRESS_PREFIX__/page-data/index/page-data.json")`,
 		"page-data/app-data.json":     `{}`,
 		"logo.png":                    "/__INGRESS_PREFIX__ binary",
@@ -67,6 +68,21 @@ func TestServeSite(t *testing.T) {
 		rec := serve(t, root, "/app-1.js", "/api/hassio_ingress/abc123/")
 
 		assert.Equal(t, `fetch("/api/hassio_ingress/abc123/page-data/index/page-data.json")`, rec.Body.String())
+	})
+
+	t.Run("unknown paths under /switches/ serve the client-side route page", func(t *testing.T) {
+		for _, p := range []string{"/switches/Office", "/switches/Office/layouts/v1", "/switches/Living%20Room/layouts/v1/"} {
+			rec := serve(t, root, p, "/api/hassio_ingress/abc123")
+
+			require.Equal(t, http.StatusOK, rec.Code, p)
+			assert.Equal(t, "switches page /api/hassio_ingress/abc123/app-1.js", rec.Body.String(), p)
+			assert.True(t, strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html"), p)
+		}
+	})
+
+	t.Run("unknown paths elsewhere are still not found", func(t *testing.T) {
+		assert.Equal(t, http.StatusNotFound, serve(t, root, "/nope", "").Code)
+		assert.Equal(t, http.StatusNotFound, serve(t, root, "/switchesfoo", "").Code)
 	})
 
 	t.Run("direct access uses no prefix", func(t *testing.T) {

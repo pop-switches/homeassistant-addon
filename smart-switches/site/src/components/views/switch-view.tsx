@@ -1,21 +1,20 @@
 import * as React from "react"
 import { navigate } from "gatsby"
-import type { HeadFC, PageProps } from "gatsby"
 import { Flex, Text } from "@radix-ui/themes"
 
-import PageShell, { homePath, layoutPath } from "../../components/page-shell"
-import NavRow from "../../components/blocks/nav-row"
-import NotFound from "../../components/blocks/not-found"
-import LayoutPicker from "../../components/inputs/layout-picker"
-import ConfirmModal from "../../components/modals/confirm"
-import { useConfig } from "../../components/config-context"
-import { useSnackbar } from "../../components/snackbar"
+import PageShell, { homePath, layoutPath } from "../page-shell"
+import NavRow from "../blocks/nav-row"
+import NotFound from "../blocks/not-found"
+import LayoutPicker from "../inputs/layout-picker"
+import ConfirmModal from "../modals/confirm"
+import { useConfig } from "../config-context"
+import { useDocumentTitle } from "../../hooks/useDocumentTitle"
+import { useSnackbar } from "../snackbar"
 
-const SwitchPage: React.FC<PageProps> = ({ location }) => {
-  const switchName = new URLSearchParams(location.search).get("name") ?? ""
-
+const SwitchView: React.FC<{ switchName: string }> = ({ switchName }) => {
   const { config, loading, error, saveConfig } = useConfig()
   const snackbar = useSnackbar()
+  useDocumentTitle(switchName)
   const [layoutToDelete, setLayoutToDelete] = React.useState<string | undefined>(undefined)
 
   const sw = config?.switches[switchName]
@@ -114,6 +113,4 @@ const SwitchPage: React.FC<PageProps> = ({ location }) => {
   )
 }
 
-export default SwitchPage
-
-export const Head: HeadFC = () => <title>Switch · Smart Switches</title>
+export default SwitchView

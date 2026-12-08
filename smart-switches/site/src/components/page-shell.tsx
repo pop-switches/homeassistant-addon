@@ -9,12 +9,13 @@ export type Crumb = {
   to?: string
 }
 
-// Builders for page URLs. Names live in the query string because the site is a static
-// build, so there is no page per switch (see server/api/site.go).
+// Builders for page URLs. Everything under /switches/ is one client-side route
+// (src/pages/switches.tsx), so there is no built page per switch; the Go server falls back
+// to that page for these paths (see server/api/site.go).
 export const homePath = () => "/"
-export const switchPath = (name: string) => `/switch/?name=${encodeURIComponent(name)}`
+export const switchPath = (name: string) => `/switches/${encodeURIComponent(name)}`
 export const layoutPath = (name: string, layout: string) =>
-  `/switch/layout/?name=${encodeURIComponent(name)}&layout=${encodeURIComponent(layout)}`
+  `${switchPath(name)}/layouts/${encodeURIComponent(layout)}`
 
 const Breadcrumbs: React.FC<{ crumbs: Crumb[] }> = ({ crumbs }) => (
   <nav aria-label="Breadcrumb">
