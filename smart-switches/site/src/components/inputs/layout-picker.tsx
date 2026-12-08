@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Switch } from "../../api"
 import { LayoutInstance } from "../../api/models/LayoutInstance"
-import { Button, Menu, MenuItem, Stack, Typography } from "@mui/material"
+import { Button, DropdownMenu, Flex, Text } from "@radix-ui/themes"
 import { LayoutNames, LayoutDescriptions } from "../../api/convenience"
 
 export type LayoutPickerProps = {
@@ -28,42 +28,27 @@ const LayoutPicker: React.FC<LayoutPickerProps> = (props) => {
         props.onPick(layout, newLayout)
     }
 
-    const [anchor, setAnchor] = React.useState<HTMLElement | null>(null)
-
     return (
-        <>
-            <Button
-                variant="outlined"
-                onClick={event => setAnchor(event.currentTarget)}
-            >
-                Add layout
-            </Button>
-            <Menu
-                anchorEl={anchor}
-                open={!!anchor}
-                onClose={() => setAnchor(null)}
-            >
+        <DropdownMenu.Root>
+            <DropdownMenu.Trigger>
+                <Button variant="outline">Add layout</Button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Content>
                 {LayoutNames.map(layout => (
-                    <MenuItem
+                    <DropdownMenu.Item
                         key={layout}
                         disabled={!!sw.layouts[layout]}
-                        onClick={() => {
-                            setAnchor(null)
-                            pickLayout(layout)
-                        }}
+                        onSelect={() => pickLayout(layout)}
+                        style={{ height: 'auto', paddingTop: 6, paddingBottom: 6 }}
                     >
-                        <Stack spacing={0.5} sx={{ maxWidth: 200, whiteSpace: 'normal' }}>
-                            <Typography variant="body2" fontWeight="bold">
-                                {layout}
-                            </Typography>
-                            <Typography variant="body2">
-                                {LayoutDescriptions[layout] || "No description"}
-                            </Typography>
-                        </Stack>
-                    </MenuItem>
+                        <Flex direction="column" gap="1" style={{ maxWidth: 200, whiteSpace: 'normal' }}>
+                            <Text size="2" weight="bold">{layout}</Text>
+                            <Text size="2">{LayoutDescriptions[layout] || "No description"}</Text>
+                        </Flex>
+                    </DropdownMenu.Item>
                 ))}
-            </Menu>
-        </>
+            </DropdownMenu.Content>
+        </DropdownMenu.Root>
     )
 }
 

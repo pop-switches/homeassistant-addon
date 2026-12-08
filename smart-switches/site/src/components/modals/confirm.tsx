@@ -1,4 +1,4 @@
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material"
+import { AlertDialog, Button, Flex } from "@radix-ui/themes"
 import React from "react"
 
 export type ConfirmProps = {
@@ -33,28 +33,36 @@ const ConfirmModal: React.FC<ConfirmProps> = props => {
     }
 
     return (
-        <Dialog
+        <AlertDialog.Root
             open={props.open}
-            onClose={loading ? undefined : props.onCancel}
+            onOpenChange={open => {
+                if (!open && !loading) {
+                    props.onCancel()
+                }
+            }}
         >
-            <DialogTitle>{props.title}</DialogTitle>
-            <DialogContent>
-                {props.body}
-            </DialogContent>
-            <DialogActions>
-                <Button onClick={props.onCancel} disabled={loading}>
-                    Cancel
-                </Button>
-                <Button
-                    variant="contained"
-                    color={props.okColor ?? 'primary'}
-                    loading={loading}
-                    onClick={onOk}
-                >
-                    {props.okText ?? 'OK'}
-                </Button>
-            </DialogActions>
-        </Dialog>
+            <AlertDialog.Content maxWidth="450px">
+                <AlertDialog.Title>{props.title}</AlertDialog.Title>
+                <AlertDialog.Description size="2">
+                    {props.body}
+                </AlertDialog.Description>
+                <Flex gap="3" mt="4" justify="end">
+                    <AlertDialog.Cancel>
+                        <Button variant="soft" color="gray" disabled={loading}>
+                            Cancel
+                        </Button>
+                    </AlertDialog.Cancel>
+                    {/* Plain Button (not AlertDialog.Action) so the dialog stays open while loading */}
+                    <Button
+                        color={props.okColor === 'error' ? 'red' : undefined}
+                        loading={loading}
+                        onClick={onOk}
+                    >
+                        {props.okText ?? 'OK'}
+                    </Button>
+                </Flex>
+            </AlertDialog.Content>
+        </AlertDialog.Root>
     )
 }
 

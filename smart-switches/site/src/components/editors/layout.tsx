@@ -1,6 +1,6 @@
 import React from 'react';
-import PlayArrow from '@mui/icons-material/PlayArrow';
-import { Button, IconButton, MenuItem, Select, Stack, Switch, Typography } from '@mui/material';
+import { PlayIcon } from '@radix-ui/react-icons';
+import { Button, Flex, IconButton, Select, Switch, Text } from '@radix-ui/themes';
 import ColorPicker from '../inputs/color-picker';
 import ExecutablePicker from '../inputs/executable-picker';
 import { DefaultApi, Config } from '../../api';
@@ -14,6 +14,11 @@ const styles: { [key: string]: React.CSSProperties } = {
     flexGrow: 2,
     margin: 0,
     padding: 0,
+  },
+  caption: {
+    textTransform: 'uppercase',
+    paddingLeft: 12,
+    paddingTop: 12,
   },
   editorRow: {
     display: 'flex',
@@ -37,7 +42,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
     }
 
     const currentSwitch = props.config.switches[props.currentSwitch]
-    const currentLayout = currentSwitch.layouts[props.currentLayout];
+    const currentLayout = currentSwitch?.layouts[props.currentLayout];
 
     if (currentSwitch == undefined || currentLayout == undefined) {
         return <div style={styles.flexRow} />
@@ -98,16 +103,11 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
           <div style={{ display: 'flex', flexDirection: 'column', width: 400 }}>
             {canFlip
               ? <>
-                <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    fontWeight="bold"
-                    sx={{ textTransform: 'uppercase', pl: 1.5, pt: 1.5 }}
-                >Layout</Typography>
+                <Text size="1" color="gray" weight="bold" style={styles.caption}>Layout</Text>
               {
                 row('flipped', 'Flipped?', <Switch
                   checked={canFlip ? !!(currentLayout as { flipped?: boolean }).flipped : false}
-                  onChange={(_, checked) => {
+                  onCheckedChange={checked => {
                     if (canFlip) {
                       (currentLayout as { flipped?: boolean }).flipped = checked
                       return onUpdate()
@@ -117,12 +117,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
               )}</>
               : <></>
             }
-            <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    fontWeight="bold"
-                    sx={{ textTransform: 'uppercase', pl: 1.5, pt: 1.5 }}
-                >Basic Buttons</Typography>
+            <Text size="1" color="gray" weight="bold" style={styles.caption}>Basic Buttons</Text>
             {
               basicButtons
                 .map(buttonName => {
@@ -133,7 +128,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
                   const g = Math.round(command.color?.[1] ?? 100)
                   const b = Math.round(command.color?.[2] ?? 255)
 
-                  return row(buttonName, buttonName, <Stack direction='row' spacing={1} alignItems='center'>
+                  return row(buttonName, buttonName, <Flex align='center' gap='2'>
                     <ColorPicker
                       value={{ r, g, b }}
                       onChange={({ r, g, b }) => {
@@ -157,8 +152,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
                           return onUpdate()
                         }}
                       />
-                      <IconButton
-                        size="small"
+                      <IconButton size="2" variant="ghost" aria-label="Press"
                         disabled={!currentLayout.buttons[buttonName]}
                         onClick={() => {
                           props.api
@@ -172,9 +166,9 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
                             })
                         }}
                       >
-                        <PlayArrow />
+                        <PlayIcon />
                       </IconButton>
-                    </Stack>,
+                    </Flex>,
                   )
                 })
             }
@@ -185,12 +179,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
                 if (longPressButtons.length === 0) return <></>
 
                 return <>
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    fontWeight="bold"
-                    sx={{ textTransform: 'uppercase', pl: 1.5, pt: 1.5 }}
-                >Long Press</Typography>
+                  <Text size="1" color="gray" weight="bold" style={styles.caption}>Long Press</Text>
                   {
                     longPressButtons.map(buttonName => {
                       const longPressKey = `${buttonName}-long`
@@ -201,7 +190,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
                       const g = Math.round(command.color?.[1] ?? 100)
                       const b = Math.round(command.color?.[2] ?? 255)
 
-                      return row(longPressKey, buttonName, <Stack direction='row' spacing={1} alignItems='center'>
+                      return row(longPressKey, buttonName, <Flex align='center' gap='2'>
                         <ColorPicker
                           value={{ r, g, b }}
                           onChange={({ r, g, b }) => {
@@ -225,8 +214,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
                               return onUpdate()
                             }}
                           />
-                          <IconButton
-                            size="small"
+                          <IconButton size="2" variant="ghost" aria-label="Press"
                             disabled={!currentLayout.buttons[longPressKey]}
                             onClick={() => {
                               props.api
@@ -240,11 +228,12 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
                                 })
                             }}
                         >
-                            <PlayArrow />
+                            <PlayIcon />
                           </IconButton>
                           <Button
-                            color="error"
-                            size="small"
+                            color="red"
+                            variant="soft"
+                            size="1"
                             onClick={() => {
                               delete currentLayout.buttons[longPressKey]
                               return onUpdate()
@@ -252,7 +241,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
                         >
                             Remove
                           </Button>
-                        </Stack>,
+                        </Flex>,
                       )
                     })
                   }
@@ -273,16 +262,12 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
 
                 return (
                   <div style={{ ...styles.editorRow, justifyContent: 'flex-start' }}>
-                    <Stack direction='row' spacing={1} alignItems='center'>
+                    <Flex align='center' gap='2'>
                       {unconfiguredButtons.length > 0 && (
-                        <Select
-                          size="small"
-                          displayEmpty
-                          sx={{ width: 150 }}
+                        <Select.Root
+                          size="2"
                           value=""
-                          renderValue={() => <Typography color="text.secondary">Add button</Typography>}
-                          onChange={async (event) => {
-                            const value = event.target.value
+                          onValueChange={async (value) => {
                             if (value) {
                               // Initialize the button with default values
                               currentLayout.buttons[value] = {
@@ -293,20 +278,19 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
                             }
                           }}
                         >
-                          {unconfiguredButtons.map(btn => (
-                            <MenuItem key={btn} value={btn}>{btn}</MenuItem>
-                          ))}
-                        </Select>
+                          <Select.Trigger placeholder="Add button" style={{ width: 150 }} />
+                          <Select.Content>
+                            {unconfiguredButtons.map(btn => (
+                              <Select.Item key={btn} value={btn}>{btn}</Select.Item>
+                            ))}
+                          </Select.Content>
+                        </Select.Root>
                       )}
                       {longPressableButtons.length > 0 && (
-                        <Select
-                          size="small"
-                          displayEmpty
-                          sx={{ width: 190 }}
+                        <Select.Root
+                          size="2"
                           value=""
-                          renderValue={() => <Typography color="text.secondary">Configure long press</Typography>}
-                          onChange={async (event) => {
-                            const value = event.target.value
+                          onValueChange={async (value) => {
                             if (value) {
                               // Initialize the long press command with default values
                               currentLayout.buttons[`${value}-long`] = {
@@ -317,12 +301,15 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
                             }
                           }}
                         >
-                          {longPressableButtons.map(btn => (
-                            <MenuItem key={btn} value={btn}>{btn}</MenuItem>
-                          ))}
-                        </Select>
+                          <Select.Trigger placeholder="Configure long press" style={{ width: 190 }} />
+                          <Select.Content>
+                            {longPressableButtons.map(btn => (
+                              <Select.Item key={btn} value={btn}>{btn}</Select.Item>
+                            ))}
+                          </Select.Content>
+                        </Select.Root>
                       )}
-                    </Stack>
+                    </Flex>
                   </div>
                 )
               })()

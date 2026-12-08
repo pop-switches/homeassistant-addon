@@ -3,18 +3,8 @@ import type { HeadFC, PageProps } from "gatsby"
 
 import NewSwitchModal from "../components/modals/new-switch";
 import LayoutPicker from "../components/inputs/layout-picker";
-import {
-  AppBar,
-  Button,
-  IconButton,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemText,
-  Toolbar,
-  Typography,
-} from "@mui/material";
-import DeleteIcon from "@mui/icons-material/Delete";
+import { Box, Button, Flex, Heading, IconButton, Text } from "@radix-ui/themes";
+import { TrashIcon } from "@radix-ui/react-icons";
 import ConfirmModal from "../components/modals/confirm";
 import LayoutEditor from "../components/editors/layout";
 import { Config, ListExecutablesResponseBody } from "../api";
@@ -22,8 +12,8 @@ import { createApi } from "../apiClient";
 import { fetchLayoutDefinitions } from "../api/convenience";
 
 // Theme tokens, which resolve to the light or dark value based on the active color scheme
-const borderColor = 'var(--mui-palette-divider)';
-const backgroundColor = 'var(--mui-palette-background-paper)';
+const borderColor = 'var(--gray-a6)';
+const backgroundColor = 'var(--color-panel-solid)';
 
 const styles: { [key: string]: React.CSSProperties } = {
   page: {
@@ -38,15 +28,15 @@ const styles: { [key: string]: React.CSSProperties } = {
     padding: 0,
   },
   header: {
+    height: 48,
     paddingLeft: 12,
     paddingRight: 12,
     background: backgroundColor,
-    fontWeight: 'bold',
   },
   content: {
     borderTop: `solid 1px ${borderColor}`,
     display: 'flex',
-    color: "var(--mui-palette-text-primary)",
+    color: "var(--gray-12)",
     flexDirection: 'row',
     flexGrow: 2,
     margin: 0,
@@ -61,11 +51,12 @@ const styles: { [key: string]: React.CSSProperties } = {
     height: '100%',
     background: backgroundColor,
     borderRight: `solid 1px ${borderColor}`,
+    overflowY: 'auto',
   },
   sidebarItem: {
     display: 'flex',
     width: '100%',
-    padding: 12,
+    padding: 0,
     borderTop: 'none',
     borderLeft: 'none',
     borderRight: 'none',
@@ -207,7 +198,10 @@ const IndexPage: React.FC<PageProps> = () => {
     open={showConfirmDeleteSwitch}
     okText="Delete"
     okColor="error"
-    onOk={() => deleteSwitch(currentSwitch as string)}
+    onOk={async () => {
+      await deleteSwitch(currentSwitch as string)
+      setShowConfirmDeleteSwitch(false)
+    }}
     onCancel={() => {
       setShowConfirmDeleteSwitch(false)
     }}
@@ -224,100 +218,93 @@ const IndexPage: React.FC<PageProps> = () => {
     open={showConfirmDeleteLayout}
     okText="Delete"
     okColor="error"
-    onOk={() => deleteLayout(currentLayout as string)}
+    onOk={async () => {
+      await deleteLayout(currentLayout as string)
+      setShowConfirmDeleteLayout(false)
+    }}
     onCancel={() => {
       setShowConfirmDeleteLayout(false)
     }}
   />)
 
+  // One sidebar row: a selectable button plus a delete button
+  const sidebarRow = (name: string, selected: boolean, onSelect: () => void, onDelete: () => void) => (
+    <Flex key={name} align="center" style={styles.sidebarItem}>
+      <Button
+        variant={selected ? "soft" : "ghost"}
+        color="gray"
+        highContrast={selected}
+        onClick={onSelect}
+        style={{ flexGrow: 1, justifyContent: "flex-start", margin: 0, height: 40 }}
+      >
+        {name}
+      </Button>
+      <IconButton
+        variant="ghost"
+        color="red"
+        aria-label={`Delete ${name}`}
+        onClick={onDelete}
+        style={{ margin: "0 8px" }}
+      >
+        <TrashIcon />
+      </IconButton>
+    </Flex>
+  )
+
   const switchesMenu = (
-    <List disablePadding style={styles.sidebar}>
+    <Flex direction="column" style={styles.sidebar}>
       {Object.keys(config?.switches ?? {}).length
-        ? Object.keys(config?.switches ?? {}).map((name: string) => (
-          <ListItem
-            key={name}
-            disablePadding
-            secondaryAction={
-              <IconButton
-                edge="end"
-                color="error"
-                aria-label={`Delete ${name}`}
-                onClick={() => {
-                  setCurrentSwitch(name)
-                  setShowConfirmDeleteSwitch(true)
-                }}
-              >
-                <DeleteIcon />
-              </IconButton>
-            }
-          >
-            <ListItemButton
-              selected={name === currentSwitch}
-              onClick={() => {
-                setCurrentSwitch(name)
-                setCurrentLayout(Object.keys(config?.switches[name].layouts ?? {})[0])
-              }}
-            >
-              <ListItemText primary={name} />
-            </ListItemButton>
-          </ListItem>
+        ? Object.keys(config?.switches ?? {}).map((name: string) => sidebarRow(
+          name,
+          name === currentSwitch,
+          () => {
+            setCurrentSwitch(name)
+            setCurrentLayout(Object.keys(config?.switches[name].layouts ?? {})[0])
+          },
+          () => {
+            setCurrentSwitch(name)
+            setShowConfirmDeleteSwitch(true)
+          },
         ))
         : (
-          <ListItem>
-            <ListItemText secondary="Add a switch to get started" />
-          </ListItem>
+          <Box p="3">
+            <Text size="2" color="gray">Add a switch to get started</Text>
+          </Box>
         )}
-      <ListItem>
+      <Box p="3">
         <Button
-          variant="outlined"
+          variant="outline"
           onClick={() => {
             setShowNewSwitch(true)
           }}
         >Add switch</Button>
-      </ListItem>
-    </List>
+      </Box>
+    </Flex>
   )
 
   const layoutsMenu = (
-    <List disablePadding style={styles.sidebar}>
+    <Flex direction="column" style={styles.sidebar}>
       {sw && (
         <>
           {Object.keys(sw.layouts).length
-            ? Object.keys(sw.layouts).map((name: string) => (
-              <ListItem
-                key={name}
-                disablePadding
-                secondaryAction={
-                  <IconButton
-                    edge="end"
-                    color="error"
-                    aria-label={`Delete ${name}`}
-                    onClick={() => {
-                      setCurrentLayout(name)
-                      setShowConfirmDeleteLayout(true)
-                    }}
-                  >
-                    <DeleteIcon />
-                  </IconButton>
-                }
-              >
-                <ListItemButton
-                  selected={name === currentLayout}
-                  onClick={() => {
-                    console.log(`Selecting ${name}`, sw?.layouts[name])
-                    setCurrentLayout(name)
-                  }}
-                >
-                  <ListItemText primary={name} />
-                </ListItemButton>
-              </ListItem>
+            ? Object.keys(sw.layouts).map((name: string) => sidebarRow(
+              name,
+              name === currentLayout,
+              () => {
+                console.log(`Selecting ${name}`, sw?.layouts[name])
+                setCurrentLayout(name)
+              },
+              () => {
+                setCurrentLayout(name)
+                setShowConfirmDeleteLayout(true)
+              },
             ))
             : (
-              <ListItem>
-                <ListItemText secondary="Add a layout set up commands" />
-              </ListItem>
+              <Box p="3">
+                <Text size="2" color="gray">Add a layout set up commands</Text>
+              </Box>
             )}
-          <ListItem>
+          <Box p="3">
             <LayoutPicker
               switch={sw}
               onPick={async (key, layout) => {
@@ -331,19 +318,17 @@ const IndexPage: React.FC<PageProps> = () => {
                 }
               }}
             />
-          </ListItem>
+          </Box>
         </>
       )}
-    </List>
+    </Flex>
   )
 
   return (
     <main style={styles.page}>
-      <AppBar position="static" color="inherit" elevation={0}>
-        <Toolbar variant="dense" style={styles.header}>
-          <Typography variant="h6" component="h1" fontWeight="bold">Smart Switches</Typography>
-        </Toolbar>
-      </AppBar>
+      <Flex align="center" style={styles.header}>
+        <Heading as="h1" size="4">Smart Switches</Heading>
+      </Flex>
       <div style={styles.content}>
         {switchesMenu}
         {layoutsMenu}
