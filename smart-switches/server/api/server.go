@@ -14,9 +14,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/lucaspopp0/ha-smart-switches/smart-switches/api/middleware"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/config"
 	"github.com/lucaspopp0/ha-smart-switches/smart-switches/homeassistant"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/model"
+	"github.com/lucaspopp0/ha-smart-switches/smart-switches/store"
 	"github.com/lucaspopp0/ha-smart-switches/smart-switches/util"
 )
 
@@ -33,8 +32,7 @@ type server struct {
 	router *chi.Mux
 	ha     homeassistant.API
 
-	mCfg sync.Mutex
-	cfg  config.Config
+	store store.Store
 
 	mExecutables sync.Mutex
 	executables  homeassistant.Executables
@@ -45,26 +43,13 @@ type server struct {
 func (s *server) onStart() {
 	fmt.Println("Starting up...")
 
-	cfg, err := config.FromFile()
+	jsonStore, err := store.OpenJSON()
 	if err != nil {
 		fmt.Printf("Failed to load config: %v\n", err.Error())
-		cfg = config.NewDefaultConfig()
+		os.Exit(1)
 	}
 
-	s.cfg = *cfg
-
-	// Print loaded config for debugging
-	configJSON, _ := json.MarshalIndent(cfg, "", "  ")
-	fmt.Printf("Loaded config:\n%s\n", string(configJSON))
-
-	if cfg.Switches == nil {
-		cfg.Switches = map[string]model.Switch{}
-	}
-
-	err = cfg.WriteFile()
-	if err != nil {
-		fmt.Printf("Failed to init config: %v\n", err.Error())
-	}
+	s.store = jsonStore
 
 	s.executables, err = s.ha.ListExecutables()
 

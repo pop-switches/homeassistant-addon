@@ -2,12 +2,14 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/lucaspopp0/ha-smart-switches/smart-switches/model"
+	"github.com/lucaspopp0/ha-smart-switches/smart-switches/store"
 )
 
 type PostPressRequest struct {
@@ -36,18 +38,17 @@ func (s *server) RegisterPostPress(api huma.API) {
 }
 
 func (s *server) postPress(ctx context.Context, req *PostPressRequest) (*PostPressResponse, error) {
-	if s.cfg.Switches == nil {
-		return nil, huma.Error404NotFound("No switches configured", nil)
-	}
-
-	sw, ok := s.cfg.Switches[req.Body.Switch]
-	if !ok {
+	command, err := s.store.GetCommand(ctx, req.Body.Switch, model.LayoutVersion(req.Body.Layout), req.Body.Key)
+	if errors.Is(err, store.ErrSwitchNotFound) {
 		return nil, huma.Error404NotFound(fmt.Sprintf("No switch named %q", req.Body.Switch))
 	}
 
-	command, err := sw.GetCommand(model.LayoutVersion(req.Body.Layout), req.Body.Key)
-	if err != nil {
+	if errors.Is(err, store.ErrLayoutNotFound) || errors.Is(err, store.ErrCommandNotFound) {
 		return nil, huma.Error400BadRequest(err.Error())
+	}
+
+	if err != nil {
+		return nil, err
 	}
 
 	resp, err := s.ha.Execute(command.Cmd)

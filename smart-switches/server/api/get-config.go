@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -25,8 +24,7 @@ func (s *server) RegisterGetConfig(api huma.API) {
 }
 
 func (s *server) getConfig(ctx context.Context, response *struct{}) (*GetConfigResponse, error) {
-	fmt.Println("Fetching config from file...")
-	cfg, err := config.FromFile()
+	cfg, err := s.store.GetConfig(ctx)
 	if err != nil {
 		return nil, err
 	}
