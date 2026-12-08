@@ -4,7 +4,7 @@ import { Link, HeadFC, PageProps } from "gatsby"
 const pageStyles = {
   color: "var(--gray-12)",
   padding: "96px",
-  fontFamily: "-apple-system, Roboto, sans-serif, serif",
+  fontFamily: "Roboto, -apple-system, sans-serif, serif",
 }
 const headingStyles = {
   marginTop: 0,

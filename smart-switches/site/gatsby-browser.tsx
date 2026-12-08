@@ -1,6 +1,9 @@
 import * as React from "react"
 import type { GatsbyBrowser } from "gatsby"
 import "@radix-ui/themes/styles.css"
+import "@fontsource/roboto/400.css"
+import "@fontsource/roboto/500.css"
+import "@fontsource/roboto/700.css"
 import "./src/global.css"
 import Root from "./src/components/root"
 
