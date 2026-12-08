@@ -16,7 +16,6 @@ const styles: { [key: string]: React.CSSProperties } = {
     padding: 0,
   },
   caption: {
-    textTransform: 'uppercase',
     paddingLeft: 12,
     paddingTop: 12,
   },
@@ -116,7 +115,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
               )}</>
               : <></>
             }
-            <Text size="1" color="gray" weight="bold" style={styles.caption}>Basic Buttons</Text>
+            <Text size="1" color="gray" weight="bold" style={styles.caption}>Basic buttons</Text>
             {
               basicButtons
                 .map(buttonName => {
@@ -178,7 +177,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
                 if (longPressButtons.length === 0) return <></>
 
                 return <>
-                  <Text size="1" color="gray" weight="bold" style={styles.caption}>Long Press</Text>
+                  <Text size="1" color="gray" weight="bold" style={styles.caption}>Long press</Text>
                   {
                     longPressButtons.map(buttonName => {
                       const longPressKey = `${buttonName}-long`
