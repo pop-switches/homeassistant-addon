@@ -2,6 +2,7 @@ import { ResponseContext, RequestContext, HttpFile, HttpInfo } from '../http/htt
 import { Configuration, PromiseConfigurationOptions, wrapOptions } from '../configuration'
 import { PromiseMiddleware, Middleware, PromiseMiddlewareWrapper } from '../middleware';
 
+import { Area } from '../models/Area';
 import { Command } from '../models/Command';
 import { Config } from '../models/Config';
 import { ErrorDetail } from '../models/ErrorDetail';
@@ -9,6 +10,7 @@ import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { LayoutInstance } from '../models/LayoutInstance';
+import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
@@ -80,6 +82,24 @@ export class PromiseDefaultApi {
     public getSwitch(name: string, layout_version: string, _options?: PromiseConfigurationOptions): Promise<LayoutInstance> {
         const observableOptions = wrapOptions(_options);
         const result = this.api.getSwitch(name, layout_version, observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * List the areas configured in Home Assistant
+     */
+    public listAreasWithHttpInfo(_options?: PromiseConfigurationOptions): Promise<HttpInfo<ListAreasResponseBody>> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.listAreasWithHttpInfo(observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * List the areas configured in Home Assistant
+     */
+    public listAreas(_options?: PromiseConfigurationOptions): Promise<ListAreasResponseBody> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.listAreas(observableOptions);
         return result.toPromise();
     }
 

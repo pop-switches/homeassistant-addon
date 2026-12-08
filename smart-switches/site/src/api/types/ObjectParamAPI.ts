@@ -2,6 +2,7 @@ import { ResponseContext, RequestContext, HttpFile, HttpInfo } from '../http/htt
 import { Configuration, ConfigurationOptions } from '../configuration'
 import type { Middleware } from '../middleware';
 
+import { Area } from '../models/Area';
 import { Command } from '../models/Command';
 import { Config } from '../models/Config';
 import { ErrorDetail } from '../models/ErrorDetail';
@@ -9,6 +10,7 @@ import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { LayoutInstance } from '../models/LayoutInstance';
+import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
@@ -38,6 +40,9 @@ export interface DefaultApiGetSwitchRequest {
      * @memberof DefaultApigetSwitch
      */
     layout_version: string
+}
+
+export interface DefaultApiListAreasRequest {
 }
 
 export interface DefaultApiListExecutablesRequest {
@@ -115,6 +120,22 @@ export class ObjectDefaultApi {
      */
     public getSwitch(param: DefaultApiGetSwitchRequest, options?: ConfigurationOptions): Promise<LayoutInstance> {
         return this.api.getSwitch(param.name, param.layout_version,  options).toPromise();
+    }
+
+    /**
+     * List the areas configured in Home Assistant
+     * @param param the request object
+     */
+    public listAreasWithHttpInfo(param: DefaultApiListAreasRequest = {}, options?: ConfigurationOptions): Promise<HttpInfo<ListAreasResponseBody>> {
+        return this.api.listAreasWithHttpInfo( options).toPromise();
+    }
+
+    /**
+     * List the areas configured in Home Assistant
+     * @param param the request object
+     */
+    public listAreas(param: DefaultApiListAreasRequest = {}, options?: ConfigurationOptions): Promise<ListAreasResponseBody> {
+        return this.api.listAreas( options).toPromise();
     }
 
     /**

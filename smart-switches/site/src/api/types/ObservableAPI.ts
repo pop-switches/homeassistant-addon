@@ -3,6 +3,7 @@ import { Configuration, ConfigurationOptions, mergeConfiguration } from '../conf
 import type { Middleware } from '../middleware';
 import { Observable, of, from } from '../rxjsStub';
 import {mergeMap, map} from  '../rxjsStub';
+import { Area } from '../models/Area';
 import { Command } from '../models/Command';
 import { Config } from '../models/Config';
 import { ErrorDetail } from '../models/ErrorDetail';
@@ -10,6 +11,7 @@ import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { LayoutInstance } from '../models/LayoutInstance';
+import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
@@ -121,6 +123,36 @@ export class ObservableDefaultApi {
      */
     public getSwitch(name: string, layout_version: string, _options?: ConfigurationOptions): Observable<LayoutInstance> {
         return this.getSwitchWithHttpInfo(name, layout_version, _options).pipe(map((apiResponse: HttpInfo<LayoutInstance>) => apiResponse.data));
+    }
+
+    /**
+     * List the areas configured in Home Assistant
+     */
+    public listAreasWithHttpInfo(_options?: ConfigurationOptions): Observable<HttpInfo<ListAreasResponseBody>> {
+        const _config = mergeConfiguration(this.configuration, _options);
+
+        const requestContextPromise = this.requestFactory.listAreas(_config);
+        // build promise chain
+        let middlewarePreObservable = from<RequestContext>(requestContextPromise);
+        for (const middleware of _config.middleware) {
+            middlewarePreObservable = middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => middleware.pre(ctx)));
+        }
+
+        return middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => _config.httpApi.send(ctx))).
+            pipe(mergeMap((response: ResponseContext) => {
+                let middlewarePostObservable = of(response);
+                for (const middleware of _config.middleware.reverse()) {
+                    middlewarePostObservable = middlewarePostObservable.pipe(mergeMap((rsp: ResponseContext) => middleware.post(rsp)));
+                }
+                return middlewarePostObservable.pipe(map((rsp: ResponseContext) => this.responseProcessor.listAreasWithHttpInfo(rsp)));
+            }));
+    }
+
+    /**
+     * List the areas configured in Home Assistant
+     */
+    public listAreas(_options?: ConfigurationOptions): Observable<ListAreasResponseBody> {
+        return this.listAreasWithHttpInfo(_options).pipe(map((apiResponse: HttpInfo<ListAreasResponseBody>) => apiResponse.data));
     }
 
     /**
