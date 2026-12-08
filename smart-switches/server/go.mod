@@ -5,6 +5,7 @@ go 1.26
 replace github.com/lucaspopp0/ha-smart-switches/smart-switches => ./
 
 require (
+	github.com/coder/websocket v1.8.16
 	github.com/danielgtaylor/huma/v2 v2.34.1
 	github.com/gabriel-vasile/mimetype v1.4.11
 	github.com/go-chi/chi/v5 v5.2.3

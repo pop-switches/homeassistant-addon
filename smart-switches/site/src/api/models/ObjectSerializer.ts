@@ -1,3 +1,4 @@
+export * from '../models/Area';
 export * from '../models/Command';
 export * from '../models/Config';
 export * from '../models/ErrorDetail';
@@ -5,11 +6,13 @@ export * from '../models/ErrorModel';
 export * from '../models/Executable';
 export * from '../models/LayoutDefinition';
 export * from '../models/LayoutInstance';
+export * from '../models/ListAreasResponseBody';
 export * from '../models/ListExecutablesResponseBody';
 export * from '../models/PingResponseBody';
 export * from '../models/PostPressRequestBody';
 export * from '../models/Switch';
 
+import { Area } from '../models/Area';
 import { Command } from '../models/Command';
 import { Config } from '../models/Config';
 import { ErrorDetail } from '../models/ErrorDetail';
@@ -17,6 +20,7 @@ import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { LayoutInstance } from '../models/LayoutInstance';
+import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
@@ -38,6 +42,7 @@ let enumsMap: Set<string> = new Set<string>([
 ]);
 
 let typeMap: {[index: string]: any} = {
+    "Area": Area,
     "Command": Command,
     "Config": Config,
     "ErrorDetail": ErrorDetail,
@@ -45,6 +50,7 @@ let typeMap: {[index: string]: any} = {
     "Executable": Executable,
     "LayoutDefinition": LayoutDefinition,
     "LayoutInstance": LayoutInstance,
+    "ListAreasResponseBody": ListAreasResponseBody,
     "ListExecutablesResponseBody": ListExecutablesResponseBody,
     "PingResponseBody": PingResponseBody,
     "PostPressRequestBody": PostPressRequestBody,
