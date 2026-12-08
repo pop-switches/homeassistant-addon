@@ -1,3 +1,3 @@
-# v0.0.24
- * [`eaea368`](https://github.com/pop-switches/homeassistant-addon/commit/eaea368) Sync web UI theme and light/dark mode from Home Assistant (#28)
+# v0.0.25
+ * [`2f03aaf`](https://github.com/pop-switches/homeassistant-addon/commit/2f03aaf) Apply Home Assistant design guideline fixes (#30)
 
