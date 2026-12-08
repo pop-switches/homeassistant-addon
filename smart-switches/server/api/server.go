@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -23,8 +24,13 @@ const (
 	envSupervisorToken = "SUPERVISOR_TOKEN"
 	envLocal           = "LOCAL"
 	envPort            = "PORT"
+	envDatabaseFile    = "SWITCHES_DB"
+	envLegacyJSON      = "SWITCHES_JSON"
 
-	defaultServerPort = "8124"
+	defaultServerPort   = "8124"
+	defaultDatabaseFile = "/data/smart-switches.db"
+	defaultLegacyJSON   = "/data/switches_v2.json"
+	olderLegacyJSON     = "/data/switches.json"
 )
 
 type server struct {
@@ -43,13 +49,31 @@ type server struct {
 func (s *server) onStart() {
 	fmt.Println("Starting up...")
 
-	jsonStore, err := store.OpenJSON()
+	ctx := context.Background()
+
+	db, err := store.Open(ctx, util.GetEnv(envDatabaseFile, defaultDatabaseFile))
 	if err != nil {
-		fmt.Printf("Failed to load config: %v\n", err.Error())
+		fmt.Printf("Failed to open database: %v\n", err.Error())
 		os.Exit(1)
 	}
 
-	s.store = jsonStore
+	s.store = db
+
+	// One-time import of the pre-SQLite JSON config. A file that exists but
+	// cannot be imported is fatal, so it is never silently replaced by an empty
+	// config.
+	imported, err := db.ImportLegacyJSON(ctx,
+		util.GetEnv(envLegacyJSON, defaultLegacyJSON),
+		olderLegacyJSON,
+	)
+	if err != nil {
+		fmt.Printf("Failed to import legacy config: %v\n", err.Error())
+		os.Exit(1)
+	}
+
+	if imported != "" {
+		fmt.Printf("Imported legacy config from %s (renamed to %s%s)\n", imported, imported, store.BackupSuffix)
+	}
 
 	s.executables, err = s.ha.ListExecutables()
 

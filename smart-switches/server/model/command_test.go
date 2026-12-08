@@ -28,11 +28,9 @@ func TestCommandUnmarshalJSON(t *testing.T) {
 			wantCmd:   "script.on",
 			wantColor: []int{1, 2, 3},
 		},
-		// Documents current behavior: the raw JSON (including its quotes)
-		// becomes the command for bare-string commands.
-		"legacy bare string keeps its quotes and gets the default color": {
+		"legacy bare string gets the default color": {
 			input:     `"script.on"`,
-			wantCmd:   `"script.on"`,
+			wantCmd:   "script.on",
 			wantColor: []int{0, 0, 255},
 		},
 	}
