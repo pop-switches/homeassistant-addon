@@ -17,6 +17,14 @@ export const switchPath = (name: string) => `/switches/${encodeURIComponent(name
 export const layoutPath = (name: string, layout: string) =>
   `${switchPath(name)}/layouts/${encodeURIComponent(layout)}`
 
+// Match the title of Home Assistant's top app bar (--ha-font-size-xl / --ha-font-weight-normal,
+// copied from HA by static/ha-theme.js). Fallbacks are HA's own values (20px / 400).
+const navTitleStyle: React.CSSProperties = {
+  fontSize: "var(--ha-font-size-xl, 20px)",
+  fontWeight: "var(--ha-font-weight-normal, 400)",
+  lineHeight: "var(--ha-line-height-condensed, 1.2)",
+}
+
 const Breadcrumbs: React.FC<{ crumbs: Crumb[] }> = ({ crumbs }) => (
   <nav aria-label="Breadcrumb">
     <Flex align="center" gap="2" wrap="wrap" asChild>
@@ -27,13 +35,13 @@ const Breadcrumbs: React.FC<{ crumbs: Crumb[] }> = ({ crumbs }) => (
             <Flex asChild align="center" gap="2" key={`${i}-${crumb.label}`}>
               <li>
                 {crumb.to && !last ? (
-                  <Link size="2" underline="hover" asChild>
-                    <GatsbyLink to={crumb.to}>{crumb.label}</GatsbyLink>
+                  <Link underline="hover" asChild>
+                    <GatsbyLink to={crumb.to} style={navTitleStyle}>{crumb.label}</GatsbyLink>
                   </Link>
                 ) : (
-                  <Text size="2" weight="medium" aria-current={last ? "page" : undefined}>{crumb.label}</Text>
+                  <Text style={navTitleStyle} aria-current={last ? "page" : undefined}>{crumb.label}</Text>
                 )}
-                {!last && <ChevronRightIcon color="var(--gray-11)" aria-hidden />}
+                {!last && <ChevronRightIcon width="20" height="20" color="var(--gray-11)" aria-hidden />}
               </li>
             </Flex>
           )
