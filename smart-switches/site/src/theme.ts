@@ -15,10 +15,12 @@ const systemFontStack = [
 ].join(",")
 
 const theme = createTheme({
-  // Expose the palette as --mui-* CSS variables, and pick the light/dark scheme
-  // from the OS-level prefers-color-scheme media query (no JS, so no flash on load)
+  // Expose the palette as --mui-* CSS variables. The light/dark scheme is chosen
+  // by the data-mui-color-scheme attribute on <html>, which static/ha-theme.js
+  // sets from Home Assistant (or prefers-color-scheme when standalone), before
+  // first paint. ha-theme.css maps HA's theme variables onto the palette.
   cssVariables: {
-    colorSchemeSelector: "media",
+    colorSchemeSelector: "data",
   },
   colorSchemes: {
     light: {
