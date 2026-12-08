@@ -1,6 +1,6 @@
 module github.com/lucaspopp0/ha-smart-switches/smart-switches/mockha
 
-go 1.24.2
+go 1.26
 
 replace github.com/lucaspopp0/ha-smart-switches/smart-switches => ../server
 
