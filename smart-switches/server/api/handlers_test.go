@@ -242,6 +242,34 @@ func TestListExecutables(t *testing.T) {
 	})
 }
 
+func TestListAreas(t *testing.T) {
+	t.Run("returns areas", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterListAreas(h.API)
+		h.MockHA.EXPECT().ListAreas(mock.Anything).Return([]homeassistant.Area{
+			{AreaID: "kitchen", Name: "Kitchen"},
+		}, nil).Once()
+
+		resp := h.API.Get("/api/areas")
+		require.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
+
+		var body ListAreasResponseBody
+		require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &body))
+		require.Len(t, body.Areas, 1)
+		assert.Equal(t, "Kitchen", body.Areas[0].Name)
+	})
+
+	t.Run("home assistant error", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterListAreas(h.API)
+		h.MockHA.EXPECT().ListAreas(mock.Anything).Return(nil, errors.New("boom")).Once()
+
+		resp := h.API.Get("/api/areas")
+
+		assert.Equal(t, http.StatusInternalServerError, resp.Code)
+	})
+}
+
 func TestGetLayoutDefinitions(t *testing.T) {
 	h := newServerHarness(t)
 	h.RegisterGetLayoutDefinitions(h.API)

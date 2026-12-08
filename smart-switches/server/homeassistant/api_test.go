@@ -1,12 +1,15 @@
 package homeassistant
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
+	"github.com/coder/websocket"
+	"github.com/coder/websocket/wsjson"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -149,5 +152,107 @@ func TestAddOns(t *testing.T) {
 		_, err := api.ListAddOns()
 
 		assert.Error(t, err)
+	})
+}
+
+// newTestWSAPI serves a fake Home Assistant websocket endpoint that runs the
+// given handler after accepting the connection.
+func newTestWSAPI(t *testing.T, handler func(t *testing.T, ctx context.Context, conn *websocket.Conn)) API {
+	t.Helper()
+
+	return newTestAPI(t, func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/core/websocket", r.URL.Path)
+
+		conn, err := websocket.Accept(w, r, nil)
+		require.NoError(t, err)
+		defer conn.CloseNow()
+
+		handler(t, r.Context(), conn)
+	})
+}
+
+func authenticate(t *testing.T, ctx context.Context, conn *websocket.Conn, ok bool) bool {
+	t.Helper()
+
+	require.NoError(t, wsjson.Write(ctx, conn, map[string]string{"type": "auth_required"}))
+
+	var auth wsMessage
+	require.NoError(t, wsjson.Read(ctx, conn, &auth))
+	assert.Equal(t, "auth", auth.Type)
+	assert.Equal(t, "test-token", auth.AccessToken)
+
+	if !ok {
+		require.NoError(t, wsjson.Write(ctx, conn, map[string]string{"type": "auth_invalid", "message": "nope"}))
+		return false
+	}
+
+	require.NoError(t, wsjson.Write(ctx, conn, map[string]string{"type": "auth_ok"}))
+
+	return true
+}
+
+func TestListAreas(t *testing.T) {
+	t.Run("decodes the area registry", func(t *testing.T) {
+		api := newTestWSAPI(t, func(t *testing.T, ctx context.Context, conn *websocket.Conn) {
+			authenticate(t, ctx, conn, true)
+
+			var cmd wsMessage
+			require.NoError(t, wsjson.Read(ctx, conn, &cmd))
+			assert.Equal(t, "config/area_registry/list", cmd.Type)
+
+			// An unrelated event first, which must be skipped
+			require.NoError(t, wsjson.Write(ctx, conn, map[string]any{"id": 99, "type": "event"}))
+			require.NoError(t, wsjson.Write(ctx, conn, map[string]any{
+				"id":      cmd.ID,
+				"type":    "result",
+				"success": true,
+				"result": []map[string]any{
+					{"area_id": "kitchen", "name": "Kitchen", "floor_id": "ground", "icon": "mdi:stove", "aliases": []string{"cookroom"}},
+					{"area_id": "garage", "name": "Garage", "floor_id": nil},
+				},
+			}))
+		})
+
+		areas, err := api.ListAreas(context.Background())
+
+		require.NoError(t, err)
+		require.Len(t, areas, 2)
+		assert.Equal(t, "kitchen", areas[0].AreaID)
+		assert.Equal(t, "Kitchen", areas[0].Name)
+		assert.Equal(t, "ground", *areas[0].FloorID)
+		assert.Equal(t, []string{"cookroom"}, areas[0].Aliases)
+		assert.Equal(t, "garage", areas[1].AreaID)
+		assert.Nil(t, areas[1].FloorID)
+	})
+
+	t.Run("auth failure", func(t *testing.T) {
+		api := newTestWSAPI(t, func(t *testing.T, ctx context.Context, conn *websocket.Conn) {
+			authenticate(t, ctx, conn, false)
+		})
+
+		_, err := api.ListAreas(context.Background())
+
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "auth failed")
+	})
+
+	t.Run("command failure", func(t *testing.T) {
+		api := newTestWSAPI(t, func(t *testing.T, ctx context.Context, conn *websocket.Conn) {
+			authenticate(t, ctx, conn, true)
+
+			var cmd wsMessage
+			require.NoError(t, wsjson.Read(ctx, conn, &cmd))
+			require.NoError(t, wsjson.Write(ctx, conn, map[string]any{
+				"id":      cmd.ID,
+				"type":    "result",
+				"success": false,
+				"error":   map[string]string{"code": "unauthorized", "message": "Unauthorized"},
+			}))
+		})
+
+		_, err := api.ListAreas(context.Background())
+
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "Unauthorized")
 	})
 }
