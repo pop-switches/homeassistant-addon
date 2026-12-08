@@ -16,7 +16,7 @@ COPY ./site/public /smartswitches/site/public
 
 WORKDIR /smartswitches/server
 RUN go get ./...
-RUN CG_ENABLED=0 go build -o server .
+RUN CGO_ENABLED=0 go build -o server .
 
 COPY run.sh /
 RUN chmod a+x /run.sh

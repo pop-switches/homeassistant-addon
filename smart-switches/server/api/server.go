@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -14,9 +15,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/lucaspopp0/ha-smart-switches/smart-switches/api/middleware"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/config"
 	"github.com/lucaspopp0/ha-smart-switches/smart-switches/homeassistant"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/model"
+	"github.com/lucaspopp0/ha-smart-switches/smart-switches/store"
 	"github.com/lucaspopp0/ha-smart-switches/smart-switches/util"
 )
 
@@ -24,8 +24,13 @@ const (
 	envSupervisorToken = "SUPERVISOR_TOKEN"
 	envLocal           = "LOCAL"
 	envPort            = "PORT"
+	envDatabaseFile    = "SWITCHES_DB"
+	envLegacyJSON      = "SWITCHES_JSON"
 
-	defaultServerPort = "8124"
+	defaultServerPort   = "8124"
+	defaultDatabaseFile = "/data/smart-switches.db"
+	defaultLegacyJSON   = "/data/switches_v2.json"
+	olderLegacyJSON     = "/data/switches.json"
 )
 
 type server struct {
@@ -33,8 +38,7 @@ type server struct {
 	router *chi.Mux
 	ha     homeassistant.API
 
-	mCfg sync.Mutex
-	cfg  config.Config
+	store store.Store
 
 	mExecutables sync.Mutex
 	executables  homeassistant.Executables
@@ -45,25 +49,30 @@ type server struct {
 func (s *server) onStart() {
 	fmt.Println("Starting up...")
 
-	cfg, err := config.FromFile()
+	ctx := context.Background()
+
+	db, err := store.Open(ctx, util.GetEnv(envDatabaseFile, defaultDatabaseFile))
 	if err != nil {
-		fmt.Printf("Failed to load config: %v\n", err.Error())
-		cfg = config.NewDefaultConfig()
+		fmt.Printf("Failed to open database: %v\n", err.Error())
+		os.Exit(1)
 	}
 
-	s.cfg = *cfg
+	s.store = db
 
-	// Print loaded config for debugging
-	configJSON, _ := json.MarshalIndent(cfg, "", "  ")
-	fmt.Printf("Loaded config:\n%s\n", string(configJSON))
-
-	if cfg.Switches == nil {
-		cfg.Switches = map[string]model.Switch{}
+	// One-time import of the pre-SQLite JSON config. A file that exists but
+	// cannot be imported is fatal, so it is never silently replaced by an empty
+	// config.
+	imported, err := db.ImportLegacyJSON(ctx,
+		util.GetEnv(envLegacyJSON, defaultLegacyJSON),
+		olderLegacyJSON,
+	)
+	if err != nil {
+		fmt.Printf("Failed to import legacy config: %v\n", err.Error())
+		os.Exit(1)
 	}
 
-	err = cfg.WriteFile()
-	if err != nil {
-		fmt.Printf("Failed to init config: %v\n", err.Error())
+	if imported != "" {
+		fmt.Printf("Imported legacy config from %s (renamed to %s%s)\n", imported, imported, store.BackupSuffix)
 	}
 
 	s.executables, err = s.ha.ListExecutables()

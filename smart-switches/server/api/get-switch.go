@@ -2,11 +2,13 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/lucaspopp0/ha-smart-switches/smart-switches/model"
+	"github.com/lucaspopp0/ha-smart-switches/smart-switches/store"
 )
 
 type GetSwitchRequest struct {
@@ -31,15 +33,18 @@ func (s *server) RegisterGetSwitch(api huma.API) {
 }
 
 func (s *server) getSwitch(ctx context.Context, req *GetSwitchRequest) (*GetSwitchResponse, error) {
-	sw, ok := s.cfg.Switches[req.Name]
-	if !ok {
+	layout, err := s.store.GetSwitchLayout(ctx, req.Name, model.LayoutVersion(req.LayoutVersion))
+	if errors.Is(err, store.ErrSwitchNotFound) {
 		return nil, huma.Error404NotFound(fmt.Sprintf("No switch named %q", req.Name))
 	}
 
-	layout, ok := sw.Layouts[model.LayoutVersion(req.LayoutVersion)]
-	if !ok {
+	if errors.Is(err, store.ErrLayoutNotFound) {
 		return nil, huma.Error404NotFound(fmt.Sprintf("Layout %q not configured for switch %q", req.LayoutVersion, req.Name))
 	}
 
-	return &GetSwitchResponse{Body: layout}, nil
+	if err != nil {
+		return nil, err
+	}
+
+	return &GetSwitchResponse{Body: *layout}, nil
 }
