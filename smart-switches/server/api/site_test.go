@@ -7,6 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func newTestSite(t *testing.T) string {
@@ -48,64 +51,54 @@ func serve(t *testing.T, root, urlPath, ingressPath string) *httptest.ResponseRe
 	return rec
 }
 
-func TestServeSiteIngressPrefix(t *testing.T) {
+func TestServeSite(t *testing.T) {
 	root := newTestSite(t)
 
-	rec := serve(t, root, "/", "/api/hassio_ingress/abc123")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d", rec.Code)
-	}
-	if got, want := rec.Body.String(), `<script src="/api/hassio_ingress/abc123/app-1.js"></script>`; got != want {
-		t.Errorf("body = %q, want %q", got, want)
-	}
-	if got := rec.Header().Get("Content-Type"); !strings.HasPrefix(got, "text/html") {
-		t.Errorf("content type = %q", got)
-	}
-	if got := rec.Header().Get("Cache-Control"); got != "no-cache" {
-		t.Errorf("cache control = %q", got)
-	}
+	t.Run("rewrites the ingress prefix", func(t *testing.T) {
+		rec := serve(t, root, "/", "/api/hassio_ingress/abc123")
 
-	rec = serve(t, root, "/app-1.js", "/api/hassio_ingress/abc123/")
-	if got, want := rec.Body.String(), `fetch("/api/hassio_ingress/abc123/page-data/index/page-data.json")`; got != want {
-		t.Errorf("js body = %q, want %q", got, want)
-	}
-}
+		require.Equal(t, http.StatusOK, rec.Code)
+		assert.Equal(t, `<script src="/api/hassio_ingress/abc123/app-1.js"></script>`, rec.Body.String())
+		assert.True(t, strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html"))
+		assert.Equal(t, "no-cache", rec.Header().Get("Cache-Control"))
+	})
 
-func TestServeSiteDirectAccess(t *testing.T) {
-	root := newTestSite(t)
+	t.Run("rewrites the ingress prefix in js and trims a trailing slash", func(t *testing.T) {
+		rec := serve(t, root, "/app-1.js", "/api/hassio_ingress/abc123/")
 
-	rec := serve(t, root, "/", "")
-	if got, want := rec.Body.String(), `<script src="/app-1.js"></script>`; got != want {
-		t.Errorf("body = %q, want %q", got, want)
-	}
+		assert.Equal(t, `fetch("/api/hassio_ingress/abc123/page-data/index/page-data.json")`, rec.Body.String())
+	})
 
-	// A malformed header must not be injected into the page
-	rec = serve(t, root, "/", `/"><script>alert(1)</script>`)
-	if got, want := rec.Body.String(), `<script src="/app-1.js"></script>`; got != want {
-		t.Errorf("body with bad header = %q, want %q", got, want)
-	}
-}
+	t.Run("direct access uses no prefix", func(t *testing.T) {
+		rec := serve(t, root, "/", "")
 
-func TestServeSiteLeavesBinaryFilesAlone(t *testing.T) {
-	rec := serve(t, newTestSite(t), "/logo.png", "/api/hassio_ingress/abc123")
-	if got, want := rec.Body.String(), "/__INGRESS_PREFIX__ binary"; got != want {
-		t.Errorf("body = %q, want %q", got, want)
-	}
-}
+		assert.Equal(t, `<script src="/app-1.js"></script>`, rec.Body.String())
+	})
 
-func TestServeSiteDirectoryIndex(t *testing.T) {
-	rec := serve(t, newTestSite(t), "/404", "")
-	if rec.Code != http.StatusOK || rec.Body.String() != "not found page" {
-		t.Errorf("got %d %q", rec.Code, rec.Body.String())
-	}
-}
+	t.Run("a malformed ingress header is not injected into the page", func(t *testing.T) {
+		rec := serve(t, root, "/", `/"><script>alert(1)</script>`)
 
-func TestServeSiteMissingAndTraversal(t *testing.T) {
-	root := newTestSite(t)
+		assert.Equal(t, `<script src="/app-1.js"></script>`, rec.Body.String())
+	})
+
+	t.Run("leaves binary files alone", func(t *testing.T) {
+		rec := serve(t, root, "/logo.png", "/api/hassio_ingress/abc123")
+
+		assert.Equal(t, "/__INGRESS_PREFIX__ binary", rec.Body.String())
+	})
+
+	t.Run("serves a directory index", func(t *testing.T) {
+		rec := serve(t, root, "/404", "")
+
+		assert.Equal(t, http.StatusOK, rec.Code)
+		assert.Equal(t, "not found page", rec.Body.String())
+	})
 
 	for _, p := range []string{"/nope.js", "/../outside-the-site-root.js", "/%2e%2e/outside-the-site-root.js"} {
-		if rec := serve(t, root, p, ""); rec.Code != http.StatusNotFound {
-			t.Errorf("%s: status = %d, want 404", p, rec.Code)
-		}
+		t.Run("404 for "+p, func(t *testing.T) {
+			rec := serve(t, root, p, "")
+
+			assert.Equal(t, http.StatusNotFound, rec.Code)
+		})
 	}
 }
