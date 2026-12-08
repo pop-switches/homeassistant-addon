@@ -1,5 +1,7 @@
 import * as React from "react"
-import { Alert, Snackbar } from "@mui/material"
+import * as Toast from "@radix-ui/react-toast"
+import { Cross2Icon } from "@radix-ui/react-icons"
+import { IconButton, Text } from "@radix-ui/themes"
 
 type Severity = "error" | "success" | "info" | "warning"
 
@@ -12,6 +14,13 @@ const SnackbarContext = React.createContext<SnackbarContextValue>({
 })
 
 export const useSnackbar = () => React.useContext(SnackbarContext)
+
+const severityColor: Record<Severity, string> = {
+  error: "var(--red-9)",
+  success: "var(--green-9)",
+  info: "var(--blue-9)",
+  warning: "var(--amber-9)",
+}
 
 export const SnackbarProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [open, setOpen] = React.useState(false)
@@ -28,17 +37,30 @@ export const SnackbarProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   return (
     <SnackbarContext.Provider value={value}>
-      {children}
-      <Snackbar
-        open={open}
-        autoHideDuration={6000}
-        onClose={() => setOpen(false)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        <Alert severity={severity} onClose={() => setOpen(false)} variant="filled">
-          {message}
-        </Alert>
-      </Snackbar>
+      <Toast.Provider duration={6000} swipeDirection="down">
+        {children}
+        <Toast.Root
+          className="ToastRoot"
+          open={open}
+          onOpenChange={setOpen}
+          style={{
+            background: severityColor[severity],
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+          }}
+        >
+          <Toast.Description asChild>
+            <Text size="2" style={{ flexGrow: 1, color: "white" }}>{message}</Text>
+          </Toast.Description>
+          <Toast.Close asChild>
+            <IconButton size="1" variant="ghost" highContrast aria-label="Dismiss" style={{ color: "white" }}>
+              <Cross2Icon />
+            </IconButton>
+          </Toast.Close>
+        </Toast.Root>
+        <Toast.Viewport className="ToastViewport" />
+      </Toast.Provider>
     </SnackbarContext.Provider>
   )
 }
