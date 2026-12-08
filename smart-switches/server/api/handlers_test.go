@@ -6,18 +6,20 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/lucaspopp0/ha-smart-switches/smart-switches/config"
 	"github.com/lucaspopp0/ha-smart-switches/smart-switches/homeassistant"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/homeassistant/mocks"
+	hamocks "github.com/lucaspopp0/ha-smart-switches/smart-switches/homeassistant/mocks"
 	"github.com/lucaspopp0/ha-smart-switches/smart-switches/model"
+	"github.com/lucaspopp0/ha-smart-switches/smart-switches/store"
+	storemocks "github.com/lucaspopp0/ha-smart-switches/smart-switches/store/mocks"
 )
 
 // serverHarness embeds the server under test and exposes its mocked
@@ -25,25 +27,28 @@ import (
 type serverHarness struct {
 	*server
 
-	MockHA *mocks.MockAPI
-	API    humatest.TestAPI
+	MockHA    *hamocks.MockAPI
+	MockStore *storemocks.MockStore
+	API       humatest.TestAPI
 }
 
 func newServerHarness(t *testing.T) *serverHarness {
 	t.Helper()
 
 	_, api := humatest.New(t)
-	mockHA := mocks.NewMockAPI(t)
+	mockHA := hamocks.NewMockAPI(t)
+	mockStore := storemocks.NewMockStore(t)
 
 	return &serverHarness{
-		server: &server{ha: mockHA},
-		MockHA: mockHA,
-		API:    api,
+		server:    &server{ha: mockHA, store: mockStore},
+		MockHA:    mockHA,
+		MockStore: mockStore,
+		API:       api,
 	}
 }
 
-func testConfig() config.Config {
-	return config.Config{Switches: map[string]model.Switch{
+func testConfig() *config.Config {
+	return &config.Config{Switches: map[string]model.Switch{
 		"living-room": {Layouts: map[model.LayoutVersion]model.LayoutInstance{
 			model.V9: {
 				Version: model.V9,
@@ -72,30 +77,40 @@ func okResponse(body string) *http.Response {
 }
 
 func TestGetSwitch(t *testing.T) {
+	layout := testConfig().Switches["living-room"].Layouts[model.V9]
+
 	tests := map[string]struct {
-		path     string
-		wantCode int
+		path      string
+		storeErr  error
+		wantCode  int
+		wantFound bool
 	}{
-		"found":          {path: "/api/switches/living-room/v9", wantCode: http.StatusOK},
-		"unknown switch": {path: "/api/switches/nope/v9", wantCode: http.StatusNotFound},
-		"unknown layout": {path: "/api/switches/living-room/v3", wantCode: http.StatusNotFound},
+		"found":          {path: "/api/switches/living-room/v9", wantCode: http.StatusOK, wantFound: true},
+		"unknown switch": {path: "/api/switches/nope/v9", storeErr: store.ErrSwitchNotFound, wantCode: http.StatusNotFound},
+		"unknown layout": {path: "/api/switches/living-room/v3", storeErr: store.ErrLayoutNotFound, wantCode: http.StatusNotFound},
+		"store failure":  {path: "/api/switches/living-room/v9", storeErr: errors.New("boom"), wantCode: http.StatusInternalServerError},
 	}
 
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			h := newServerHarness(t)
-			h.cfg = testConfig()
 			h.RegisterGetSwitch(h.API)
+
+			if tc.storeErr != nil {
+				h.MockStore.EXPECT().GetSwitchLayout(mock.Anything, mock.Anything, mock.Anything).Return(nil, tc.storeErr).Once()
+			} else {
+				h.MockStore.EXPECT().GetSwitchLayout(mock.Anything, "living-room", model.V9).Return(&layout, nil).Once()
+			}
 
 			resp := h.API.Get(tc.path)
 
 			require.Equal(t, tc.wantCode, resp.Code, resp.Body.String())
 
-			if tc.wantCode == http.StatusOK {
-				var layout model.LayoutInstance
-				require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &layout))
-				assert.Equal(t, model.V9, layout.Version)
-				assert.Equal(t, "script.on", layout.Buttons["on"].Cmd)
+			if tc.wantFound {
+				var got model.LayoutInstance
+				require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &got))
+				assert.Equal(t, model.V9, got.Version)
+				assert.Equal(t, "script.on", got.Buttons["on"].Cmd)
 			}
 		})
 	}
@@ -111,7 +126,8 @@ func TestPostPress(t *testing.T) {
 
 	t.Run("executes the configured command", func(t *testing.T) {
 		h := newServerHarness(t)
-		h.cfg = testConfig()
+		h.MockStore.EXPECT().GetCommand(mock.Anything, "living-room", model.V9, "on").
+			Return(&model.Command{Cmd: "script.on"}, nil).Once()
 		h.MockHA.EXPECT().Execute("script.on").Return(okResponse("ok"), nil).Once()
 
 		resp := press(t, h, "living-room", "v9", "on")
@@ -119,42 +135,32 @@ func TestPostPress(t *testing.T) {
 		assert.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
 	})
 
-	t.Run("no switches configured", func(t *testing.T) {
-		h := newServerHarness(t)
-
-		resp := press(t, h, "living-room", "v9", "on")
-
-		assert.Equal(t, http.StatusNotFound, resp.Code)
-	})
-
-	t.Run("unknown switch", func(t *testing.T) {
-		h := newServerHarness(t)
-		h.cfg = testConfig()
-
-		resp := press(t, h, "nope", "v9", "on")
-
-		assert.Equal(t, http.StatusNotFound, resp.Code)
-	})
-
-	tests := map[string]struct{ layout, key string }{
-		"unconfigured layout": {layout: "v3", key: "on"},
-		"unconfigured button": {layout: "v9", key: "99"},
+	tests := map[string]struct {
+		storeErr error
+		wantCode int
+	}{
+		"unknown switch":      {storeErr: store.ErrSwitchNotFound, wantCode: http.StatusNotFound},
+		"unconfigured layout": {storeErr: store.ErrLayoutNotFound, wantCode: http.StatusBadRequest},
+		"unconfigured button": {storeErr: store.ErrCommandNotFound, wantCode: http.StatusBadRequest},
+		"store failure":       {storeErr: errors.New("boom"), wantCode: http.StatusInternalServerError},
 	}
 
 	for name, tc := range tests {
-		t.Run(name+" is a bad request", func(t *testing.T) {
+		t.Run(name, func(t *testing.T) {
 			h := newServerHarness(t)
-			h.cfg = testConfig()
+			h.MockStore.EXPECT().GetCommand(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(nil, tc.storeErr).Once()
 
-			resp := press(t, h, "living-room", tc.layout, tc.key)
+			resp := press(t, h, "living-room", "v9", "on")
 
-			assert.Equal(t, http.StatusBadRequest, resp.Code)
+			assert.Equal(t, tc.wantCode, resp.Code)
 		})
 	}
 
 	t.Run("home assistant failure", func(t *testing.T) {
 		h := newServerHarness(t)
-		h.cfg = testConfig()
+		h.MockStore.EXPECT().GetCommand(mock.Anything, "living-room", model.V9, "on").
+			Return(&model.Command{Cmd: "script.on"}, nil).Once()
 		h.MockHA.EXPECT().Execute("script.on").Return(nil, errors.New("boom")).Once()
 
 		resp := press(t, h, "living-room", "v9", "on")
@@ -164,21 +170,12 @@ func TestPostPress(t *testing.T) {
 }
 
 func TestConfigEndpoints(t *testing.T) {
-	t.Run("put updates memory and file, get returns it", func(t *testing.T) {
-		path := filepath.Join(t.TempDir(), "switches.json")
-		t.Setenv("SWITCHES_JSON", path)
-
+	t.Run("get returns the stored config", func(t *testing.T) {
 		h := newServerHarness(t)
 		h.RegisterGetConfig(h.API)
-		h.RegisterPutConfig(h.API)
+		h.MockStore.EXPECT().GetConfig(mock.Anything).Return(testConfig(), nil).Once()
 
-		resp := h.API.Put("/api/config", "Content-Type: application/json", jsonBody(t, testConfig()))
-		require.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
-
-		assert.Equal(t, "script.on", h.cfg.Switches["living-room"].Layouts[model.V9].Buttons["on"].Cmd)
-		assert.FileExists(t, path)
-
-		resp = h.API.Get("/api/config")
+		resp := h.API.Get("/api/config")
 		require.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
 
 		var got config.Config
@@ -186,18 +183,34 @@ func TestConfigEndpoints(t *testing.T) {
 		assert.Equal(t, 255, got.Switches["living-room"].Layouts[model.V9].Buttons["on"].Color[1])
 	})
 
-	t.Run("get with a missing file returns an empty config", func(t *testing.T) {
-		t.Setenv("SWITCHES_JSON", filepath.Join(t.TempDir(), "switches.json"))
-
+	t.Run("get store failure", func(t *testing.T) {
 		h := newServerHarness(t)
 		h.RegisterGetConfig(h.API)
+		h.MockStore.EXPECT().GetConfig(mock.Anything).Return(nil, errors.New("boom")).Once()
 
 		resp := h.API.Get("/api/config")
-		require.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
 
-		var got config.Config
-		require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &got))
-		assert.Empty(t, got.Switches)
+		assert.Equal(t, http.StatusInternalServerError, resp.Code)
+	})
+
+	t.Run("put replaces the stored config", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterPutConfig(h.API)
+		h.MockStore.EXPECT().ReplaceConfig(mock.Anything, testConfig()).Return(nil).Once()
+
+		resp := h.API.Put("/api/config", "Content-Type: application/json", jsonBody(t, testConfig()))
+
+		require.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
+	})
+
+	t.Run("put store failure", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterPutConfig(h.API)
+		h.MockStore.EXPECT().ReplaceConfig(mock.Anything, mock.Anything).Return(errors.New("boom")).Once()
+
+		resp := h.API.Put("/api/config", "Content-Type: application/json", jsonBody(t, testConfig()))
+
+		assert.Equal(t, http.StatusInternalServerError, resp.Code)
 	})
 }
 
