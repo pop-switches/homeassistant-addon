@@ -1,3 +1,3 @@
-# v0.0.20
- * [`ea11893`](https://github.com/pop-switches/homeassistant-addon/commit/ea11893) Add unit tests for existing server code (#20)
+# v0.0.22
+ * [`603aa80`](https://github.com/pop-switches/homeassistant-addon/commit/603aa80) Migrate storage to SQLite (#19)
 
