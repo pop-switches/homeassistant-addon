@@ -13,6 +13,10 @@ Web UI for configuring smart switches. **Go backend** + **React frontend**.
   - TypeScript client auto-generated from OpenAPI spec
   - Dev server: port 7128, production: port 8124
 
+## Design
+
+Follow the Home Assistant design guidelines when building or changing UI: https://contributors.home-assistant.io/design
+
 ## Key Files
 
 - [smart-switches/config.yml](smart-switches/config.yml) - HA add-on manifest
