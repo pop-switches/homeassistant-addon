@@ -24,6 +24,11 @@ const (
 	// ingress path (sent in ingressPathHeader), or nothing for direct access.
 	sitePrefixPlaceholder = "/__INGRESS_PREFIX__"
 	ingressPathHeader     = "X-Ingress-Path"
+
+	// Everything under this path is a client-side route (see gatsby-node.js): the site has
+	// a single built page for it, which reads the switch and layout from the URL.
+	clientRoutePrefix = "/switches/"
+	clientRoutePage   = "/switches/index.html"
 )
 
 var validIngressPath = regexp.MustCompile(`^/[A-Za-z0-9/_.\-]*$`)
@@ -113,6 +118,12 @@ func serveSite(w http.ResponseWriter, r *http.Request, root string) {
 	}
 
 	fileBytes, err := os.ReadFile(filePath)
+	if os.IsNotExist(err) && strings.HasPrefix(subpath, clientRoutePrefix) {
+		// A client-side route such as /switches/<name>: serve the page that renders it
+		subpath = clientRoutePage
+		filePath = filepath.Join(root, filepath.FromSlash(subpath))
+		fileBytes, err = os.ReadFile(filePath)
+	}
 	if err != nil {
 		if os.IsNotExist(err) {
 			http.NotFound(w, r)
