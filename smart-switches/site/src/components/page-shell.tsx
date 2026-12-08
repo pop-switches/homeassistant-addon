@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Link as GatsbyLink } from "gatsby"
-import { Box, Flex, Heading, Text } from "@radix-ui/themes"
+import { Box, Flex, Heading, Link, Text } from "@radix-ui/themes"
 import { ChevronRightIcon } from "@radix-ui/react-icons"
 
 export type Crumb = {
@@ -27,13 +27,13 @@ const Breadcrumbs: React.FC<{ crumbs: Crumb[] }> = ({ crumbs }) => (
             <Flex asChild align="center" gap="2" key={`${i}-${crumb.label}`}>
               <li>
                 {crumb.to && !last ? (
-                  <Text size="2" asChild color="blue">
-                    <GatsbyLink to={crumb.to} style={{ textDecoration: "none" }}>{crumb.label}</GatsbyLink>
-                  </Text>
+                  <Link size="2" underline="hover" asChild>
+                    <GatsbyLink to={crumb.to}>{crumb.label}</GatsbyLink>
+                  </Link>
                 ) : (
                   <Text size="2" weight="medium" aria-current={last ? "page" : undefined}>{crumb.label}</Text>
                 )}
-                {!last && <ChevronRightIcon color="var(--gray-9)" aria-hidden />}
+                {!last && <ChevronRightIcon color="var(--gray-11)" aria-hidden />}
               </li>
             </Flex>
           )

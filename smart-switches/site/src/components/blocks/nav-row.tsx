@@ -29,7 +29,7 @@ const NavRow: React.FC<NavRowProps> = ({ title, subtitle, to, onDelete }) => (
         <Text size="3" weight="medium">{title}</Text>
         {subtitle && <Text size="2" color="gray">{subtitle}</Text>}
       </Flex>
-      <ChevronRightIcon color="var(--gray-9)" aria-hidden />
+      <ChevronRightIcon color="var(--gray-11)" aria-hidden />
     </GatsbyLink>
     <IconButton
       variant="ghost"
