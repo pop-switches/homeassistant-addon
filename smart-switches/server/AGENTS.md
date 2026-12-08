@@ -48,6 +48,25 @@ Run tests with `make test-server` (`go vet` + `go test -race`).
    subtest so cases don't share state. Use a table of cases when they differ only
    in inputs and expected outputs.
 
+   Write table-driven tests as a `map[string]struct{...}` keyed by test name, not a
+   slice of structs with a `name` field. Keys must be unique, so duplicate names
+   can't slip in, and the name reads first on each case.
+
+   ```go
+   tests := map[string]struct {
+       input string
+       want  string
+   }{
+       "bare string": {input: `"script.on"`, want: "script.on"},
+       "object":      {input: `{"cmd":"script.on"}`, want: "script.on"},
+   }
+   for name, tc := range tests {
+       t.Run(name, func(t *testing.T) {
+           // ...
+       })
+   }
+   ```
+
 5. **Suites for shared helpers.** When several tests share setup, helpers or a
    harness, use `testify/suite` and put the helpers on the suite. Don't reach for a
    suite for a handful of independent cases; plain `t.Run` subtests are enough.
