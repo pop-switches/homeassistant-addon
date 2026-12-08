@@ -30,6 +30,8 @@
     "--secondary-text-color",
     "--divider-color",
     "--text-primary-color", // text/icons on the primary color
+    "--ha-font-size-xl", // HA app bar title size
+    "--ha-font-weight-normal", // HA app bar title weight
   ]
 
   var root = document.documentElement
