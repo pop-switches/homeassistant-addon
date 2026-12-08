@@ -29,7 +29,6 @@
     "--primary-text-color",
     "--secondary-text-color",
     "--divider-color",
-    "--text-primary-color", // text/icons on the primary color
   ]
 
   var root = document.documentElement
