@@ -34,5 +34,15 @@ type Store interface {
 	// ErrCommandNotFound when the respective entity does not exist.
 	GetCommand(ctx context.Context, switchName string, version model.LayoutVersion, key string) (*model.Command, error)
 
+	// AppendLogs stores log entries reported by a switch and returns how many
+	// were new. Entries already stored (same seq, uptime, level and message) are
+	// ignored, so a switch can safely resend entries it hasn't had acknowledged.
+	// Only the newest MaxLogEntries per switch are kept. The switch need not be
+	// configured.
+	AppendLogs(ctx context.Context, switchName string, entries []model.LogEntry) (int, error)
+
+	// ListLogs returns a switch's stored entries, oldest first.
+	ListLogs(ctx context.Context, switchName string) ([]model.LogEntry, error)
+
 	Close() error
 }

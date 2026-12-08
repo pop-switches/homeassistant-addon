@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"sync"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
@@ -40,10 +41,21 @@ type server struct {
 
 	store store.Store
 
+	// now returns the current time; nil means time.Now.
+	nowFunc func() time.Time
+
 	mExecutables sync.Mutex
 	executables  homeassistant.Executables
 
 	scripts []string
+}
+
+func (s *server) now() time.Time {
+	if s.nowFunc != nil {
+		return s.nowFunc()
+	}
+
+	return time.Now()
 }
 
 func (s *server) onStart() {

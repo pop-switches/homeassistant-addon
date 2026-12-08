@@ -48,6 +48,78 @@ func (_m *MockStore) EXPECT() *MockStore_Expecter {
 	return &MockStore_Expecter{mock: &_m.Mock}
 }
 
+// AppendLogs provides a mock function for the type MockStore
+func (_mock *MockStore) AppendLogs(ctx context.Context, switchName string, entries []model.LogEntry) (int, error) {
+	ret := _mock.Called(ctx, switchName, entries)
+
+	if len(ret) == 0 {
+		panic("no return value specified for AppendLogs")
+	}
+
+	var r0 int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []model.LogEntry) (int, error)); ok {
+		return returnFunc(ctx, switchName, entries)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []model.LogEntry) int); ok {
+		r0 = returnFunc(ctx, switchName, entries)
+	} else {
+		r0 = ret.Get(0).(int)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, []model.LogEntry) error); ok {
+		r1 = returnFunc(ctx, switchName, entries)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_AppendLogs_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AppendLogs'
+type MockStore_AppendLogs_Call struct {
+	*mock.Call
+}
+
+// AppendLogs is a helper method to define mock.On call
+//   - ctx context.Context
+//   - switchName string
+//   - entries []model.LogEntry
+func (_e *MockStore_Expecter) AppendLogs(ctx any, switchName any, entries any) *MockStore_AppendLogs_Call {
+	return &MockStore_AppendLogs_Call{Call: _e.mock.On("AppendLogs", ctx, switchName, entries)}
+}
+
+func (_c *MockStore_AppendLogs_Call) Run(run func(ctx context.Context, switchName string, entries []model.LogEntry)) *MockStore_AppendLogs_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 []model.LogEntry
+		if args[2] != nil {
+			arg2 = args[2].([]model.LogEntry)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_AppendLogs_Call) Return(n int, err error) *MockStore_AppendLogs_Call {
+	_c.Call.Return(n, err)
+	return _c
+}
+
+func (_c *MockStore_AppendLogs_Call) RunAndReturn(run func(ctx context.Context, switchName string, entries []model.LogEntry) (int, error)) *MockStore_AppendLogs_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Close provides a mock function for the type MockStore
 func (_mock *MockStore) Close() error {
 	ret := _mock.Called()
@@ -304,6 +376,74 @@ func (_c *MockStore_GetSwitchLayout_Call) Return(layoutInstance *model.LayoutIns
 }
 
 func (_c *MockStore_GetSwitchLayout_Call) RunAndReturn(run func(ctx context.Context, switchName string, version model.LayoutVersion) (*model.LayoutInstance, error)) *MockStore_GetSwitchLayout_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListLogs provides a mock function for the type MockStore
+func (_mock *MockStore) ListLogs(ctx context.Context, switchName string) ([]model.LogEntry, error) {
+	ret := _mock.Called(ctx, switchName)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListLogs")
+	}
+
+	var r0 []model.LogEntry
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) ([]model.LogEntry, error)); ok {
+		return returnFunc(ctx, switchName)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) []model.LogEntry); ok {
+		r0 = returnFunc(ctx, switchName)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]model.LogEntry)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, switchName)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_ListLogs_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListLogs'
+type MockStore_ListLogs_Call struct {
+	*mock.Call
+}
+
+// ListLogs is a helper method to define mock.On call
+//   - ctx context.Context
+//   - switchName string
+func (_e *MockStore_Expecter) ListLogs(ctx any, switchName any) *MockStore_ListLogs_Call {
+	return &MockStore_ListLogs_Call{Call: _e.mock.On("ListLogs", ctx, switchName)}
+}
+
+func (_c *MockStore_ListLogs_Call) Run(run func(ctx context.Context, switchName string)) *MockStore_ListLogs_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ListLogs_Call) Return(logEntrys []model.LogEntry, err error) *MockStore_ListLogs_Call {
+	_c.Call.Return(logEntrys, err)
+	return _c
+}
+
+func (_c *MockStore_ListLogs_Call) RunAndReturn(run func(ctx context.Context, switchName string) ([]model.LogEntry, error)) *MockStore_ListLogs_Call {
 	_c.Call.Return(run)
 	return _c
 }
