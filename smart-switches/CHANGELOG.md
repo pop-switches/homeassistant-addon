@@ -1,3 +1,3 @@
-# v0.0.25
- * [`2f03aaf`](https://github.com/pop-switches/homeassistant-addon/commit/2f03aaf) Apply Home Assistant design guideline fixes (#30)
+# v0.0.26
+ * [`4a19016`](https://github.com/pop-switches/homeassistant-addon/commit/4a19016) Restructure site into hierarchical pages with breadcrumbs (#29)
 
