@@ -2,9 +2,9 @@ import * as React from "react"
 import { Link, HeadFC, PageProps } from "gatsby"
 
 const pageStyles = {
-  color: "var(--mui-palette-text-primary)",
+  color: "var(--gray-12)",
   padding: "96px",
-  fontFamily: "-apple-system, Roboto, sans-serif, serif",
+  fontFamily: "Roboto, -apple-system, sans-serif, serif",
 }
 const headingStyles = {
   marginTop: 0,
@@ -16,9 +16,9 @@ const paragraphStyles = {
   marginBottom: 48,
 }
 const codeStyles = {
-  color: "var(--mui-palette-warning-dark)",
+  color: "var(--amber-11)",
   padding: 4,
-  backgroundColor: "var(--mui-palette-action-hover)",
+  backgroundColor: "var(--gray-a3)",
   fontSize: "1.25rem",
   borderRadius: 4,
 }

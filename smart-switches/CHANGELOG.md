@@ -1,3 +1,3 @@
-# v0.0.22
- * [`603aa80`](https://github.com/pop-switches/homeassistant-addon/commit/603aa80) Migrate storage to SQLite (#19)
+# v0.0.23
+ * [`8353ca1`](https://github.com/pop-switches/homeassistant-addon/commit/8353ca1) Migrate site UI from MUI to Radix Themes (#27)
 

@@ -30,7 +30,6 @@
     "--secondary-text-color",
     "--divider-color",
   ]
-  var SCHEME_ATTRIBUTE = "data-mui-color-scheme"
 
   var root = document.documentElement
   var prefersDark = window.matchMedia
@@ -96,6 +95,7 @@
         dark = null
       }
     }
+    var themed = values["--primary-color"] !== undefined
     if (dark === null) dark = !!(prefersDark && prefersDark.matches)
 
     // Copy what exists in the parent; remove what no longer does.
@@ -108,8 +108,12 @@
       }
     }
 
+    // Radix Themes picks light/dark from a class on <html>; `ha-themed` tells
+    // ha-theme.css that HA's variables were copied (so it can derive accent tints).
     var scheme = dark ? "dark" : "light"
-    if (root.getAttribute(SCHEME_ATTRIBUTE) !== scheme) root.setAttribute(SCHEME_ATTRIBUTE, scheme)
+    root.classList.toggle("dark", dark)
+    root.classList.toggle("light", !dark)
+    root.classList.toggle("ha-themed", themed)
     if (root.style.colorScheme !== scheme) root.style.colorScheme = scheme
   }
 
