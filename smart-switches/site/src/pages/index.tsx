@@ -301,7 +301,7 @@ const IndexPage: React.FC<PageProps> = () => {
             ))
             : (
               <Box p="3">
-                <Text size="2" color="gray">Add a layout set up commands</Text>
+                <Text size="2" color="gray">Add a layout to set up commands</Text>
               </Box>
             )}
           <Box p="3">
