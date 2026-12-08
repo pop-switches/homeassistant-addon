@@ -99,8 +99,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
 
     return (
         <div style={styles.flexRow}>
-          <div style={styles.flexRow} />
-          <div style={{ display: 'flex', flexDirection: 'column', width: 400 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', width: 400, maxWidth: '100%' }}>
             {canFlip
               ? <>
                 <Text size="1" color="gray" weight="bold" style={styles.caption}>Layout</Text>
