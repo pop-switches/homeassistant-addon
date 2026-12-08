@@ -5,6 +5,7 @@ import "@fontsource/roboto/400.css"
 import "@fontsource/roboto/500.css"
 import "@fontsource/roboto/700.css"
 import "./src/global.css"
+import "./src/ha-theme.css"
 import Root from "./src/components/root"
 
 export const wrapRootElement: GatsbyBrowser["wrapRootElement"] = ({ element }) => (

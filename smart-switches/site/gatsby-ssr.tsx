@@ -1,27 +1,17 @@
 import * as React from "react"
 import type { GatsbySSR } from "gatsby"
+import { withPrefix } from "gatsby"
 import Root from "./src/components/root"
-
-// Radix Themes switches to dark mode with a `.dark` class on <html>. Set it from the OS-level
-// prefers-color-scheme before first paint (and keep it in sync) so there is no flash on load.
-const colorSchemeScript = `
-(function () {
-  var query = window.matchMedia('(prefers-color-scheme: dark)');
-  var apply = function () {
-    document.documentElement.classList.toggle('dark', query.matches);
-    document.documentElement.classList.toggle('light', !query.matches);
-  };
-  apply();
-  query.addEventListener('change', apply);
-})();
-`
 
 export const wrapRootElement: GatsbySSR["wrapRootElement"] = ({ element }) => (
   <Root>{element}</Root>
 )
 
+// Blocking script so the Home Assistant theme and the light/dark class Radix Themes
+// reads from <html> are set before first paint. It also falls back to the OS-level
+// prefers-color-scheme when the site isn't running inside Home Assistant.
 export const onRenderBody: GatsbySSR["onRenderBody"] = ({ setHeadComponents }) => {
   setHeadComponents([
-    <script key="color-scheme" dangerouslySetInnerHTML={{ __html: colorSchemeScript }} />,
+    <script key="ha-theme" src={withPrefix("/ha-theme.js")} />,
   ])
 }
