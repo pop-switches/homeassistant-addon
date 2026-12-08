@@ -1,3 +1,3 @@
-# v0.0.27
- * [`0d5c265`](https://github.com/pop-switches/homeassistant-addon/commit/0d5c265) Add websocket client and areas endpoint (#31)
+# v0.0.28
+ * [`eb6cb43`](https://github.com/pop-switches/homeassistant-addon/commit/eb6cb43) Match navbar title to Home Assistant app bar typography (#32)
 
