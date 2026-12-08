@@ -1,3 +1,3 @@
-# v0.0.23
- * [`8353ca1`](https://github.com/pop-switches/homeassistant-addon/commit/8353ca1) Migrate site UI from MUI to Radix Themes (#27)
+# v0.0.24
+ * [`eaea368`](https://github.com/pop-switches/homeassistant-addon/commit/eaea368) Sync web UI theme and light/dark mode from Home Assistant (#28)
 
