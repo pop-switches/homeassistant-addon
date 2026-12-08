@@ -1,3 +1,3 @@
-# v0.0.18
- * [`fba5da2`](https://github.com/smart-switches/homeassistant-addon/commit/fba5da2) Fix site assets and API calls under Home Assistant ingress (#8)
+# v0.0.20
+ * [`ea11893`](https://github.com/pop-switches/homeassistant-addon/commit/ea11893) Add unit tests for existing server code (#20)
 
