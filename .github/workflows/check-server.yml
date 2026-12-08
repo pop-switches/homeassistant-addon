@@ -1,0 +1,80 @@
+name: check-server
+
+on:
+  workflow_call:
+    secrets:
+      BOT_PRIVATE_KEY:
+        required: true
+    outputs:
+      pushed-changes:
+        value: ${{ jobs.lint-and-test.outputs.changes }}
+        description: true if generated changes were found
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+
+  lint-and-test:
+    runs-on: ubuntu-latest
+    outputs:
+      changes: ${{ steps.detect-changes.outputs.changes }}
+    steps:
+      -
+        name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.head_ref }}
+      -
+        name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: smart-switches/server/go.mod
+          cache-dependency-path: smart-switches/server/go.sum
+      -
+        name: Lint
+        # go vet, then goimports (formatting changes are committed below)
+        run: make lint-server
+      -
+        name: Generate
+        run: |
+          make tidy-server
+          make generate-mocks
+      -
+        name: Detect generated changes
+        id: detect-changes
+        run: |
+          git add -A
+          git status
+
+          if [[ -n "$(git status -s)" ]]; then
+            echo "changes=true" | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "changes=false" | tee -a "$GITHUB_OUTPUT"
+          fi
+      -
+        name: Create app token
+        id: app-token
+        # Secrets aren't available to fork PRs, so only the same-repo case commits
+        if: ${{ steps.detect-changes.outputs.changes == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+      -
+        name: Commit changes
+        if: ${{ steps.app-token.outcome == 'success' }}
+        uses: planetscale/ghcommit-action@v0.2.18
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        with:
+          commit_message: "[bot] generate"
+          repo: ${{ github.repository }}
+          branch: ${{ github.head_ref }}
+      -
+        name: Unit tests
+        run: make test-server

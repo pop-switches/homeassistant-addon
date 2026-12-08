@@ -36,6 +36,12 @@ jobs:
       push: false
     secrets: inherit
 
+  check-server:
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.server == 'true' }}
+    uses: ./.github/workflows/check-server.yml
+    secrets: inherit
+
   preview-version-update:
     needs: detect-changes
     if: ${{ needs.detect-changes.outputs.version-update == 'true' }}
@@ -48,6 +54,7 @@ jobs:
     needs:
       - detect-changes
       - build-and-commit
+      - check-server
       - preview-version-update
     runs-on: ubuntu-latest
     if: always()
@@ -60,7 +67,7 @@ jobs:
           exit 1
       -
         name: Fail if changes generated
-        if: ${{ needs.build-and-commit.outputs.pushed-changes == 'true' }}
+        if: ${{ needs.build-and-commit.outputs.pushed-changes == 'true' || needs.check-server.outputs.pushed-changes == 'true' }}
         run: |
           echo "::error title=${{ github.workflow }}::changes pushed, not ready"
           exit 1
