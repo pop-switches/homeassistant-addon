@@ -62,7 +62,7 @@ const NewSwitchModal: React.FC<NewSwitchModalProps> = (props) => {
     <Dialog.Root open={!!props.show} onOpenChange={open => { if (!open) onHide() }}>
       <Dialog.Content maxWidth="400px">
         <form onSubmit={handleSubmit} noValidate>
-          <Dialog.Title>Add Switch</Dialog.Title>
+          <Dialog.Title>Add switch</Dialog.Title>
           <Flex direction="column" gap="1">
             <Text as="label" size="2" weight="medium" htmlFor="new-switch-name">Name</Text>
             <TextField.Root

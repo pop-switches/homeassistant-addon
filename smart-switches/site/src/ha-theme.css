@@ -25,10 +25,11 @@ html.dark .radix-themes {
  * Accent colors. Radix derives hover/tint shades from fixed scales, which can't
  * follow an arbitrary HA primary color, so derive them with color-mix. Only
  * applied when HA's primary color was actually copied (see `ha-themed`).
- * Text on the accent color stays Radix's white `--accent-contrast`.
+ * Text on the accent color comes from HA's `--text-primary-color` (white if absent).
  */
 html.ha-themed .radix-themes {
   --accent-9: var(--primary-color);
+  --accent-contrast: var(--text-primary-color, white);
   --accent-10: color-mix(in srgb, var(--primary-color) 88%, black);
   --accent-11: var(--primary-color);
   --accent-a3: color-mix(in srgb, var(--primary-color) 12%, transparent);
