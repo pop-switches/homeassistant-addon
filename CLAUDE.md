@@ -17,6 +17,13 @@ Web UI for configuring smart switches. **Go backend** + **React frontend**.
 
 Follow the Home Assistant design guidelines when building or changing UI: https://contributors.home-assistant.io/design
 
+### Home Assistant CSS variables
+
+All Home Assistant CSS variables are defined at https://github.com/home-assistant/frontend/tree/dev/src/resources/theme
+
+- When the user mentions a CSS variable (e.g. `--primary-color`), look it up in that directory to confirm it exists.
+- If it cannot be found there, **warn the user** that you were unable to find it and that they may be referencing a variable that is not defined. Do not silently use or invent it.
+
 ## Key Files
 
 - [smart-switches/config.yml](smart-switches/config.yml) - HA add-on manifest
