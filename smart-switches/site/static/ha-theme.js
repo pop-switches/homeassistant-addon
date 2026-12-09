@@ -32,6 +32,12 @@
     "--text-primary-color", // text/icons on the primary color
     "--ha-font-size-xl", // HA app bar title size
     "--ha-font-weight-normal", // HA app bar title weight
+    "--header-height", // HA app bar height
+    "--safe-area-inset-top", // HA app bar top padding (device notch)
+    "--safe-area-inset-left", // HA app bar left padding (device notch)
+    "--ha-space-1", // HA app bar inline-start padding
+    "--ha-space-6", // gap before the app bar title
+    "--ha-button-height", // HA icon button size (our back button)
   ]
 
   var root = document.documentElement
