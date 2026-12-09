@@ -6,6 +6,10 @@ on:
       push:
         type: boolean
         default: false
+      version:
+        description: "Patch tag to publish (e.g. v1.2.3). Defaults to the version in config.yml."
+        type: string
+        default: ''
       rebuild-server:
         type: boolean
         default: false
@@ -49,10 +53,15 @@ jobs:
           ARCHITECTURES=$(cat smart-switches/config.yml | yq -I0 -o=json '.arch')
           echo "architectures=$ARCHITECTURES" | tee -a "$GITHUB_OUTPUT"
       -
-        name: Read version from config.yml
+        name: Determine image version
         id: config-version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          CONFIG_VERSION=$(yq '.version' ./smart-switches/config.yml)
+          CONFIG_VERSION="${INPUT_VERSION#v}"
+          if [[ -z "$CONFIG_VERSION" ]]; then
+            CONFIG_VERSION=$(yq '.version' ./smart-switches/config.yml)
+          fi
           echo "version=$CONFIG_VERSION" | tee -a "$GITHUB_OUTPUT"
   
   generate:
