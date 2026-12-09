@@ -83,7 +83,9 @@ body {
 }
 
 .config-table .config-group-header .rt-TableCell {
-  height: 47px;
+  height: var(--data-table-row-height, 52px);
+  padding-top: 12px;
+  padding-left: 12px;
 }
 
 .config-group-toggle {
