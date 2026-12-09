@@ -19,17 +19,9 @@ const cell = (g: LayoutGeometry, name: string): Cell | undefined => g.cells.find
 const numbers = (n: number) => Array.from({ length: n }, (_, i) => String(i + 1))
 const backend = (n: number) => ["on", "off", ...numbers(n)]
 
-test("v4 and v7 are 4 columns by 3 rows with wide on/off on top", () => {
-  for (const version of ["v4", "v7"]) {
-    const g = getGeometry(version)!
-    assert.equal(g.columns, 4)
-    assert.equal(g.rows, 3)
-    assert.deepEqual(cell(g, "on"), { name: "on", row: 1, col: 1, rowSpan: 1, colSpan: 2 })
-    assert.deepEqual(cell(g, "off"), { name: "off", row: 1, col: 3, rowSpan: 1, colSpan: 2 })
-    assert.deepEqual(cell(g, "1"), { name: "1", row: 2, col: 1, rowSpan: 1, colSpan: 1 })
-    assert.deepEqual(cell(g, "5"), { name: "5", row: 3, col: 1, rowSpan: 1, colSpan: 1 })
-    assert.deepEqual(cell(g, "8"), { name: "8", row: 3, col: 4, rowSpan: 1, colSpan: 1 })
-  }
+test("v4 and v7 have the same grid as v9", () => {
+  assert.deepEqual(getGeometry("v4"), getGeometry("v9"))
+  assert.deepEqual(getGeometry("v7"), getGeometry("v9"))
 })
 
 test("v3 is 4 columns by 4 rows with buttons 1-12", () => {

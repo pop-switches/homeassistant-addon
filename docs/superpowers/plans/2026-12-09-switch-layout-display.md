@@ -19,8 +19,7 @@ All paths below are relative to `smart-switches/site/`.
 - Button: white background, rounded corners, one icon centered. No variants, colors, click handling yet.
 - Geometry (no gaps in any of the four):
   - `v3`: 4 cols, 4 rows. `on` row 1 cols 1-2; `off` row 1 cols 3-4; `1`-`12` from row 2, left to right, 4 per row.
-  - `v4`, `v7`: 4 cols, 3 rows. Same, with `1`-`8`.
-  - `v9`: 3 cols, 4 rows. `1`-`8` in cols 1-2, left to right, 2 per row; `on` col 3 rows 1-2; `off` col 3 rows 3-4.
+  - `v4`, `v7`, `v9` (revised: `v4`/`v7` match `v9`): 3 cols, 4 rows. `1`-`8` in cols 1-2, left to right, 2 per row; `on` col 3 rows 1-2; `off` col 3 rows 3-4.
 - Backend button lists: `v3`: `on`, `off`, `1`-`12`; `v4`, `v7`, `v9`: `on`, `off`, `1`-`8`.
 - New components go in `src/components/switch/`. Follow the Home Assistant design guidelines (`CLAUDE.md`); use Radix/HA CSS variables rather than hard-coded theme colors, except the button's white.
 

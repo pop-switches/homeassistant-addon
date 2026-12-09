@@ -23,11 +23,12 @@ test("button counts follow the layout", () => {
   assert.equal(count(html("v7")), 10)
 })
 
-test("on spans two rows in v9 and two columns in v4", () => {
+test("on spans two rows in v4 and v9 and two columns in v3", () => {
   const onButton = (markup: string) => markup.match(/<div[^>]*data-button="on"[^>]*>/)?.[0] ?? ""
 
   assert.ok(onButton(html("v9")).includes("grid-row:1 / span 2"))
-  assert.ok(onButton(html("v4")).includes("grid-column:1 / span 2"))
+  assert.ok(onButton(html("v4")).includes("grid-row:1 / span 2"))
+  assert.ok(onButton(html("v3")).includes("grid-column:1 / span 2"))
 })
 
 test("an unsupported version renders nothing", () => {
@@ -37,4 +38,9 @@ test("an unsupported version renders nothing", () => {
 
 test("buttons are white", () => {
   assert.ok(html("v4").includes("background:#fff"))
+})
+
+test("v4 and v7 render the same markup as v9", () => {
+  assert.equal(html("v4"), html("v9"))
+  assert.equal(html("v7"), html("v9"))
 })

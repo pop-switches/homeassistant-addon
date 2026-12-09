@@ -42,8 +42,12 @@ No gaps in any of these four layouts.
 | Layout | Cols | Rows | Cells |
 |---|---|---|---|
 | `v3` | 4 | 4 | `on` row 1 cols 1-2; `off` row 1 cols 3-4; `1`-`12` from row 2, left to right, 4 per row |
-| `v4`, `v7` | 4 | 3 | same as `v3` with `1`-`8` |
-| `v9` | 3 | 4 | `1`-`8` in cols 1-2, left to right, 2 per row; `on` col 3 rows 1-2; `off` col 3 rows 3-4 |
+| `v4`, `v7`, `v9` | 3 | 4 | `1`-`8` in cols 1-2, left to right, 2 per row; `on` col 3 rows 1-2; `off` col 3 rows 3-4 |
+
+Revised after the first draft: `v4` and `v7` were first described as wide
+`on`/`off` on top; the user corrected them to match `v9`. `v3` is unchanged.
+Each single cell is a square of a fixed size, so a layout's overall shape
+follows from its rows and columns.
 
 ## Design
 - Geometry table: per version, `columns`, `rows`, optional `gaps` (spacing

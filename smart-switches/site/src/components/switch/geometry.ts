@@ -18,24 +18,23 @@ const numberedCells = (count: number, columns: number, startRow: number, startCo
     cell(String(i + 1), startRow + Math.floor(i / columns), startCol + (i % columns))
   ))
 
-// Wide on/off across the top of a four-column grid, numbered buttons below
-const fourColumn = (numbered: number): LayoutGeometry => ({
-  columns: 4,
-  rows: 1 + Math.ceil(numbered / 4),
-  cells: [cell("on", 1, 1, 1, 2), cell("off", 1, 3, 1, 2), ...numberedCells(numbered, 4, 2, 1)],
-})
-
-const v4 = fourColumn(8)
+// Numbered buttons in two columns on the left, tall on/off stacked on the right
+const sideBySide: LayoutGeometry = {
+  columns: 3,
+  rows: 4,
+  cells: [...numberedCells(8, 2, 1, 1), cell("on", 1, 3, 2, 1), cell("off", 3, 3, 2, 1)],
+}
 
 export const LAYOUT_GEOMETRY: Record<string, LayoutGeometry> = {
-  v3: fourColumn(12),
-  v4,
-  v7: v4,
-  v9: {
-    columns: 3,
+  // Wide on/off across the top, numbered buttons below
+  v3: {
+    columns: 4,
     rows: 4,
-    cells: [...numberedCells(8, 2, 1, 1), cell("on", 1, 3, 2, 1), cell("off", 3, 3, 2, 1)],
+    cells: [cell("on", 1, 1, 1, 2), cell("off", 1, 3, 1, 2), ...numberedCells(12, 4, 2, 1)],
   },
+  v4: sideBySide,
+  v7: sideBySide,
+  v9: sideBySide,
 }
 
 export const getGeometry = (version: string): LayoutGeometry | undefined =>
