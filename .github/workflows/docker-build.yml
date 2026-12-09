@@ -106,21 +106,8 @@ jobs:
           path: smart-switches/server/spec
           key: server-spec-${{ hashFiles('smart-switches/server/**/*.go') }}
       -
-        if: ${{ inputs.rebuild-site }}
-        uses: actions/setup-node@v6
-        with:
-          node-version-file: smart-switches/site/.nvmrc
-          cache-dependency-path: smart-switches/site/package-lock.json
-          cache: npm
-      -
-        if: ${{ inputs.rebuild-site }}
-        name: Install site dependencies
-        working-directory: smart-switches/site
-        run: |
-          npm ci
-      -
-
-        if: ${{ inputs.rebuild-site }}
+        # The sdk is generated from the spec, so it follows any spec regeneration
+        if: ${{ inputs.rebuild-server || inputs.rebuild-site }}
         name: Re-generate server sdk
         run: |
           if [[ ! -d smart-switches/site/src/api ]]; then
@@ -128,13 +115,6 @@ jobs:
           fi
 
           make generate-server-sdk
-      -
-        if: ${{ inputs.rebuild-site }}
-        name: Build site
-        working-directory: smart-switches/site
-        run: |
-          rm -rf public
-          npm run build
       -
         name: Check for generated changes
         id: detect-changes
@@ -221,6 +201,9 @@ jobs:
           file: smart-switches/Dockerfile
           platforms: ${{ steps.flags.outputs.platform }}
           tags: ghcr.io/${{ github.repository_owner }}/${{ matrix.architecture }}-smart-switches:${{ needs.setup.outputs.config-version }}
+          # The image build compiles the site, so reuse layers between runs
+          cache-from: type=gha,scope=${{ matrix.architecture }}
+          cache-to: type=gha,scope=${{ matrix.architecture }},mode=max
           build-args: |
             BUILD_ARCH=${{ matrix.architecture }}
             BUILD_FROM=${{ steps.flags.outputs.from }}
