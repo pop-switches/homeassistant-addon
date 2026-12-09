@@ -106,8 +106,8 @@ jobs:
           path: smart-switches/server/spec
           key: server-spec-${{ hashFiles('smart-switches/server/**/*.go') }}
       -
-
-        if: ${{ inputs.rebuild-site }}
+        # The sdk is generated from the spec, so it follows any spec regeneration
+        if: ${{ inputs.rebuild-server || inputs.rebuild-site }}
         name: Re-generate server sdk
         run: |
           if [[ ! -d smart-switches/site/src/api ]]; then
