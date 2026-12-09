@@ -132,6 +132,21 @@
     })
   }
 
+  // Slug of the add-on as shown in Home Assistant's URL (/app/<slug>), read from the
+  // parent window's location. null without a readable parent (direct access, local dev)
+  // or when the parent isn't on an add-on page. Exposed for the app to build links to
+  // HA pages, so that nothing outside this file has to touch window.parent.
+  window.haAddonSlug = function () {
+    var parent = getParent()
+    if (!parent) return null
+    try {
+      var m = /\/app\/([^/]+)/.exec(parent.location.pathname)
+      return m ? decodeURIComponent(m[1]) : null
+    } catch (e) {
+      return null
+    }
+  }
+
   sync()
 
   // Backstop for changes the observer can't see (e.g. darkMode flipping without
