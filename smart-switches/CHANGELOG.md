@@ -1,3 +1,3 @@
-# v0.0.39
- * [`2c3f865`](https://github.com/pop-switches/homeassistant-addon/commit/2c3f865) Show switch name and layout version in layout editor title (#43)
+# v0.0.40
+ * [`ce12886`](https://github.com/pop-switches/homeassistant-addon/commit/ce12886) Build the site in the image instead of committing it (#45)
 
