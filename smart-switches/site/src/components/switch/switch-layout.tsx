@@ -7,7 +7,7 @@ import { getGeometry, gridTemplate, placement, warnOnMismatch } from "./geometry
 export type SwitchLayoutProps = {
   version: string
   // The layout's configured buttons. Buttons missing from it are drawn faded; omit to draw all normally.
-  buttons?: Record<string, { color?: number[] }>
+  buttons?: Record<string, { color?: number[] | null }>
   selected?: string
   onSelect?: (name: string) => void
 }

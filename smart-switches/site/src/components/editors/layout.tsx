@@ -5,6 +5,9 @@ import ColorPicker from '../inputs/color-picker';
 import ExecutablePicker from '../inputs/executable-picker';
 import { DefaultApi, Config } from '../../api';
 import { ButtonsByLayout } from '../../api/convenience';
+import SwitchLayout from '../switch/switch-layout';
+import { getGeometry } from '../switch/geometry';
+import { ensureButton, rowDomId } from './layout-selection';
 
 
 const styles: { [key: string]: React.CSSProperties } = {
@@ -36,6 +39,14 @@ export type LayoutEditorProps = {
 }
 
 const LayoutEditor: React.FC<LayoutEditorProps> = props => {
+    // Hooks run before the early returns below
+    const [selected, setSelected] = React.useState<string | undefined>(undefined)
+
+    React.useEffect(() => {
+      if (!selected) return
+      document.getElementById(rowDomId(selected))?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    }, [selected])
+
     if (!props.config || !props.currentSwitch || !props.currentLayout) {
         return <div style={styles.flexRow} />
     }
@@ -88,8 +99,22 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
         }
       })
 
+    const onSelectButton = async (name: string) => {
+      if (ensureButton(currentLayout.buttons, name)) {
+        await onUpdate()
+      }
+
+      setSelected(name)
+    }
+
     const row = (key: string, title: string, accessory: React.ReactNode) => (
-      <div key={key} style={styles.editorRow}>
+      <div
+        key={key}
+        id={rowDomId(key)}
+        style={key === selected
+          ? { ...styles.editorRow, background: 'var(--accent-a3)', borderRadius: 'var(--radius-3)' }
+          : styles.editorRow}
+      >
         {title}
         <div style={{ display: 'flex', height: 0, flexGrow: 2, }} />
         {accessory}
@@ -97,7 +122,15 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
     )
 
     return (
-        <div style={styles.flexRow}>
+        <div style={{ ...styles.flexRow, flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
+          {getGeometry(props.currentLayout) && (
+            <SwitchLayout
+              version={props.currentLayout}
+              buttons={currentLayout.buttons}
+              selected={selected}
+              onSelect={onSelectButton}
+            />
+          )}
           <div style={{ display: 'flex', flexDirection: 'column', width: 400, maxWidth: '100%' }}>
             {canFlip
               ? <>

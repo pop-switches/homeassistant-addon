@@ -4,7 +4,7 @@ import { CircleIcon } from "@radix-ui/react-icons"
 const FALLBACK_COLOR = [50, 100, 255]
 
 // CSS color for a command's [r, g, b]; missing or invalid channels fall back to the editor's default blue
-export function colorToCss(color?: number[]): string {
+export function colorToCss(color?: number[] | null): string {
   const channel = (i: number): number => {
     const v = Array.isArray(color) ? color[i] : undefined
     return Number.isFinite(v) ? Math.min(255, Math.max(0, Math.round(v as number))) : FALLBACK_COLOR[i]
@@ -17,7 +17,7 @@ export type SwitchButtonProps = {
   name: string
   style?: React.CSSProperties
   // Icon color from the button's command; the button itself stays white
-  color?: number[]
+  color?: number[] | null
   // False draws the button faded (not set up yet)
   configured?: boolean
   selected?: boolean

@@ -43,3 +43,7 @@ test("a selected button has an outline and is pressed", () => {
 test("a configured color is drawn on the icon", () => {
   assert.ok(html({ color: [1, 2, 3] }).includes("color:rgb(1, 2, 3)"))
 })
+
+test("a null color falls back like a missing one", () => {
+  assert.equal(colorToCss(null), "rgb(50, 100, 255)")
+})
