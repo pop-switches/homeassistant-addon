@@ -119,3 +119,18 @@ export const mismatchWarning = (version: string, backendButtons: string[]): stri
   return `Switch layout ${version} geometry does not match the backend: `
     + `missing buttons [${missing.join(", ")}], unknown buttons [${extra.join(", ")}]`
 }
+
+// Waits for the backend's button list, then warns if it disagrees with the geometry.
+// A failed load is not a geometry problem, so it stays silent.
+export const warnOnMismatch = async (
+  version: string,
+  loadBackendButtons: () => Promise<string[]>,
+  warn: (message: string) => void,
+): Promise<void> => {
+  try {
+    const message = mismatchWarning(version, await loadBackendButtons())
+    if (message) warn(message)
+  } catch {
+    // Backend unavailable: nothing to compare against
+  }
+}

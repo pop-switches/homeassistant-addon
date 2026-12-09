@@ -7,6 +7,7 @@ import {
   getGeometry,
   gridTemplate,
   mismatchWarning,
+  warnOnMismatch,
   placement,
   validateGeometry,
   type Cell,
@@ -104,4 +105,18 @@ test("mismatchWarning is silent until the backend list loads and when matching",
   const warning = mismatchWarning("v9", backend(9))
   assert.ok(warning?.includes("v9"))
   assert.ok(warning?.includes("9"))
+})
+
+test("warnOnMismatch warns once the backend list has loaded and differs", async () => {
+  const warnings: string[] = []
+  await warnOnMismatch("v9", async () => backend(9), m => warnings.push(m))
+  assert.equal(warnings.length, 1)
+  assert.ok(warnings[0].includes("v9"))
+})
+
+test("warnOnMismatch stays quiet when the lists match or loading fails", async () => {
+  const warnings: string[] = []
+  await warnOnMismatch("v9", async () => backend(8), m => warnings.push(m))
+  await warnOnMismatch("v9", async () => { throw new Error("offline") }, m => warnings.push(m))
+  assert.deepEqual(warnings, [])
 })

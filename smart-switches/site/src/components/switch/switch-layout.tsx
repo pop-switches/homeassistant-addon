@@ -1,8 +1,8 @@
 import * as React from "react"
 
-import { ButtonsByLayout } from "../../api/convenience"
+import { ButtonsByLayout, fetchLayoutDefinitions } from "../../api/convenience"
 import SwitchButton from "./switch-button"
-import { getGeometry, gridTemplate, mismatchWarning, placement } from "./geometry"
+import { getGeometry, gridTemplate, placement, warnOnMismatch } from "./geometry"
 
 export type SwitchLayoutProps = {
   version: string
@@ -13,8 +13,11 @@ const SwitchLayout: React.FC<SwitchLayoutProps> = ({ version }) => {
   const geometry = getGeometry(version)
 
   React.useEffect(() => {
-    const warning = mismatchWarning(version, ButtonsByLayout[version] ?? [])
-    if (warning) console.warn(warning)
+    // fetchLayoutDefinitions is cached; awaiting it means the check runs once the list has loaded
+    warnOnMismatch(version, async () => {
+      await fetchLayoutDefinitions()
+      return ButtonsByLayout[version] ?? []
+    }, console.warn)
   }, [version])
 
   if (!geometry) return null
