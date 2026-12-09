@@ -1,3 +1,3 @@
-# v0.0.35
- * [`3fc4a00`](https://github.com/pop-switches/homeassistant-addon/commit/3fc4a00) Add area_id field to layout instances (#38)
+# v0.0.36
+ * [`df2d924`](https://github.com/pop-switches/homeassistant-addon/commit/df2d924) Show configurations in a table grouped by area (#39)
 
