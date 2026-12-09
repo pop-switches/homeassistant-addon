@@ -382,6 +382,7 @@ const request: DefaultApiPutConfigRequest = {
       "key": {
         layouts: {
           "key": {
+            areaId: "areaId_example",
             buttons: {
               "key": {
                 cmd: "cmd_example",
