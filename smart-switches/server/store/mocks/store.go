@@ -308,6 +308,74 @@ func (_c *MockStore_GetSwitchLayout_Call) RunAndReturn(run func(ctx context.Cont
 	return _c
 }
 
+// GetSwitchMetadata provides a mock function for the type MockStore
+func (_mock *MockStore) GetSwitchMetadata(ctx context.Context, switchName string) (*model.SwitchMetadata, error) {
+	ret := _mock.Called(ctx, switchName)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetSwitchMetadata")
+	}
+
+	var r0 *model.SwitchMetadata
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*model.SwitchMetadata, error)); ok {
+		return returnFunc(ctx, switchName)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *model.SwitchMetadata); ok {
+		r0 = returnFunc(ctx, switchName)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.SwitchMetadata)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, switchName)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_GetSwitchMetadata_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetSwitchMetadata'
+type MockStore_GetSwitchMetadata_Call struct {
+	*mock.Call
+}
+
+// GetSwitchMetadata is a helper method to define mock.On call
+//   - ctx context.Context
+//   - switchName string
+func (_e *MockStore_Expecter) GetSwitchMetadata(ctx any, switchName any) *MockStore_GetSwitchMetadata_Call {
+	return &MockStore_GetSwitchMetadata_Call{Call: _e.mock.On("GetSwitchMetadata", ctx, switchName)}
+}
+
+func (_c *MockStore_GetSwitchMetadata_Call) Run(run func(ctx context.Context, switchName string)) *MockStore_GetSwitchMetadata_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_GetSwitchMetadata_Call) Return(switchMetadata *model.SwitchMetadata, err error) *MockStore_GetSwitchMetadata_Call {
+	_c.Call.Return(switchMetadata, err)
+	return _c
+}
+
+func (_c *MockStore_GetSwitchMetadata_Call) RunAndReturn(run func(ctx context.Context, switchName string) (*model.SwitchMetadata, error)) *MockStore_GetSwitchMetadata_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ReplaceConfig provides a mock function for the type MockStore
 func (_mock *MockStore) ReplaceConfig(ctx context.Context, cfg *config.Config) error {
 	ret := _mock.Called(ctx, cfg)
@@ -361,6 +429,63 @@ func (_c *MockStore_ReplaceConfig_Call) Return(err error) *MockStore_ReplaceConf
 }
 
 func (_c *MockStore_ReplaceConfig_Call) RunAndReturn(run func(ctx context.Context, cfg *config.Config) error) *MockStore_ReplaceConfig_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpsertSwitchMetadata provides a mock function for the type MockStore
+func (_mock *MockStore) UpsertSwitchMetadata(ctx context.Context, md model.SwitchMetadata) error {
+	ret := _mock.Called(ctx, md)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpsertSwitchMetadata")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, model.SwitchMetadata) error); ok {
+		r0 = returnFunc(ctx, md)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_UpsertSwitchMetadata_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpsertSwitchMetadata'
+type MockStore_UpsertSwitchMetadata_Call struct {
+	*mock.Call
+}
+
+// UpsertSwitchMetadata is a helper method to define mock.On call
+//   - ctx context.Context
+//   - md model.SwitchMetadata
+func (_e *MockStore_Expecter) UpsertSwitchMetadata(ctx any, md any) *MockStore_UpsertSwitchMetadata_Call {
+	return &MockStore_UpsertSwitchMetadata_Call{Call: _e.mock.On("UpsertSwitchMetadata", ctx, md)}
+}
+
+func (_c *MockStore_UpsertSwitchMetadata_Call) Run(run func(ctx context.Context, md model.SwitchMetadata)) *MockStore_UpsertSwitchMetadata_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 model.SwitchMetadata
+		if args[1] != nil {
+			arg1 = args[1].(model.SwitchMetadata)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_UpsertSwitchMetadata_Call) Return(err error) *MockStore_UpsertSwitchMetadata_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_UpsertSwitchMetadata_Call) RunAndReturn(run func(ctx context.Context, md model.SwitchMetadata) error) *MockStore_UpsertSwitchMetadata_Call {
 	_c.Call.Return(run)
 	return _c
 }
