@@ -44,3 +44,22 @@ test("v4 and v7 render the same markup as v9", () => {
   assert.equal(html("v4"), html("v9"))
   assert.equal(html("v7"), html("v9"))
 })
+
+test("configured buttons show their color and unconfigured ones are faded", () => {
+  const markup = renderToStaticMarkup(<SwitchLayout version="v9" buttons={{ "1": { color: [9, 9, 9] } }} />)
+  const tag = (name: string) => markup.match(new RegExp(`<div[^>]*data-button="${name}"[^>]*>`))?.[0] ?? ""
+
+  assert.ok(tag("1").includes("color:rgb(9, 9, 9)"))
+  assert.ok(!tag("1").includes("opacity"))
+  assert.ok(tag("2").includes("opacity:0.45"))
+})
+
+test("without a buttons map nothing is faded", () => {
+  assert.ok(!html("v9").includes("opacity"))
+})
+
+test("only the selected button has an outline", () => {
+  const markup = renderToStaticMarkup(<SwitchLayout version="v9" selected="on" />)
+  assert.equal(markup.split("outline:").length - 1, 1)
+  assert.ok((markup.match(/<div[^>]*data-button="on"[^>]*>/)?.[0] ?? "").includes("outline:"))
+})

@@ -6,13 +6,17 @@ import { getGeometry, gridTemplate, placement, warnOnMismatch } from "./geometry
 
 export type SwitchLayoutProps = {
   version: string
+  // The layout's configured buttons. Buttons missing from it are drawn faded; omit to draw all normally.
+  buttons?: Record<string, { color?: number[] }>
+  selected?: string
+  onSelect?: (name: string) => void
 }
 
 // Side of one square cell. A layout's overall shape follows from its rows and columns.
 const CELL_SIZE = "56px"
 
 // Draws a switch layout as a grid of buttons. Renders nothing for versions without geometry.
-const SwitchLayout: React.FC<SwitchLayoutProps> = ({ version }) => {
+const SwitchLayout: React.FC<SwitchLayoutProps> = ({ version, buttons, selected, onSelect }) => {
   const geometry = getGeometry(version)
 
   React.useEffect(() => {
@@ -43,7 +47,15 @@ const SwitchLayout: React.FC<SwitchLayoutProps> = ({ version }) => {
       }}
     >
       {geometry.cells.map(cell => (
-        <SwitchButton key={cell.name} name={cell.name} style={placement(geometry, cell)} />
+        <SwitchButton
+          key={cell.name}
+          name={cell.name}
+          style={placement(geometry, cell)}
+          color={buttons?.[cell.name]?.color}
+          configured={!buttons || cell.name in buttons}
+          selected={selected === cell.name}
+          onClick={onSelect ? () => onSelect(cell.name) : undefined}
+        />
       ))}
     </div>
   )
