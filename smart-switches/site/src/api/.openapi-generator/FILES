@@ -24,6 +24,7 @@ models/ListAreasResponseBody.ts
 models/ListExecutablesResponseBody.ts
 models/ObjectSerializer.ts
 models/PingResponseBody.ts
+models/PostMetadataRequestBody.ts
 models/PostPressRequestBody.ts
 models/Switch.ts
 models/all.ts
