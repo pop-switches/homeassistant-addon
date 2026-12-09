@@ -11,8 +11,7 @@ import ConfirmModal from "../modals/confirm"
 import { useConfig } from "../config-context"
 import { useDocumentTitle } from "../../hooks/useDocumentTitle"
 import { useSnackbar } from "../snackbar"
-import { createApi } from "../../apiClient"
-import type { Area } from "../../api"
+import { useAreas } from "../../hooks/useAreas"
 
 const SwitchView: React.FC<{ switchName: string }> = ({ switchName }) => {
   const { config, loading, error, saveConfig } = useConfig()
@@ -20,18 +19,7 @@ const SwitchView: React.FC<{ switchName: string }> = ({ switchName }) => {
   useDocumentTitle(switchName)
   const [layoutToDelete, setLayoutToDelete] = React.useState<string | undefined>(undefined)
 
-  const [areas, setAreas] = React.useState<Area[] | undefined>(undefined)
-
-  React.useEffect(() => {
-    createApi()
-      .listAreas()
-      .then(response => setAreas(response.areas ?? []))
-      .catch(err => {
-        console.error(err)
-        snackbar.show(`Failed to load areas: ${String(err)}`, "error")
-      })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const { areas } = useAreas(err => snackbar.show(`Failed to load areas: ${String(err)}`, "error"))
 
   const sw = config?.switches[switchName]
   const layouts = Object.keys(sw?.layouts ?? {})
