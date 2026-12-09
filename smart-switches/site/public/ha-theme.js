@@ -32,6 +32,12 @@
     "--text-primary-color", // text/icons on the primary color
     "--ha-font-size-xl", // HA app bar title size
     "--ha-font-weight-normal", // HA app bar title weight
+    "--header-height", // HA app bar height
+    "--safe-area-inset-top", // HA app bar top padding (device notch)
+    "--safe-area-inset-left", // HA app bar left padding (device notch)
+    "--ha-space-1", // HA app bar inline-start padding
+    "--ha-space-6", // gap before the app bar title
+    "--ha-button-height", // HA icon button size (our back button)
   ]
 
   var root = document.documentElement
@@ -130,21 +136,6 @@
       attributes: true,
       attributeFilter: ["style", "class"],
     })
-  }
-
-  // Slug of the add-on as shown in Home Assistant's URL (/app/<slug>), read from the
-  // parent window's location. null without a readable parent (direct access, local dev)
-  // or when the parent isn't on an add-on page. Exposed for the app to build links to
-  // HA pages, so that nothing outside this file has to touch window.parent.
-  window.haAddonSlug = function () {
-    var parent = getParent()
-    if (!parent) return null
-    try {
-      var m = /\/app\/([^/]+)/.exec(parent.location.pathname)
-      return m ? decodeURIComponent(m[1]) : null
-    } catch (e) {
-      return null
-    }
   }
 
   sync()

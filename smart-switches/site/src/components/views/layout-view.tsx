@@ -7,11 +7,13 @@ import LayoutEditor from "../editors/layout"
 import { useConfig } from "../config-context"
 import { useDocumentTitle } from "../../hooks/useDocumentTitle"
 import { useSnackbar } from "../snackbar"
+import { useAreas } from "../../hooks/useAreas"
 
 const LayoutView: React.FC<{ switchName: string, layoutName: string }> = ({ switchName, layoutName }) => {
   const { api, config, loading, error, saveConfig } = useConfig()
   const snackbar = useSnackbar()
   useDocumentTitle(layoutName, switchName)
+  const { areas } = useAreas(err => snackbar.show(`Failed to load areas: ${String(err)}`, "error"))
 
   const sw = config?.switches[switchName]
   const layout = sw?.layouts[layoutName]
@@ -34,6 +36,7 @@ const LayoutView: React.FC<{ switchName: string, layoutName: string }> = ({ swit
     <PageShell title={layoutName} backTo={switchPath(switchName)} backLabel={`Back to ${switchName}`}>
       <LayoutEditor
         api={api}
+        areas={areas}
         config={config}
         currentSwitch={switchName}
         currentLayout={layoutName}
