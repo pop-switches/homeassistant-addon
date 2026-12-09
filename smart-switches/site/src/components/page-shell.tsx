@@ -35,13 +35,16 @@ const PageShell: React.FC<PageShellProps> = ({ title, backTo, backLabel = "Back"
     <Flex
       align="center"
       gap="2"
-      px="4"
-      py="3"
       style={{
         position: "sticky",
         top: 0,
         zIndex: 10,
-        minHeight: 64,
+        // Match HA's top app bar (.menu): fallbacks are HA's own values (56px / 4px / no inset).
+        boxSizing: "border-box",
+        height: "calc(var(--header-height, 56px) + var(--safe-area-inset-top, 0px))",
+        paddingTop: "var(--safe-area-inset-top, 0px)",
+        paddingInlineStart: "calc(var(--ha-space-1, 4px) + var(--safe-area-inset-left, 0px))",
+        paddingInlineEnd: 0,
         background: "var(--color-panel-solid)",
         borderBottom: "1px solid var(--gray-a6)",
       }}
@@ -51,7 +54,7 @@ const PageShell: React.FC<PageShellProps> = ({ title, backTo, backLabel = "Back"
           <GatsbyLink to={backTo}><ArrowLeftIcon width="20" height="20" /></GatsbyLink>
         </IconButton>
       )}
-      <Heading as="h1" style={{ ...navTitleStyle, flex: 1, minWidth: 0 }} truncate>{title}</Heading>
+      <Heading as="h1" style={{ ...navTitleStyle, marginInlineStart: "var(--ha-space-6, 24px)", flex: 1, minWidth: 0 }} truncate>{title}</Heading>
       {actions}
     </Flex>
     <Box px="4" pt="5" pb="9" style={{ maxWidth: 900, margin: "0 auto" }}>
