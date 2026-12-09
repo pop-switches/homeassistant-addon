@@ -1,9 +1,8 @@
 /*
  * Home Assistant theme sync.
  *
- * This is the ONLY file that touches window.parent. It runs as a blocking
- * script in <head> (see gatsby-ssr.tsx) so the theme is applied before first
- * paint. It is plain, dependency-free ES5 for that reason.
+ * This runs as a blocking script in <head> (see gatsby-ssr.tsx) so the theme is
+ * applied before first paint. It is plain, dependency-free ES5 for that reason.
  *
  * Under Ingress this page lives in an iframe that is same-origin with the Home
  * Assistant frontend, but the iframe does not inherit HA's CSS custom
@@ -135,7 +134,7 @@
   // Slug of the add-on as shown in Home Assistant's URL (/app/<slug>), read from the
   // parent window's location. null without a readable parent (direct access, local dev)
   // or when the parent isn't on an add-on page. Exposed for the app to build links to
-  // HA pages, so that nothing outside this file has to touch window.parent.
+  // HA pages.
   window.haAddonSlug = function () {
     var parent = getParent()
     if (!parent) return null

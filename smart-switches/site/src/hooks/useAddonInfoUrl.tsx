@@ -2,7 +2,7 @@ import * as React from "react"
 
 declare global {
   interface Window {
-    // Provided by static/ha-theme.js (the only code that reads window.parent)
+    // Provided by static/ha-theme.js (reads the parent window's URL)
     haAddonSlug?: () => string | null
   }
 }
