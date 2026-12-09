@@ -1,9 +1,8 @@
 /*
  * Home Assistant theme sync.
  *
- * This is the ONLY file that touches window.parent. It runs as a blocking
- * script in <head> (see gatsby-ssr.tsx) so the theme is applied before first
- * paint. It is plain, dependency-free ES5 for that reason.
+ * This runs as a blocking script in <head> (see gatsby-ssr.tsx) so the theme is
+ * applied before first paint. It is plain, dependency-free ES5 for that reason.
  *
  * Under Ingress this page lives in an iframe that is same-origin with the Home
  * Assistant frontend, but the iframe does not inherit HA's CSS custom

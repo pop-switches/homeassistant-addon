@@ -59,6 +59,7 @@ func sampleConfig() *config.Config {
 		"living-room": {Layouts: map[model.LayoutVersion]model.LayoutInstance{
 			model.V9: {
 				Version: model.V9,
+				AreaID:  ptr("kitchen"),
 				Flipped: true,
 				Buttons: map[string]model.Command{
 					"on":  {Cmd: "script.on", Color: []int{0, 255, 0}},
@@ -278,3 +279,5 @@ func (s *SQLiteSuite) TestImportLegacyJSON() {
 		s.Empty(from)
 	})
 }
+
+func ptr[T any](v T) *T { return &v }
