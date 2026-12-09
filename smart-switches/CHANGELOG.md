@@ -1,3 +1,3 @@
-# v0.0.28
- * [`eb6cb43`](https://github.com/pop-switches/homeassistant-addon/commit/eb6cb43) Match navbar title to Home Assistant app bar typography (#32)
+# v0.0.30
+ * [`611228a`](https://github.com/pop-switches/homeassistant-addon/commit/611228a) Keep top bar height constant across pages
 
