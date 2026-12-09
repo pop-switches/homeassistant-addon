@@ -1,3 +1,3 @@
-# v0.0.37
- * [`535ac59`](https://github.com/pop-switches/homeassistant-addon/commit/535ac59) Update repository references and Docker image tagging (#40)
+# v0.0.38
+ * [`c1a920b`](https://github.com/pop-switches/homeassistant-addon/commit/c1a920b) Improve config table styling to match Home Assistant design (#42)
 
