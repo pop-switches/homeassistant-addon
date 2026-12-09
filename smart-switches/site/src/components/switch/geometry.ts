@@ -69,18 +69,19 @@ export const validateGeometry = (g: LayoutGeometry): string[] => {
   return problems
 }
 
-const tracks = (count: number, gaps: Record<number, number> = {}): string => {
+const tracks = (count: number, size: string, gaps: Record<number, number> = {}): string => {
   const out: string[] = []
   for (let i = 1; i <= count; i++) {
-    out.push("1fr")
+    out.push(size)
     if (gaps[i]) out.push(`${gaps[i]}px`)
   }
   return out.join(" ")
 }
 
-export const gridTemplate = (g: LayoutGeometry): { columns: string; rows: string } => ({
-  columns: tracks(g.columns, g.gaps?.afterColumn),
-  rows: tracks(g.rows, g.gaps?.afterRow),
+// `cellSize` is a CSS length for every track, so each single cell is a square
+export const gridTemplate = (g: LayoutGeometry, cellSize: string): { columns: string; rows: string } => ({
+  columns: tracks(g.columns, cellSize, g.gaps?.afterColumn),
+  rows: tracks(g.rows, cellSize, g.gaps?.afterRow),
 })
 
 // Remap a 1-based start and span onto a grid that has spacer tracks after gapped tracks

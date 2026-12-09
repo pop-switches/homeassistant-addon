@@ -84,8 +84,8 @@ test("gaps insert spacer tracks and remap placement", () => {
     ],
   }
 
-  assert.equal(gridTemplate(g).columns, "1fr 8px 1fr 1fr")
-  assert.equal(gridTemplate(g).rows, "1fr 1fr")
+  assert.equal(gridTemplate(g, "56px").columns, "56px 8px 56px 56px")
+  assert.equal(gridTemplate(g, "56px").rows, "56px 56px")
   assert.equal(placement(g, g.cells[1]).gridColumn, "3 / span 1")
   assert.equal(placement(g, g.cells[2]).gridColumn, "1 / span 3")
   assert.equal(placement(g, g.cells[0]).gridRow, "1 / span 1")

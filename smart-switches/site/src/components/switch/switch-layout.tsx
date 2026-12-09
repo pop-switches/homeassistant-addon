@@ -8,6 +8,9 @@ export type SwitchLayoutProps = {
   version: string
 }
 
+// Side of one square cell. A layout's overall shape follows from its rows and columns.
+const CELL_SIZE = "56px"
+
 // Draws a switch layout as a grid of buttons. Renders nothing for versions without geometry.
 const SwitchLayout: React.FC<SwitchLayoutProps> = ({ version }) => {
   const geometry = getGeometry(version)
@@ -22,7 +25,7 @@ const SwitchLayout: React.FC<SwitchLayoutProps> = ({ version }) => {
 
   if (!geometry) return null
 
-  const template = gridTemplate(geometry)
+  const template = gridTemplate(geometry, CELL_SIZE)
 
   return (
     <div
@@ -32,9 +35,7 @@ const SwitchLayout: React.FC<SwitchLayoutProps> = ({ version }) => {
         gridTemplateRows: template.rows,
         gap: 8,
         padding: 12,
-        width: "100%",
-        maxWidth: 320,
-        aspectRatio: `${geometry.columns} / ${geometry.rows}`,
+        width: "fit-content",
         boxSizing: "border-box",
         background: "var(--gray-a3)",
         border: "1px solid var(--gray-a6)",

@@ -13,7 +13,8 @@ test("v9 renders ten buttons on a three-column grid", () => {
   assert.equal(count(markup), 10)
   assert.ok(markup.includes('data-button="on"'))
   assert.ok(markup.includes('data-button="off"'))
-  assert.ok(markup.includes("grid-template-columns:1fr 1fr 1fr"))
+  assert.ok(markup.includes("grid-template-columns:56px 56px 56px"))
+  assert.ok(markup.includes("grid-template-rows:56px 56px 56px 56px"))
 })
 
 test("button counts follow the layout", () => {
