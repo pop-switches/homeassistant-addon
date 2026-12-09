@@ -54,7 +54,7 @@ const PageShell: React.FC<PageShellProps> = ({ title, backTo, backLabel = "Back"
           <GatsbyLink to={backTo}><ArrowLeftIcon width="20" height="20" /></GatsbyLink>
         </IconButton>
       )}
-      <Heading as="h1" style={{ ...navTitleStyle, flex: 1, minWidth: 0 }} truncate>{title}</Heading>
+      <Heading as="h1" style={{ ...navTitleStyle, marginInlineStart: "var(--ha-space-6, 24px)", flex: 1, minWidth: 0 }} truncate>{title}</Heading>
       {actions}
     </Flex>
     <Box px="4" pt="5" pb="9" style={{ maxWidth: 900, margin: "0 auto" }}>
