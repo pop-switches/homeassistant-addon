@@ -36,6 +36,7 @@
     "--safe-area-inset-top", // HA app bar top padding (device notch)
     "--safe-area-inset-left", // HA app bar left padding (device notch)
     "--ha-space-1", // HA app bar inline-start padding
+    "--ha-space-6", // gap before the app bar title
   ]
 
   var root = document.documentElement
