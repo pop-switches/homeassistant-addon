@@ -1,5 +1,5 @@
-import { LayoutInstance } from "./models/LayoutInstance"
-import { LayoutDefinition } from "./models/LayoutDefinition"
+import { LayoutInstance } from "../api/models/LayoutInstance"
+import { LayoutDefinition } from "../api/models/LayoutDefinition"
 import { createApi } from "../apiClient"
 
 // These will be populated by calling fetchLayoutDefinitions()

@@ -56,7 +56,6 @@ jobs:
               - '.github/workflows/docker-build.yml'
               - '.github/workflows/check-server.yml'
             site:
-              - 'smart-switches/server/spec/**'
               - 'smart-switches/site/**'
             workflows:
               - '.github/workflows/**'

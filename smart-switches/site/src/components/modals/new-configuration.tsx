@@ -3,7 +3,7 @@ import { Button, Dialog, Flex, Select, Text, TextField } from "@radix-ui/themes"
 import { z } from "zod"
 
 import type { Config } from "../../api"
-import { LayoutDescriptions, LayoutNames } from "../../api/convenience"
+import { LayoutDescriptions, LayoutNames } from "../../lib/convenience"
 import { useSnackbar } from "../snackbar"
 
 const schema = z.object({

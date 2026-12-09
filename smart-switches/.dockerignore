@@ -1,0 +1,11 @@
+# Generated inside the image build, never taken from the build context
+site/public
+site/src/api
+server/spec
+
+**/node_modules
+**/.cache
+
+# Not part of the add-on image
+local
+mockha

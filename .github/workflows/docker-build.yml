@@ -10,23 +10,11 @@ on:
         description: "Patch tag to publish (e.g. v1.2.3). Defaults to the version in config.yml."
         type: string
         default: ''
-      rebuild-server:
-        type: boolean
-        default: false
-      rebuild-site:
-        type: boolean
-        default: false
     secrets:
-      BOT_PRIVATE_KEY:
-        required: true
       DOCKER_USER:
         required: false
       DOCKER_TOKEN:
         required: false
-    outputs:
-      pushed-changes:
-        value: ${{ jobs.generate.outputs.changes == 'true' }}
-        description: true if changes generated
 
 permissions:
   contents: read
@@ -64,112 +52,8 @@ jobs:
           fi
           echo "version=$CONFIG_VERSION" | tee -a "$GITHUB_OUTPUT"
   
-  generate:
-    needs: setup
-    if: ${{ github.event_name != 'push' && (inputs.rebuild-server || inputs.rebuild-site) }}
-    runs-on: ubuntu-latest
-    outputs:
-      changes: ${{ steps.detect-changes.outputs.changes == 'true' }}
-    steps:
-      -
-        uses: actions/checkout@v5
-        with:
-          ref: ${{ github.head_ref || github.ref }}
-      -
-        name: Restore server cache
-        id: restore-server-cache
-        if: ${{ inputs.rebuild-server }}
-        uses: actions/cache/restore@v4
-        with:
-          path: smart-switches/server/spec
-          key: server-spec-${{ hashFiles('smart-switches/server/**/*.go') }}
-      -
-        if: ${{ steps.restore-server-cache.outputs.cache-hit != 'true' }}
-        uses: actions/setup-go@v6
-        with:
-          go-version-file: smart-switches/server/go.mod
-          cache-dependency-path: smart-switches/server/go.sum
-      -
-        name: go mod tidy
-        run: |
-          make tidy-server
-      -
-        if: ${{ steps.restore-server-cache.outputs.cache-hit != 'true' }}
-        name: Re-generate server openapi spec
-        run: |
-          make generate-server-spec
-      -
-        name: Save server cache
-        if: ${{ steps.restore-server-cache.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v4
-        with:
-          path: smart-switches/server/spec
-          key: server-spec-${{ hashFiles('smart-switches/server/**/*.go') }}
-      -
-        if: ${{ inputs.rebuild-site }}
-        uses: actions/setup-node@v6
-        with:
-          node-version-file: smart-switches/site/.nvmrc
-          cache-dependency-path: smart-switches/site/package-lock.json
-          cache: npm
-      -
-        if: ${{ inputs.rebuild-site }}
-        name: Install site dependencies
-        working-directory: smart-switches/site
-        run: |
-          npm ci
-      -
-
-        if: ${{ inputs.rebuild-site }}
-        name: Re-generate server sdk
-        run: |
-          if [[ ! -d smart-switches/site/src/api ]]; then
-            mkdir -p smart-switches/site/src/api
-          fi
-
-          make generate-server-sdk
-      -
-        if: ${{ inputs.rebuild-site }}
-        name: Build site
-        working-directory: smart-switches/site
-        run: |
-          rm -rf public
-          npm run build
-      -
-        name: Check for generated changes
-        id: detect-changes
-        run: |
-          git add .
-          git status
-
-          if [[ -n "$(git status -s)" ]]; then
-            echo "changes=true" | tee -a "$GITHUB_OUTPUT"
-          else
-            echo "changes=false" | tee -a "$GITHUB_OUTPUT"
-          fi
-      -
-        uses: actions/create-github-app-token@v2
-        if: ${{ steps.detect-changes.outputs.changes == 'true' }}
-        id: app-token
-        with:
-          app-id: ${{ vars.BOT_APP_ID }}
-          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
-      -
-        name: Commit changes
-        if: ${{ steps.detect-changes.outputs.changes == 'true' }}
-        uses: planetscale/ghcommit-action@v0.2.18
-        env:
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-        with:
-          commit_message: "[bot] generate"
-          repo: ${{ github.repository }}
-          branch: ${{ github.head_ref || github.ref_name }}
-
   build-and-push:
-    needs:
-      - setup
-      - generate
-    if: ${{ !failure() && !cancelled() && needs.generate.outputs.changes != 'true' }}
+    needs: setup
     strategy:
       fail-fast: false
       matrix:
@@ -221,6 +105,9 @@ jobs:
           file: smart-switches/Dockerfile
           platforms: ${{ steps.flags.outputs.platform }}
           tags: ghcr.io/${{ github.repository_owner }}/${{ matrix.architecture }}-smart-switches:${{ needs.setup.outputs.config-version }}
+          # The image build compiles the site and server, so reuse layers between runs
+          cache-from: type=gha,scope=${{ matrix.architecture }}
+          cache-to: type=gha,scope=${{ matrix.architecture }},mode=max
           build-args: |
             BUILD_ARCH=${{ matrix.architecture }}
             BUILD_FROM=${{ steps.flags.outputs.from }}
