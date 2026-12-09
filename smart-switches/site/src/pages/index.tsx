@@ -4,6 +4,7 @@ import { Button, Flex, Text } from "@radix-ui/themes"
 import { PlusIcon } from "@radix-ui/react-icons"
 
 import PageShell, { switchPath } from "../components/page-shell"
+import AddonInfoLink from "../components/blocks/addon-info-link"
 import NavRow from "../components/blocks/nav-row"
 import NewSwitchModal from "../components/modals/new-switch"
 import ConfirmModal from "../components/modals/confirm"
@@ -60,7 +61,7 @@ const IndexPage: React.FC<PageProps> = () => {
   }
 
   return (
-    <PageShell title="Switches">
+    <PageShell title="Switches" actions={<AddonInfoLink />}>
       {content}
 
       <Button
