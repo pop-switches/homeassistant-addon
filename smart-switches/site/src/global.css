@@ -56,8 +56,46 @@ body {
 }
 
 /* Configurations table */
-.row-clickable:hover {
+/* Compact, full-bleed rows like Home Assistant's data tables */
+.config-table {
+  width: 100%;
+}
+
+.config-table .rt-TableCell,
+.config-table .rt-TableColumnHeaderCell {
+  font-size: var(--font-size-1);
+  height: 47px;
+  vertical-align: middle;
+  padding-inline: var(--space-4);
+}
+
+.config-table .rt-TableColumnHeaderCell {
+  height: 44px;
+  font-weight: var(--font-weight-medium);
+}
+
+.config-table .row-clickable:hover {
   background: var(--gray-a2);
+}
+
+.config-table .config-group-header {
+  background: var(--gray-a3);
+}
+
+.config-table .config-group-header .rt-TableCell {
+  height: 47px;
+}
+
+.config-group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 .sr-only {

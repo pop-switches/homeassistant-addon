@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Link as GatsbyLink, navigate } from "gatsby"
 import { DropdownMenu, IconButton, Table, Text } from "@radix-ui/themes"
-import { DotsVerticalIcon } from "@radix-ui/react-icons"
+import { ChevronDownIcon, ChevronUpIcon, DotsVerticalIcon } from "@radix-ui/react-icons"
 
 import type { ConfigGroup } from "../../lib/configurations"
 import { layoutPath } from "../page-shell"
@@ -14,27 +14,49 @@ export type ConfigurationsTableProps = {
 
 const COLUMNS = 4
 
-// Configurations (switch + layout) grouped under area header rows, like Home Assistant's grouped
-// data tables. Clicking a row opens the layout editor; actions live in the trailing menu.
-const ConfigurationsTable: React.FC<ConfigurationsTableProps> = ({ groups, onDeleteLayout, onDeleteSwitch }) => (
-  <Table.Root variant="surface">
+// Configurations (switch + layout) grouped under collapsible area header rows, like Home
+// Assistant's grouped data tables. Clicking a row opens the layout editor; actions live in the
+// trailing menu.
+const ConfigurationsTable: React.FC<ConfigurationsTableProps> = ({ groups, onDeleteLayout, onDeleteSwitch }) => {
+  const [collapsed, setCollapsed] = React.useState<Set<string>>(new Set())
+
+  const toggle = (key: string) =>
+    setCollapsed(prev => {
+      const next = new Set(prev)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
+
+  return (
+  <Table.Root variant="ghost" className="config-table">
     <Table.Header>
       <Table.Row>
         <Table.ColumnHeaderCell>Switch</Table.ColumnHeaderCell>
         <Table.ColumnHeaderCell>Layout</Table.ColumnHeaderCell>
         <Table.ColumnHeaderCell className="hide-narrow">Buttons configured</Table.ColumnHeaderCell>
-        <Table.ColumnHeaderCell style={{ width: 1 }}><span className="sr-only">Actions</span></Table.ColumnHeaderCell>
+        <Table.ColumnHeaderCell style={{ width: 56 }}><span className="sr-only">Actions</span></Table.ColumnHeaderCell>
       </Table.Row>
     </Table.Header>
     <Table.Body>
-      {groups.map(group => (
-        <React.Fragment key={group.key || "__none__"}>
-          <Table.Row style={{ background: "var(--gray-a3)" }}>
+      {groups.map(group => {
+        const id = group.key || "__none__"
+        const open = !collapsed.has(id)
+        return (
+        <React.Fragment key={id}>
+          <Table.Row className="config-group-header" onClick={() => toggle(id)} style={{ cursor: "pointer" }}>
             <Table.Cell colSpan={COLUMNS}>
-              <Text size="2" weight="medium" color="gray">{group.title}</Text>
+              <button
+                type="button"
+                aria-expanded={open}
+                className="config-group-toggle"
+                onClick={e => { e.stopPropagation(); toggle(id) }}
+              >
+                {open ? <ChevronUpIcon /> : <ChevronDownIcon />}
+                {group.title}
+              </button>
             </Table.Cell>
           </Table.Row>
-          {group.rows.map(row => {
+          {open && group.rows.map(row => {
             const { switchName, layoutName } = row
             const to = layoutName ? layoutPath(switchName, layoutName) : undefined
             return (
@@ -76,9 +98,11 @@ const ConfigurationsTable: React.FC<ConfigurationsTableProps> = ({ groups, onDel
             )
           })}
         </React.Fragment>
-      ))}
+        )
+      })}
     </Table.Body>
   </Table.Root>
-)
+  )
+}
 
 export default ConfigurationsTable

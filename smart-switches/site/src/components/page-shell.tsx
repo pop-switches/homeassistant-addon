@@ -27,10 +27,12 @@ export type PageShellProps = {
   backLabel?: string
   // Rendered on the right of the top bar
   actions?: React.ReactNode
+  // Let the content span the full width (for data tables) instead of a centered column
+  fullWidth?: boolean
   children: React.ReactNode
 }
 
-const PageShell: React.FC<PageShellProps> = ({ title, backTo, backLabel = "Back", actions, children }) => {
+const PageShell: React.FC<PageShellProps> = ({ title, backTo, backLabel = "Back", actions, fullWidth, children }) => {
   // The back button is hidden by default: it is left out of the prerendered/hydrated markup and
   // only shown once the page has mounted on the client, so it can't flash on pages that
   // immediately navigate away (e.g. the bare /switches/ route redirecting home).
@@ -76,7 +78,12 @@ const PageShell: React.FC<PageShellProps> = ({ title, backTo, backLabel = "Back"
       <Heading as="h1" style={{ ...navTitleStyle, marginInlineStart: "var(--ha-space-6, 24px)", flex: 1, minWidth: 0 }} truncate>{title}</Heading>
       {actions}
     </Flex>
-    <Box px="4" pt="5" pb="9" style={{ maxWidth: 900, margin: "0 auto" }}>
+    <Box
+      px={fullWidth ? "0" : "4"}
+      pt={fullWidth ? "0" : "5"}
+      pb="9"
+      style={fullWidth ? undefined : { maxWidth: 900, margin: "0 auto" }}
+    >
       {children}
     </Box>
   </main>

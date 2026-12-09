@@ -58,7 +58,7 @@ const IndexPage: React.FC<PageProps> = () => {
   } else if (error) {
     content = <Text size="2" color="red">Failed to load: {error}</Text>
   } else if (groups.length === 0) {
-    content = <Text size="2" color="gray">Add a configuration to get started</Text>
+    content = <Text size="2" color="gray" style={{ display: "block", padding: "var(--space-5) var(--space-4)" }}>Add a configuration to get started</Text>
   } else {
     content = (
       <ConfigurationsTable
@@ -70,7 +70,7 @@ const IndexPage: React.FC<PageProps> = () => {
   }
 
   return (
-    <PageShell title="Switches">
+    <PageShell title="Switches" fullWidth={groups.length > 0 && !loading && !error}>
       {content}
 
       <Button
