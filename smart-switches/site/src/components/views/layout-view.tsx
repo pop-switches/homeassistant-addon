@@ -12,7 +12,8 @@ import { useAreas } from "../../hooks/useAreas"
 const LayoutView: React.FC<{ switchName: string, layoutName: string }> = ({ switchName, layoutName }) => {
   const { api, config, loading, error, saveConfig } = useConfig()
   const snackbar = useSnackbar()
-  useDocumentTitle(layoutName, switchName)
+  const title = `${switchName} (${layoutName})`
+  useDocumentTitle(title)
   const { areas } = useAreas(err => snackbar.show(`Failed to load areas: ${String(err)}`, "error"))
 
   const sw = config?.switches[switchName]
@@ -20,7 +21,7 @@ const LayoutView: React.FC<{ switchName: string, layoutName: string }> = ({ swit
 
   if (loading || error || !sw || !layout) {
     return (
-      <PageShell title={layoutName || "Layout"} backTo={homePath()} backLabel="Back to switches">
+      <PageShell title={title} backTo={homePath()} backLabel="Back to switches">
         {loading
           ? <Text size="2" color="gray">Loading…</Text>
           : error
@@ -33,7 +34,7 @@ const LayoutView: React.FC<{ switchName: string, layoutName: string }> = ({ swit
   }
 
   return (
-    <PageShell title={layoutName} backTo={homePath()} backLabel="Back to switches">
+    <PageShell title={title} backTo={homePath()} backLabel="Back to switches">
       <LayoutEditor
         api={api}
         areas={areas}
