@@ -1,22 +1,44 @@
 ARG BUILD_FROM
-ARG GO_BASE
 
-FROM golang:1.26 AS go
+# The site is built here instead of being committed. Build stages are pinned to
+# the build host's platform, and the server cross-compiles, so building for
+# armv7/i386 doesn't run Node or Go under QEMU.
+
+FROM --platform=$BUILDPLATFORM golang:1.26 AS server-build
+
+ARG TARGETARCH
+ARG TARGETVARIANT
+
+WORKDIR /src/server
+
+COPY server/go.mod server/go.sum ./
+RUN go mod download
+
+COPY server/ ./
+
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOARM=${TARGETVARIANT#v} \
+    go build -o /out/server .
+
+# Keep the Node version in sync with site/.nvmrc
+FROM --platform=$BUILDPLATFORM node:20.19.5 AS site-build
+
+WORKDIR /site
+
+# src/api (the generated, committed API client) is an npm workspace that npm ci
+# compiles with tsc, so it has to be there before npm ci runs. Its hand-written
+# convenience.ts imports ../apiClient, which therefore has to be there too.
+COPY site/package.json site/package-lock.json ./
+COPY site/src/api ./src/api
+COPY site/src/apiClient.ts ./src/apiClient.ts
+RUN npm ci
+
+COPY site/ ./
+RUN npm run build
 
 FROM $BUILD_FROM AS homeassistant
 
-COPY --from=go /usr/local/go /usr/local/go
-ENV PATH "/usr/local/go/bin:$PATH"
-
-RUN mkdir -p /smartswitches/server
-RUN mkdir -p /smartswitches/site/public
-
-COPY ./server /smartswitches/server
-COPY ./site/public /smartswitches/site/public
-
-WORKDIR /smartswitches/server
-RUN go get ./...
-RUN CGO_ENABLED=0 go build -o server .
+COPY --from=server-build /out/server /smartswitches/server/server
+COPY --from=site-build /site/public /smartswitches/site/public
 
 COPY run.sh /
 RUN chmod a+x /run.sh

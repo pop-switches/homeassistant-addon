@@ -1,0 +1,9 @@
+# Built inside the image build, never taken from the build context
+site/public
+
+**/node_modules
+**/.cache
+
+# Not part of the add-on image
+local
+mockha
