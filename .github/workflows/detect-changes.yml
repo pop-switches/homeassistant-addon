@@ -62,3 +62,4 @@ jobs:
               - '.github/workflows/**'
             version-update:
               - '.github/workflows/version-update.yml'
+              - '.github/workflows/next-version.yml'

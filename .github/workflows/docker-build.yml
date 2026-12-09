@@ -6,6 +6,10 @@ on:
       push:
         type: boolean
         default: false
+      version:
+        description: "Patch tag to publish (e.g. v1.2.3). Defaults to the version in config.yml."
+        type: string
+        default: ''
       rebuild-server:
         type: boolean
         default: false
@@ -49,10 +53,15 @@ jobs:
           ARCHITECTURES=$(cat smart-switches/config.yml | yq -I0 -o=json '.arch')
           echo "architectures=$ARCHITECTURES" | tee -a "$GITHUB_OUTPUT"
       -
-        name: Read version from config.yml
+        name: Determine image version
         id: config-version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          CONFIG_VERSION=$(yq '.version' ./smart-switches/config.yml)
+          CONFIG_VERSION="${INPUT_VERSION#v}"
+          if [[ -z "$CONFIG_VERSION" ]]; then
+            CONFIG_VERSION=$(yq '.version' ./smart-switches/config.yml)
+          fi
           echo "version=$CONFIG_VERSION" | tee -a "$GITHUB_OUTPUT"
   
   generate:
@@ -197,8 +206,6 @@ jobs:
             echo "::error ::Could not determine platform for architecture ${{ matrix.architecture }}"
             exit 1
           fi
-
-          echo "go-base=$go_base" | tee -a "$GITHUB_OUTPUT"
       -
         name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -213,7 +220,7 @@ jobs:
           context: smart-switches
           file: smart-switches/Dockerfile
           platforms: ${{ steps.flags.outputs.platform }}
-          tags: ghcr.io/${{ github.repository_owner }}/smart-switches:${{ needs.setup.outputs.config-version }}
+          tags: ghcr.io/${{ github.repository_owner }}/${{ matrix.architecture }}-smart-switches:${{ needs.setup.outputs.config-version }}
           build-args: |
             BUILD_ARCH=${{ matrix.architecture }}
             BUILD_FROM=${{ steps.flags.outputs.from }}
