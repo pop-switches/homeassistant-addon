@@ -1,13 +1,7 @@
 import * as React from "react"
 import { Link as GatsbyLink } from "gatsby"
-import { Box, Flex, Heading, Link, Text } from "@radix-ui/themes"
-import { ChevronRightIcon } from "@radix-ui/react-icons"
-
-export type Crumb = {
-  label: string
-  // Omit for the current page
-  to?: string
-}
+import { Box, Flex, Heading, IconButton } from "@radix-ui/themes"
+import { ArrowLeftIcon } from "@radix-ui/react-icons"
 
 // Builders for page URLs. Everything under /switches/ is one client-side route
 // (src/pages/switches.tsx), so there is no built page per switch; the Go server falls back
@@ -17,65 +11,83 @@ export const switchPath = (name: string) => `/switches/${encodeURIComponent(name
 export const layoutPath = (name: string, layout: string) =>
   `${switchPath(name)}/layouts/${encodeURIComponent(layout)}`
 
-const Breadcrumbs: React.FC<{ crumbs: Crumb[] }> = ({ crumbs }) => (
-  <nav aria-label="Breadcrumb">
-    <Flex align="center" gap="2" wrap="wrap" asChild>
-      <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
-        {crumbs.map((crumb, i) => {
-          const last = i === crumbs.length - 1
-          return (
-            <Flex asChild align="center" gap="2" key={`${i}-${crumb.label}`}>
-              <li>
-                {crumb.to && !last ? (
-                  <Link size="2" underline="hover" asChild>
-                    <GatsbyLink to={crumb.to}>{crumb.label}</GatsbyLink>
-                  </Link>
-                ) : (
-                  <Text size="2" weight="medium" aria-current={last ? "page" : undefined}>{crumb.label}</Text>
-                )}
-                {!last && <ChevronRightIcon color="var(--gray-11)" aria-hidden />}
-              </li>
-            </Flex>
-          )
-        })}
-      </ol>
-    </Flex>
-  </nav>
-)
+// Match the title of Home Assistant's top app bar (--ha-font-size-xl / --ha-font-weight-normal,
+// copied from HA by static/ha-theme.js). Fallbacks are HA's own values (20px / 400).
+const navTitleStyle: React.CSSProperties = {
+  fontSize: "var(--ha-font-size-xl, 20px)",
+  fontWeight: "var(--ha-font-weight-normal, 400)",
+  lineHeight: "var(--ha-line-height-condensed, 1.2)",
+}
 
 export type PageShellProps = {
-  crumbs: Crumb[]
-  title?: string
-  // Rendered on the right of the title row
+  // Title of the current page, shown in the top bar
+  title: string
+  // When set, a back button linking here is shown before the title
+  backTo?: string
+  backLabel?: string
+  // Rendered on the right of the top bar
   actions?: React.ReactNode
+  // Let the content span the full width (for data tables) instead of a centered column
+  fullWidth?: boolean
   children: React.ReactNode
 }
 
-const PageShell: React.FC<PageShellProps> = ({ crumbs, title, actions, children }) => (
+const PageShell: React.FC<PageShellProps> = ({ title, backTo, backLabel = "Back", actions, fullWidth, children }) => {
+  // The back button is hidden by default: it is left out of the prerendered/hydrated markup and
+  // only shown once the page has mounted on the client, so it can't flash on pages that
+  // immediately navigate away (e.g. the bare /switches/ route redirecting home).
+  const [mounted, setMounted] = React.useState(false)
+  React.useEffect(() => setMounted(true), [])
+
+  return (
   <main style={{ minHeight: "100vh", color: "var(--gray-12)", background: "var(--color-background)" }}>
-    <Box
-      px="4"
-      py="3"
+    <Flex
+      align="center"
+      gap="2"
       style={{
         position: "sticky",
         top: 0,
         zIndex: 10,
+        // Match HA's top app bar (.menu): fallbacks are HA's own values (56px / 4px / no inset).
+        boxSizing: "border-box",
+        height: "calc(var(--header-height, 56px) + var(--safe-area-inset-top, 0px))",
+        paddingTop: "var(--safe-area-inset-top, 0px)",
         background: "var(--color-panel-solid)",
         borderBottom: "1px solid var(--gray-a6)",
       }}
     >
-      <Breadcrumbs crumbs={crumbs} />
-    </Box>
-    <Box px="4" pt="5" pb="9" style={{ maxWidth: 900, margin: "0 auto" }}>
-      {(title || actions) && (
-        <Flex align="center" justify="between" mb="4" gap="3">
-          <Heading as="h1" size="6">{title}</Heading>
-          {actions}
-        </Flex>
+      {mounted && backTo && (
+        <IconButton
+          variant="ghost"
+          color="gray"
+          size="3"
+          aria-label={backLabel}
+          style={{
+            // Always square: only the height is set, the width follows from the aspect ratio
+            height: "var(--ha-button-height, 40px)",
+            width: "auto",
+            aspectRatio: "1 / 1",
+            // Inset from the edge like HA's app bar (spacing + device notch)
+            marginInlineStart: "calc(var(--ha-space-1, 4px) + var(--safe-area-inset-left, 0px))",
+          }}
+          asChild
+        >
+          <GatsbyLink to={backTo}><ArrowLeftIcon width="20" height="20" /></GatsbyLink>
+        </IconButton>
       )}
+      <Heading as="h1" style={{ ...navTitleStyle, marginInlineStart: "var(--ha-space-6, 24px)", flex: 1, minWidth: 0 }} truncate>{title}</Heading>
+      {actions}
+    </Flex>
+    <Box
+      px={fullWidth ? "0" : "4"}
+      pt={fullWidth ? "0" : "5"}
+      pb="9"
+      style={fullWidth ? undefined : { maxWidth: 900, margin: "0 auto" }}
+    >
       {children}
     </Box>
   </main>
-)
+  )
+}
 
 export default PageShell

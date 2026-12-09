@@ -85,7 +85,7 @@ func (s *SQLite) GetConfig(ctx context.Context) (*config.Config, error) {
 		return nil, err
 	}
 
-	rows, err = tx.QueryContext(ctx, `SELECT switch_name, version, flipped FROM layouts`)
+	rows, err = tx.QueryContext(ctx, `SELECT switch_name, version, flipped, area_id FROM layouts`)
 	if err != nil {
 		return nil, err
 	}
@@ -94,14 +94,16 @@ func (s *SQLite) GetConfig(ctx context.Context) (*config.Config, error) {
 		var (
 			name, version string
 			flipped       bool
+			areaID        sql.NullString
 		)
 
-		if err := rows.Scan(&name, &version, &flipped); err != nil {
+		if err := rows.Scan(&name, &version, &flipped, &areaID); err != nil {
 			rows.Close()
 			return nil, err
 		}
 
 		cfg.Switches[name].Layouts[model.LayoutVersion(version)] = model.LayoutInstance{
+			AreaID:  nullStringPtr(areaID),
 			Version: model.LayoutVersion(version),
 			Buttons: map[string]model.Command{},
 			Flipped: flipped,
@@ -171,8 +173,8 @@ func replaceConfig(ctx context.Context, tx *sql.Tx, cfg *config.Config) error {
 
 		for version, layout := range sw.Layouts {
 			if _, err := tx.ExecContext(ctx,
-				`INSERT INTO layouts (switch_name, version, flipped) VALUES (?, ?, ?)`,
-				name, string(version), layout.Flipped,
+				`INSERT INTO layouts (switch_name, version, flipped, area_id) VALUES (?, ?, ?, ?)`,
+				name, string(version), layout.Flipped, layout.AreaID,
 			); err != nil {
 				return fmt.Errorf("insert layout %q/%q: %w", name, version, err)
 			}
@@ -287,9 +289,11 @@ func (s *SQLite) layout(ctx context.Context, switchName string, version model.La
 
 	layout := &model.LayoutInstance{Version: version, Buttons: map[string]model.Command{}}
 
+	var areaID sql.NullString
+
 	err = s.db.QueryRowContext(ctx,
-		`SELECT flipped FROM layouts WHERE switch_name = ? AND version = ?`,
-		switchName, string(version)).Scan(&layout.Flipped)
+		`SELECT flipped, area_id FROM layouts WHERE switch_name = ? AND version = ?`,
+		switchName, string(version)).Scan(&layout.Flipped, &areaID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("%w: %q for switch %q", ErrLayoutNotFound, string(version), switchName)
 	}
@@ -298,7 +302,17 @@ func (s *SQLite) layout(ctx context.Context, switchName string, version model.La
 		return nil, err
 	}
 
+	layout.AreaID = nullStringPtr(areaID)
+
 	return layout, nil
+}
+
+func nullStringPtr(s sql.NullString) *string {
+	if !s.Valid {
+		return nil
+	}
+
+	return &s.String
 }
 
 func newCommand(cmd string, color sql.NullString) (model.Command, error) {

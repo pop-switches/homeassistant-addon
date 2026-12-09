@@ -1,9 +1,8 @@
 /*
  * Home Assistant theme sync.
  *
- * This is the ONLY file that touches window.parent. It runs as a blocking
- * script in <head> (see gatsby-ssr.tsx) so the theme is applied before first
- * paint. It is plain, dependency-free ES5 for that reason.
+ * This runs as a blocking script in <head> (see gatsby-ssr.tsx) so the theme is
+ * applied before first paint. It is plain, dependency-free ES5 for that reason.
  *
  * Under Ingress this page lives in an iframe that is same-origin with the Home
  * Assistant frontend, but the iframe does not inherit HA's CSS custom
@@ -30,6 +29,14 @@
     "--secondary-text-color",
     "--divider-color",
     "--text-primary-color", // text/icons on the primary color
+    "--ha-font-size-xl", // HA app bar title size
+    "--ha-font-weight-normal", // HA app bar title weight
+    "--header-height", // HA app bar height
+    "--safe-area-inset-top", // HA app bar top padding (device notch)
+    "--safe-area-inset-left", // HA app bar left padding (device notch)
+    "--ha-space-1", // HA app bar inline-start padding
+    "--ha-space-6", // gap before the app bar title
+    "--ha-button-height", // HA icon button size (our back button)
   ]
 
   var root = document.documentElement

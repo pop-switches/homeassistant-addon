@@ -5,6 +5,7 @@
 package mocks
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/lucaspopp0/ha-smart-switches/smart-switches/homeassistant"
@@ -407,6 +408,68 @@ func (_c *MockAPI_ListAddOns_Call) Return(addOns []homeassistant.AddOn, err erro
 }
 
 func (_c *MockAPI_ListAddOns_Call) RunAndReturn(run func() ([]homeassistant.AddOn, error)) *MockAPI_ListAddOns_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListAreas provides a mock function for the type MockAPI
+func (_mock *MockAPI) ListAreas(ctx context.Context) ([]homeassistant.Area, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListAreas")
+	}
+
+	var r0 []homeassistant.Area
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]homeassistant.Area, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []homeassistant.Area); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]homeassistant.Area)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockAPI_ListAreas_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListAreas'
+type MockAPI_ListAreas_Call struct {
+	*mock.Call
+}
+
+// ListAreas is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockAPI_Expecter) ListAreas(ctx any) *MockAPI_ListAreas_Call {
+	return &MockAPI_ListAreas_Call{Call: _e.mock.On("ListAreas", ctx)}
+}
+
+func (_c *MockAPI_ListAreas_Call) Run(run func(ctx context.Context)) *MockAPI_ListAreas_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAPI_ListAreas_Call) Return(areas []homeassistant.Area, err error) *MockAPI_ListAreas_Call {
+	_c.Call.Return(areas, err)
+	return _c
+}
+
+func (_c *MockAPI_ListAreas_Call) RunAndReturn(run func(ctx context.Context) ([]homeassistant.Area, error)) *MockAPI_ListAreas_Call {
 	_c.Call.Return(run)
 	return _c
 }

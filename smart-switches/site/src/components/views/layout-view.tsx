@@ -1,45 +1,42 @@
 import * as React from "react"
 import { Text } from "@radix-ui/themes"
 
-import PageShell, { homePath, switchPath } from "../page-shell"
+import PageShell, { homePath } from "../page-shell"
 import NotFound from "../blocks/not-found"
 import LayoutEditor from "../editors/layout"
 import { useConfig } from "../config-context"
 import { useDocumentTitle } from "../../hooks/useDocumentTitle"
 import { useSnackbar } from "../snackbar"
+import { useAreas } from "../../hooks/useAreas"
 
 const LayoutView: React.FC<{ switchName: string, layoutName: string }> = ({ switchName, layoutName }) => {
   const { api, config, loading, error, saveConfig } = useConfig()
   const snackbar = useSnackbar()
   useDocumentTitle(layoutName, switchName)
-
-  const crumbs = [
-    { label: "Switches", to: homePath() },
-    { label: switchName || "Switch", to: switchPath(switchName) },
-    { label: layoutName || "Layout" },
-  ]
+  const { areas } = useAreas(err => snackbar.show(`Failed to load areas: ${String(err)}`, "error"))
 
   const sw = config?.switches[switchName]
   const layout = sw?.layouts[layoutName]
 
   if (loading || error || !sw || !layout) {
     return (
-      <PageShell crumbs={crumbs}>
+      <PageShell title={layoutName || "Layout"} backTo={homePath()} backLabel="Back to switches">
         {loading
           ? <Text size="2" color="gray">Loading…</Text>
           : error
             ? <Text size="2" color="red">Failed to load: {error}</Text>
             : !sw
               ? <NotFound what={`Switch "${switchName}"`} backTo={homePath()} backLabel="Back to switches" />
-              : <NotFound what={`Layout "${layoutName}"`} backTo={switchPath(switchName)} backLabel={`Back to ${switchName}`} />}
+              : <NotFound what={`Layout "${layoutName}"`} backTo={homePath()} backLabel="Back to switches" />}
       </PageShell>
     )
   }
 
   return (
-    <PageShell crumbs={crumbs} title={layoutName}>
+    <PageShell title={layoutName} backTo={homePath()} backLabel="Back to switches">
       <LayoutEditor
         api={api}
+        areas={areas}
         config={config}
         currentSwitch={switchName}
         currentLayout={layoutName}

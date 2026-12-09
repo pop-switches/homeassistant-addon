@@ -2,6 +2,7 @@ package homeassistant
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -44,9 +45,15 @@ type coreAPI interface {
 	CallService(servicePath string, payload any) (*http.Response, error)
 }
 
+type areasAPI interface {
+	// ListAreas fetches the area registry over the websocket API
+	ListAreas(ctx context.Context) ([]Area, error)
+}
+
 type API interface {
 	coreAPI
 	addonsAPI
+	areasAPI
 
 	ListExecutables() (Executables, error)
 

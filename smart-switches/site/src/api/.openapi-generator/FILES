@@ -12,6 +12,7 @@ http/http.ts
 http/isomorphic-fetch.ts
 index.ts
 middleware.ts
+models/Area.ts
 models/Command.ts
 models/Config.ts
 models/ErrorDetail.ts
@@ -19,6 +20,7 @@ models/ErrorModel.ts
 models/Executable.ts
 models/LayoutDefinition.ts
 models/LayoutInstance.ts
+models/ListAreasResponseBody.ts
 models/ListExecutablesResponseBody.ts
 models/ObjectSerializer.ts
 models/PingResponseBody.ts

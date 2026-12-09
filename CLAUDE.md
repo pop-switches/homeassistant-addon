@@ -9,7 +9,7 @@ Web UI for configuring smart switches. **Go backend** + **React frontend**.
   - Executes HA scripts/scenes via Supervisor API
   - Config stored in `/data/switches_v2.json`
 
-- **Frontend**: [smart-switches/site/](smart-switches/site/) - Gatsby + Radix Themes (theme follows Home Assistant via `static/ha-theme.js`, the only code that reads `window.parent`)
+- **Frontend**: [smart-switches/site/](smart-switches/site/) - Gatsby + Radix Themes (theme follows Home Assistant via `static/ha-theme.js`)
   - TypeScript client auto-generated from OpenAPI spec
   - Dev server: port 7128, production: port 8124
 
