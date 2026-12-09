@@ -99,12 +99,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
   font: inherit;
-  cursor: pointer;
 }
 
 .sr-only {
