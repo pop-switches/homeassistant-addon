@@ -9,12 +9,10 @@ import NewSwitchModal from "../components/modals/new-switch"
 import ConfirmModal from "../components/modals/confirm"
 import { useConfig } from "../components/config-context"
 import { useSnackbar } from "../components/snackbar"
-import { useAreas } from "../hooks/useAreas"
 
 const IndexPage: React.FC<PageProps> = () => {
   const { config, loading, error, saveConfig } = useConfig()
   const snackbar = useSnackbar()
-  const { areas, nameOf } = useAreas()
 
   const [showNewSwitch, setShowNewSwitch] = React.useState(false)
   const [switchToDelete, setSwitchToDelete] = React.useState<string | undefined>(undefined)
@@ -47,21 +45,11 @@ const IndexPage: React.FC<PageProps> = () => {
       <Flex direction="column" gap="2">
         {names.map(name => {
           const count = Object.keys(config?.switches[name]?.layouts ?? {}).length
-          const areaId = config?.switches[name]?.areaId
-          const areaName = areaId ? nameOf(areaId) : undefined
-          const detail = !areaId
-            ? undefined
-            : areaName
-              ? { text: areaName }
-              : areas
-                ? { text: `Unknown area: ${areaId}`, warning: true }
-                : undefined
           return (
             <NavRow
               key={name}
               title={name}
               subtitle={`${count} ${count === 1 ? "layout" : "layouts"}`}
-              detail={detail}
               to={switchPath(name)}
               onDelete={() => setSwitchToDelete(name)}
             />

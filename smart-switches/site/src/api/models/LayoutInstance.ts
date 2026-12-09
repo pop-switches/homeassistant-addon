@@ -18,6 +18,7 @@ export class LayoutInstance {
     * A URL to the JSON Schema for this object.
     */
     'schema'?: string;
+    'areaId'?: string;
     'buttons': { [key: string]: Command; };
     'flipped': boolean;
     'version': string;
@@ -32,6 +33,12 @@ export class LayoutInstance {
             "baseName": "$schema",
             "type": "string",
             "format": "uri"
+        },
+        {
+            "name": "areaId",
+            "baseName": "areaId",
+            "type": "string",
+            "format": ""
         },
         {
             "name": "buttons",

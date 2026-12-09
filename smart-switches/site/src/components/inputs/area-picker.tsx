@@ -26,7 +26,6 @@ const AreaPicker: React.FC<AreaPickerProps> = ({ areas, value, onChange }) => {
 
   return (
     <Flex align="center" gap="2">
-      <Text size="2" color="gray">Area</Text>
       <Select.Root
         size="2"
         value={value || NONE}
@@ -49,7 +48,6 @@ const AreaPicker: React.FC<AreaPickerProps> = ({ areas, value, onChange }) => {
           ))}
         </Select.Content>
       </Select.Root>
-      {missing && <Warning />}
     </Flex>
   )
 }
