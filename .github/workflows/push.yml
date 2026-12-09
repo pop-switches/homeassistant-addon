@@ -14,22 +14,38 @@ defaults:
   run:
     shell: bash
 
+# Releases must not interleave: each one computes a version, builds, then commits it.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
 
   detect-changes:
     uses: ./.github/workflows/detect-changes.yml
     secrets: inherit
 
-  version-update:
+  next-version:
     needs: detect-changes
     if: ${{ needs.detect-changes.outputs.bot-change == 'false' && (needs.detect-changes.outputs.smart-switches == 'true' || needs.detect-changes.outputs.workflows == 'true') }}
-    uses: ./.github/workflows/version-update.yml
-    secrets: inherit
+    uses: ./.github/workflows/next-version.yml
 
+  # Images are pushed before config.yml is bumped, so main never advertises a
+  # version whose images don't exist yet.
   build-and-push:
-    needs: detect-changes
+    needs: next-version
     uses: ./.github/workflows/docker-build.yml
-    if: ${{ needs.detect-changes.outputs.bot-change == 'true' }}
     with:
       push: true
+      version: ${{ needs.next-version.outputs.next-patch-tag }}
+    secrets: inherit
+
+  version-update:
+    needs:
+      - next-version
+      - build-and-push
+    uses: ./.github/workflows/version-update.yml
+    with:
+      version: ${{ needs.next-version.outputs.next-patch-tag }}
+      previous-version: ${{ needs.next-version.outputs.previous-version }}
     secrets: inherit
