@@ -4,3 +4,6 @@ node_modules
 smart-switches/local/data
 .claude
 .env
+
+# Built by the image build (see smart-switches/Dockerfile) or `make build-site`
+smart-switches/site/public

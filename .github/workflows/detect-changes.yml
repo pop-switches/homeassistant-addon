@@ -56,6 +56,7 @@ jobs:
               - '.github/workflows/docker-build.yml'
               - '.github/workflows/check-server.yml'
             site:
+              # The spec and the sdk generated from it (site/src/api) count as site-side changes
               - 'smart-switches/server/spec/**'
               - 'smart-switches/site/**'
             workflows:
