@@ -50,8 +50,6 @@ const PageShell: React.FC<PageShellProps> = ({ title, backTo, backLabel = "Back"
         boxSizing: "border-box",
         height: "calc(var(--header-height, 56px) + var(--safe-area-inset-top, 0px))",
         paddingTop: "var(--safe-area-inset-top, 0px)",
-        paddingInlineStart: "calc(var(--ha-space-1, 4px) + var(--safe-area-inset-left, 0px))",
-        paddingInlineEnd: 0,
         background: "var(--color-panel-solid)",
         borderBottom: "1px solid var(--gray-a6)",
       }}
@@ -62,8 +60,14 @@ const PageShell: React.FC<PageShellProps> = ({ title, backTo, backLabel = "Back"
           color="gray"
           size="3"
           aria-label={backLabel}
-          // Always square: only the height is set, the width follows from the aspect ratio
-          style={{ height: "var(--ha-button-height, 40px)", width: "auto", aspectRatio: "1 / 1" }}
+          style={{
+            // Always square: only the height is set, the width follows from the aspect ratio
+            height: "var(--ha-button-height, 40px)",
+            width: "auto",
+            aspectRatio: "1 / 1",
+            // Inset from the edge like HA's app bar (spacing + device notch)
+            marginInlineStart: "calc(var(--ha-space-1, 4px) + var(--safe-area-inset-left, 0px))",
+          }}
           asChild
         >
           <GatsbyLink to={backTo}><ArrowLeftIcon width="20" height="20" /></GatsbyLink>
