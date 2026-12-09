@@ -13,18 +13,12 @@ const LayoutView: React.FC<{ switchName: string, layoutName: string }> = ({ swit
   const snackbar = useSnackbar()
   useDocumentTitle(layoutName, switchName)
 
-  const crumbs = [
-    { label: "Switches", to: homePath() },
-    { label: switchName || "Switch", to: switchPath(switchName) },
-    { label: layoutName || "Layout" },
-  ]
-
   const sw = config?.switches[switchName]
   const layout = sw?.layouts[layoutName]
 
   if (loading || error || !sw || !layout) {
     return (
-      <PageShell crumbs={crumbs}>
+      <PageShell title={layoutName || "Layout"} backTo={switchPath(switchName)} backLabel={`Back to ${switchName}`}>
         {loading
           ? <Text size="2" color="gray">Loading…</Text>
           : error
@@ -37,7 +31,7 @@ const LayoutView: React.FC<{ switchName: string, layoutName: string }> = ({ swit
   }
 
   return (
-    <PageShell crumbs={crumbs} title={layoutName}>
+    <PageShell title={layoutName} backTo={switchPath(switchName)} backLabel={`Back to ${switchName}`}>
       <LayoutEditor
         api={api}
         config={config}

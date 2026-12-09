@@ -1,13 +1,7 @@
 import * as React from "react"
 import { Link as GatsbyLink } from "gatsby"
-import { Box, Flex, Heading, Link, Text } from "@radix-ui/themes"
-import { ChevronRightIcon } from "@radix-ui/react-icons"
-
-export type Crumb = {
-  label: string
-  // Omit for the current page
-  to?: string
-}
+import { Box, Flex, Heading, IconButton } from "@radix-ui/themes"
+import { ArrowLeftIcon } from "@radix-ui/react-icons"
 
 // Builders for page URLs. Everything under /switches/ is one client-side route
 // (src/pages/switches.tsx), so there is no built page per switch; the Go server falls back
@@ -25,43 +19,22 @@ const navTitleStyle: React.CSSProperties = {
   lineHeight: "var(--ha-line-height-condensed, 1.2)",
 }
 
-const Breadcrumbs: React.FC<{ crumbs: Crumb[] }> = ({ crumbs }) => (
-  <nav aria-label="Breadcrumb">
-    <Flex align="center" gap="2" wrap="wrap" asChild>
-      <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
-        {crumbs.map((crumb, i) => {
-          const last = i === crumbs.length - 1
-          return (
-            <Flex asChild align="center" gap="2" key={`${i}-${crumb.label}`}>
-              <li>
-                {crumb.to && !last ? (
-                  <Link underline="hover" asChild>
-                    <GatsbyLink to={crumb.to} style={navTitleStyle}>{crumb.label}</GatsbyLink>
-                  </Link>
-                ) : (
-                  <Text style={navTitleStyle} aria-current={last ? "page" : undefined}>{crumb.label}</Text>
-                )}
-                {!last && <ChevronRightIcon width="20" height="20" color="var(--gray-11)" aria-hidden />}
-              </li>
-            </Flex>
-          )
-        })}
-      </ol>
-    </Flex>
-  </nav>
-)
-
 export type PageShellProps = {
-  crumbs: Crumb[]
-  title?: string
-  // Rendered on the right of the title row
+  // Title of the current page, shown in the top bar
+  title: string
+  // When set, a back button linking here is shown before the title
+  backTo?: string
+  backLabel?: string
+  // Rendered on the right of the top bar
   actions?: React.ReactNode
   children: React.ReactNode
 }
 
-const PageShell: React.FC<PageShellProps> = ({ crumbs, title, actions, children }) => (
+const PageShell: React.FC<PageShellProps> = ({ title, backTo, backLabel = "Back", actions, children }) => (
   <main style={{ minHeight: "100vh", color: "var(--gray-12)", background: "var(--color-background)" }}>
-    <Box
+    <Flex
+      align="center"
+      gap="2"
       px="4"
       py="3"
       style={{
@@ -72,15 +45,15 @@ const PageShell: React.FC<PageShellProps> = ({ crumbs, title, actions, children 
         borderBottom: "1px solid var(--gray-a6)",
       }}
     >
-      <Breadcrumbs crumbs={crumbs} />
-    </Box>
-    <Box px="4" pt="5" pb="9" style={{ maxWidth: 900, margin: "0 auto" }}>
-      {(title || actions) && (
-        <Flex align="center" justify="between" mb="4" gap="3">
-          <Heading as="h1" size="6">{title}</Heading>
-          {actions}
-        </Flex>
+      {backTo && (
+        <IconButton variant="ghost" color="gray" size="3" aria-label={backLabel} asChild>
+          <GatsbyLink to={backTo}><ArrowLeftIcon width="20" height="20" /></GatsbyLink>
+        </IconButton>
       )}
+      <Heading as="h1" style={{ ...navTitleStyle, flex: 1, minWidth: 0 }} truncate>{title}</Heading>
+      {actions}
+    </Flex>
+    <Box px="4" pt="5" pb="9" style={{ maxWidth: 900, margin: "0 auto" }}>
       {children}
     </Box>
   </main>

@@ -74,7 +74,7 @@ const IndexPage: React.FC<PageProps> = () => {
   }
 
   return (
-    <PageShell crumbs={[{ label: "Switches" }]} title="Switches">
+    <PageShell title="Switches">
       {content}
 
       <Button
