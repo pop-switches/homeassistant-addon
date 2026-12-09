@@ -5,6 +5,9 @@ import (
 )
 
 type Switch struct {
+	// AreaID is the Home Assistant area the switch is assigned to, if any.
+	AreaID *string `json:"areaId,omitempty"`
+
 	Layouts map[LayoutVersion]LayoutInstance `json:"layouts"`
 }
 

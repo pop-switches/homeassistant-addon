@@ -9,7 +9,6 @@ import NewSwitchModal from "../components/modals/new-switch"
 import ConfirmModal from "../components/modals/confirm"
 import { useConfig } from "../components/config-context"
 import { useSnackbar } from "../components/snackbar"
-import { createApi } from "../apiClient"
 
 const IndexPage: React.FC<PageProps> = () => {
   const { config, loading, error, saveConfig } = useConfig()
@@ -17,19 +16,6 @@ const IndexPage: React.FC<PageProps> = () => {
 
   const [showNewSwitch, setShowNewSwitch] = React.useState(false)
   const [switchToDelete, setSwitchToDelete] = React.useState<string | undefined>(undefined)
-
-  // Testing only: fetch Home Assistant areas once on first open and log them.
-  // Failures are deliberately swallowed (console only) and never affect the UI.
-  React.useEffect(() => {
-    try {
-      createApi()
-        .listAreas()
-        .then(response => console.log("Areas:", response.areas))
-        .catch(e => console.warn("Failed to fetch areas:", e))
-    } catch (e) {
-      console.warn("Failed to fetch areas:", e)
-    }
-  }, [])
 
   const names = Object.keys(config?.switches ?? {})
 

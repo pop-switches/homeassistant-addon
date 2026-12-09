@@ -246,6 +246,8 @@ components:
     Switch:
       additionalProperties: false
       properties:
+        areaId:
+          type: string
         layouts:
           additionalProperties:
             $ref: '#/components/schemas/LayoutInstance'

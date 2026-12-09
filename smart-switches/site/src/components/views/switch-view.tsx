@@ -6,16 +6,32 @@ import PageShell, { homePath, layoutPath } from "../page-shell"
 import NavRow from "../blocks/nav-row"
 import NotFound from "../blocks/not-found"
 import LayoutPicker from "../inputs/layout-picker"
+import AreaPicker from "../inputs/area-picker"
 import ConfirmModal from "../modals/confirm"
 import { useConfig } from "../config-context"
 import { useDocumentTitle } from "../../hooks/useDocumentTitle"
 import { useSnackbar } from "../snackbar"
+import { createApi } from "../../apiClient"
+import type { Area } from "../../api"
 
 const SwitchView: React.FC<{ switchName: string }> = ({ switchName }) => {
   const { config, loading, error, saveConfig } = useConfig()
   const snackbar = useSnackbar()
   useDocumentTitle(switchName)
   const [layoutToDelete, setLayoutToDelete] = React.useState<string | undefined>(undefined)
+
+  const [areas, setAreas] = React.useState<Area[] | undefined>(undefined)
+
+  React.useEffect(() => {
+    createApi()
+      .listAreas()
+      .then(response => setAreas(response.areas ?? []))
+      .catch(err => {
+        console.error(err)
+        snackbar.show(`Failed to load areas: ${String(err)}`, "error")
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const sw = config?.switches[switchName]
   const layouts = Object.keys(sw?.layouts ?? {})
@@ -35,6 +51,18 @@ const SwitchView: React.FC<{ switchName: string }> = ({ switchName }) => {
     } catch (err) {
       console.error(err)
       snackbar.show(`Failed to delete layout: ${String(err)}`, "error")
+    }
+  }
+
+  const updateArea = async (areaId: string | undefined) => {
+    try {
+      await saveConfig({
+        ...config,
+        switches: { ...config?.switches, [switchName]: { layouts: {}, ...sw, areaId } },
+      })
+    } catch (err) {
+      console.error(err)
+      snackbar.show(`Failed to update area: ${String(err)}`, "error")
     }
   }
 
@@ -70,6 +98,10 @@ const SwitchView: React.FC<{ switchName: string }> = ({ switchName }) => {
         />
       }
     >
+      <Flex mb="4">
+        <AreaPicker areas={areas} value={sw.areaId} onChange={updateArea} />
+      </Flex>
+
       {layouts.length === 0 ? (
         <Text size="2" color="gray">Add a layout to set up commands</Text>
       ) : (
