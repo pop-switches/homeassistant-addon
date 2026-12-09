@@ -1,7 +1,9 @@
 import * as React from "react"
 import { Link as GatsbyLink } from "gatsby"
-import { Box, Flex, Heading, IconButton } from "@radix-ui/themes"
+import { Box, Flex, Heading } from "@radix-ui/themes"
 import { ArrowLeftIcon } from "@radix-ui/react-icons"
+
+import IconButton from "./inputs/icon-button"
 
 // Builders for page URLs. Everything under /switches/ is one client-side route
 // (src/pages/switches.tsx), so there is no built page per switch; the Go server falls back
@@ -58,15 +60,8 @@ const PageShell: React.FC<PageShellProps> = ({ title, backTo, backLabel = "Back"
     >
       {mounted && backTo && (
         <IconButton
-          variant="ghost"
-          color="gray"
-          size="3"
           aria-label={backLabel}
           style={{
-            // Always square: only the height is set, the width follows from the aspect ratio
-            height: "var(--ha-button-height, 40px)",
-            width: "auto",
-            aspectRatio: "1 / 1",
             // Inset from the edge like HA's app bar (spacing + device notch)
             marginInlineStart: "calc(var(--ha-space-1, 4px) + var(--safe-area-inset-left, 0px))",
           }}
