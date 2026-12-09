@@ -197,8 +197,6 @@ jobs:
             echo "::error ::Could not determine platform for architecture ${{ matrix.architecture }}"
             exit 1
           fi
-
-          echo "go-base=$go_base" | tee -a "$GITHUB_OUTPUT"
       -
         name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -213,7 +211,7 @@ jobs:
           context: smart-switches
           file: smart-switches/Dockerfile
           platforms: ${{ steps.flags.outputs.platform }}
-          tags: ghcr.io/${{ github.repository_owner }}/smart-switches:${{ needs.setup.outputs.config-version }}
+          tags: ghcr.io/${{ github.repository_owner }}/${{ matrix.architecture }}-smart-switches:${{ needs.setup.outputs.config-version }}
           build-args: |
             BUILD_ARCH=${{ matrix.architecture }}
             BUILD_FROM=${{ steps.flags.outputs.from }}
