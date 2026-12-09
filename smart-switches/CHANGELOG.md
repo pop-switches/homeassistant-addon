@@ -1,3 +1,3 @@
-# v0.0.42
- * [`f8c5799`](https://github.com/pop-switches/homeassistant-addon/commit/f8c5799) Add circular IconButton for back and group toggle buttons (#46)
+# v0.0.43
+ * [`56fbe20`](https://github.com/pop-switches/homeassistant-addon/commit/56fbe20) Document HA CSS variable source and copy data table background variable (#47)
 
