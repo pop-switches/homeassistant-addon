@@ -44,7 +44,7 @@ const SwitchesRoute: React.FC<PageProps> = ({ location }) => {
   }
 
   return (
-    <PageShell crumbs={[{ label: "Switches", to: homePath() }, { label: "Not found" }]}>
+    <PageShell title="Not found" backTo={homePath()} backLabel="Back to switches">
       <NotFound what="This page" backTo={homePath()} backLabel="Back to switches" />
     </PageShell>
   )

@@ -3,7 +3,8 @@ import { PlayIcon } from '@radix-ui/react-icons';
 import { Button, Flex, IconButton, Select, Switch, Text } from '@radix-ui/themes';
 import ColorPicker from '../inputs/color-picker';
 import ExecutablePicker from '../inputs/executable-picker';
-import { DefaultApi, Config } from '../../api';
+import AreaPicker from '../inputs/area-picker';
+import { DefaultApi, Config, Area } from '../../api';
 import { ButtonsByLayout } from '../../api/convenience';
 import SwitchLayout from '../switch/switch-layout';
 import { getGeometry } from '../switch/geometry';
@@ -32,6 +33,7 @@ const styles: { [key: string]: React.CSSProperties } = {
 
 export type LayoutEditorProps = {
     api: DefaultApi,
+    areas?: Area[],
     config?: Config,
     currentSwitch?: string,
     currentLayout?: string,
@@ -132,9 +134,17 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
             />
           )}
           <div style={{ display: 'flex', flexDirection: 'column', width: 400, maxWidth: '100%' }}>
+            <Text size="1" color="gray" weight="bold" style={styles.caption}>Layout</Text>
+            {row('area', 'Area', <AreaPicker
+              areas={props.areas}
+              value={currentLayout.areaId}
+              onChange={areaId => {
+                currentLayout.areaId = areaId
+                return onUpdate()
+              }}
+            />)}
             {canFlip
               ? <>
-                <Text size="1" color="gray" weight="bold" style={styles.caption}>Layout</Text>
               {
                 row('flipped', 'Flipped?', <Switch
                   checked={canFlip ? !!(currentLayout as { flipped?: boolean }).flipped : false}

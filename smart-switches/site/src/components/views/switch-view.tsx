@@ -20,11 +20,6 @@ const SwitchView: React.FC<{ switchName: string }> = ({ switchName }) => {
   const sw = config?.switches[switchName]
   const layouts = Object.keys(sw?.layouts ?? {})
 
-  const crumbs = [
-    { label: "Switches", to: homePath() },
-    { label: switchName || "Switch" },
-  ]
-
   const updateLayouts = (next: NonNullable<typeof sw>["layouts"]) =>
     saveConfig({
       ...config,
@@ -45,7 +40,7 @@ const SwitchView: React.FC<{ switchName: string }> = ({ switchName }) => {
 
   if (loading || error || !sw) {
     return (
-      <PageShell crumbs={crumbs}>
+      <PageShell title={switchName || "Switch"} backTo={homePath()} backLabel="Back to switches">
         {loading
           ? <Text size="2" color="gray">Loading…</Text>
           : error
@@ -57,8 +52,9 @@ const SwitchView: React.FC<{ switchName: string }> = ({ switchName }) => {
 
   return (
     <PageShell
-      crumbs={crumbs}
       title={switchName}
+      backTo={homePath()}
+      backLabel="Back to switches"
       actions={
         <LayoutPicker
           switch={sw}

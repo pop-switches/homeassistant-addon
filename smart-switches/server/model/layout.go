@@ -117,6 +117,8 @@ var LayoutDefinitions = map[LayoutVersion]LayoutDefinition{
 
 // LayoutInstance represents a user's configured layout instance
 type LayoutInstance struct {
+	// AreaID is the Home Assistant area this switch+layout is assigned to, if any.
+	AreaID  *string            `json:"areaId,omitempty"`
 	Version LayoutVersion      `json:"version"`
 	Buttons map[string]Command `json:"buttons"`
 	Flipped bool               `json:"flipped"`

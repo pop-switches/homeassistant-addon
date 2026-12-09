@@ -1,3 +1,3 @@
-# v0.0.26
- * [`4a19016`](https://github.com/pop-switches/homeassistant-addon/commit/4a19016) Restructure site into hierarchical pages with breadcrumbs (#29)
+# v0.0.35
+ * [`3fc4a00`](https://github.com/pop-switches/homeassistant-addon/commit/3fc4a00) Add area_id field to layout instances (#38)
 
