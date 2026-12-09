@@ -16,7 +16,8 @@ export function colorToCss(color?: number[] | null): string {
 export type SwitchButtonProps = {
   name: string
   style?: React.CSSProperties
-  // Icon color from the button's command; the button itself stays white
+  // Icon color from the button's command; the button itself stays white.
+  // Undefined keeps the neutral icon; null or an invalid color uses the fallback blue.
   color?: number[] | null
   // False draws the button faded (not set up yet)
   configured?: boolean
@@ -53,7 +54,7 @@ const SwitchButton: React.FC<SwitchButtonProps> = ({ name, style, color, configu
         alignItems: "center",
         justifyContent: "center",
         background: "#fff",
-        color: color ? colorToCss(color) : "var(--gray-11)",
+        color: color === undefined ? "var(--gray-11)" : colorToCss(color),
         borderRadius: "var(--radius-3)",
         boxShadow: "var(--shadow-2)",
         ...(configured ? {} : { opacity: 0.45 }),

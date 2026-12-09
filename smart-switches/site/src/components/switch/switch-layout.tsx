@@ -51,7 +51,8 @@ const SwitchLayout: React.FC<SwitchLayoutProps> = ({ version, buttons, selected,
           key={cell.name}
           name={cell.name}
           style={placement(geometry, cell)}
-          color={buttons?.[cell.name]?.color}
+          // A configured button without a color still gets the fallback blue, like its row's swatch
+          color={buttons?.[cell.name] ? (buttons[cell.name].color ?? null) : undefined}
           configured={!buttons || cell.name in buttons}
           selected={selected === cell.name}
           onClick={onSelect ? () => onSelect(cell.name) : undefined}

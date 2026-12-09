@@ -63,3 +63,12 @@ test("only the selected button has an outline", () => {
   assert.equal(markup.split("outline:").length - 1, 1)
   assert.ok((markup.match(/<div[^>]*data-button="on"[^>]*>/)?.[0] ?? "").includes("outline:"))
 })
+
+test("a configured button with a null or missing color uses the fallback blue", () => {
+  const markup = renderToStaticMarkup(<SwitchLayout version="v9" buttons={{ "1": { color: null }, "2": {} }} />)
+  const tag = (name: string) => markup.match(new RegExp(`<div[^>]*data-button="${name}"[^>]*>`))?.[0] ?? ""
+
+  assert.ok(tag("1").includes("color:rgb(50, 100, 255)"))
+  assert.ok(tag("2").includes("color:rgb(50, 100, 255)"))
+  assert.ok(!tag("3").includes("rgb("), "unconfigured buttons keep the neutral icon")
+})
