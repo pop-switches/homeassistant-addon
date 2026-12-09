@@ -59,6 +59,11 @@ body {
 /* Compact, full-bleed rows like Home Assistant's data tables */
 .config-table {
   width: 100%;
+  background: var(--data-table-background-color);
+}
+
+.config-table .rt-TableRow {
+  background: none;
 }
 
 .config-table .rt-TableCell,
@@ -71,15 +76,17 @@ body {
 
 .config-table .rt-TableColumnHeaderCell {
   height: 44px;
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
 }
 
 .config-table .row-clickable:hover {
   background: var(--gray-a2);
 }
 
-.config-table .config-group-header {
-  background: var(--gray-a3);
+.config-table .config-group-header,
+.config-table .config-group-header .rt-TableCell {
+  background: var(--primary-background-color);
+  font-weight: var(--font-weight-bold);
 }
 
 .config-table .config-group-header .rt-TableCell {

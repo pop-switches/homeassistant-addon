@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Config, DefaultApi, ListExecutablesResponseBody } from "../api"
 import { createApi } from "../apiClient"
-import { fetchLayoutDefinitions } from "../lib/convenience"
+import { fetchLayoutDefinitions } from "../api/convenience"
 
 export type ConfigContextValue = {
   api: DefaultApi

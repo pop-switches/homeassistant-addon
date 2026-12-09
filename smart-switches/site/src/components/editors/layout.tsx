@@ -5,7 +5,7 @@ import ColorPicker from '../inputs/color-picker';
 import ExecutablePicker from '../inputs/executable-picker';
 import AreaPicker from '../inputs/area-picker';
 import { DefaultApi, Config, Area } from '../../api';
-import { ButtonsByLayout } from '../../lib/convenience';
+import { ButtonsByLayout } from '../../api/convenience';
 
 
 const styles: { [key: string]: React.CSSProperties } = {

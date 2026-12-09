@@ -1,11 +1,9 @@
 ARG BUILD_FROM
 
-# Everything below the final stage is a build stage. Nothing generated (OpenAPI
-# spec, TypeScript SDK, built site) is committed; it is all produced here.
-# Build stages are pinned to the build host's platform and cross-compile, so
-# they run natively instead of under QEMU when building for armv7/i386.
+# The site is built here instead of being committed. Build stages are pinned to
+# the build host's platform, and the server cross-compiles, so building for
+# armv7/i386 doesn't run Node or Go under QEMU.
 
-# Build the server, and dump the OpenAPI spec from it
 FROM --platform=$BUILDPLATFORM golang:1.26 AS server-build
 
 ARG TARGETARCH
@@ -18,34 +16,20 @@ RUN go mod download
 
 COPY server/ ./
 
-RUN mkdir /out && go run . get-openapi > /out/openapi.json
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOARM=${TARGETVARIANT#v} \
     go build -o /out/server .
 
-# Generate the TypeScript client for the site from the spec.
-# Keep the version and flags in sync with generate-server-sdk in the Makefile.
-FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jre AS sdk-build
-
-ADD --checksum=sha256:5790e99b92fb0d3c423aebe524222fbb7b835e7088bafcc4f241f93f73845b00 \
-    https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/7.28.0/openapi-generator-cli-7.28.0.jar \
-    /openapi-generator-cli.jar
-
-COPY --from=server-build /out/openapi.json /spec/openapi.json
-
-RUN java -jar /openapi-generator-cli.jar generate \
-    -i /spec/openapi.json \
-    -g typescript \
-    -o /out \
-    --additional-properties="npmName=@smart-switches/server,npmVersion=0.0.0,paramNaming=original,modelPropertyNaming=original"
-
-# Build the site. Keep the Node version in sync with site/.nvmrc.
+# Keep the Node version in sync with site/.nvmrc
 FROM --platform=$BUILDPLATFORM node:20.19.5 AS site-build
 
 WORKDIR /site
 
-# src/api is an npm workspace, so it has to exist before npm ci runs
+# src/api (the generated, committed API client) is an npm workspace that npm ci
+# compiles with tsc, so it has to be there before npm ci runs. Its hand-written
+# convenience.ts imports ../apiClient, which therefore has to be there too.
 COPY site/package.json site/package-lock.json ./
-COPY --from=sdk-build /out ./src/api
+COPY site/src/api ./src/api
+COPY site/src/apiClient.ts ./src/apiClient.ts
 RUN npm ci
 
 COPY site/ ./

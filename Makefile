@@ -37,40 +37,35 @@ run-server: build-server
 		bash ../scripts/run-server.sh
 .PHONY: run-server
 
-# The spec and SDK are not committed: the image build generates them itself
-# (see smart-switches/Dockerfile). These targets are for local development.
 generate-server-spec:
 	@cd $(ADDON_ROOT)/server; \
 	rm -rf spec; \
 	mkdir spec; \
 	\
-	go run . get-openapi > spec/openapi.json
+	go run . get-openapi \
+		| yq -P -I2 -o=yaml '.' \
+		> spec/openapi.yaml; \
+	\
+	git status -s -- spec
 .PHONY: generate-server-spec
 
-# Keep the generator version and flags in sync with the Dockerfile
-generate-server-sdk: generate-server-spec
-	@mkdir -p $(ADDON_ROOT)/site/src/api; \
-	\
-	docker run --rm \
+generate-server-sdk:
+	@docker run --rm \
 		--user $$(id -u) \
 		-v $(ADDON_ROOT)/site/src/api:/local \
 		-v $(ADDON_ROOT)/server/spec:/spec \
-		openapitools/openapi-generator-cli:v7.28.0 generate \
-		-i /spec/openapi.json \
+		openapitools/openapi-generator-cli:latest generate \
+		-i /spec/openapi.yaml \
 		-g typescript \
 		-o /local/ \
 		--additional-properties="npmName=@smart-switches/server,npmVersion=0.0.0,paramNaming=original,modelPropertyNaming=original"
 .PHONY: generate-server-sdk
 
-# Generated on first use; run generate-server-sdk again after changing the API
-$(ADDON_ROOT)/site/src/api/index.ts:
-	@$(MAKE) generate-server-sdk
-
-build-site: $(ADDON_ROOT)/site/src/api/index.ts
+build-site:
 	@cd $(ADDON_ROOT)/site && npm run build
 .PHONY: build-site
 
-run-site: $(ADDON_ROOT)/site/src/api/index.ts
+run-site:
 	@cd $(ADDON_ROOT)/site && npm run develop
 .PHONY: run-site
 

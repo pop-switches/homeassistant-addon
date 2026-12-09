@@ -10,7 +10,7 @@ Web UI for configuring smart switches. **Go backend** + **React frontend**.
   - Config stored in `/data/switches_v2.json`
 
 - **Frontend**: [smart-switches/site/](smart-switches/site/) - Gatsby + Radix Themes (theme follows Home Assistant via `static/ha-theme.js`)
-  - TypeScript client auto-generated from OpenAPI spec into `site/src/api/` (not committed; hand-written helpers live in `site/src/lib/`)
+  - TypeScript client auto-generated from OpenAPI spec
   - Dev server: port 7128, production: port 8124
 
 ## Design
@@ -30,10 +30,10 @@ Follow the Home Assistant design guidelines when building or changing UI: https:
 make tidy-server        # Tidy Go modules (run after go.mod changes!)
 make build-server       # Build Go backend
 make run-server         # Run backend (port 8124)
-make generate-server-sdk # Regenerate OpenAPI spec + TypeScript client (needs Docker)
-make run-site           # Run frontend dev server (port 7128; generates the client on first run)
+make generate-server-sdk # Regenerate TypeScript client
+make run-site           # Run frontend dev server (port 7128)
 ```
 
 **Important**: Always run `make tidy-server` after changing Go dependencies before committing.
 
-**Generated files are not committed**: `server/spec/`, `site/src/api/` and `site/public/` are ignored. The add-on image builds all of them itself (see `smart-switches/Dockerfile`). After changing the server's API, run `make generate-server-sdk` to refresh the client locally. If you change the OpenAPI generator version, update both the Dockerfile and the Makefile.
+**The built site is not committed**: `site/public/` is ignored and built by the image (see `smart-switches/Dockerfile`). Use `make build-site` to build it locally. The OpenAPI spec (`server/spec/`) and TypeScript client (`site/src/api/`) are still generated and committed.

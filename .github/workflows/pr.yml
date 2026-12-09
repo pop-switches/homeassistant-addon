@@ -26,11 +26,13 @@ jobs:
   detect-changes:
     uses: ./.github/workflows/detect-changes.yml
 
-  build:
+  build-and-commit:
     needs: detect-changes
     if: ${{ needs.detect-changes.outputs.smart-switches == 'true' }}
     uses: ./.github/workflows/docker-build.yml
     with:
+      rebuild-server: ${{ needs.detect-changes.outputs.bot-change != 'true' && needs.detect-changes.outputs.server == 'true' }}
+      rebuild-site: ${{ needs.detect-changes.outputs.bot-change != 'true' && needs.detect-changes.outputs.site == 'true' }}
       push: false
     secrets: inherit
 
@@ -51,7 +53,7 @@ jobs:
   pr-ready:
     needs:
       - detect-changes
-      - build
+      - build-and-commit
       - check-server
       - preview-version-update
     runs-on: ubuntu-latest
@@ -65,7 +67,7 @@ jobs:
           exit 1
       -
         name: Fail if changes generated
-        if: ${{ needs.check-server.outputs.pushed-changes == 'true' }}
+        if: ${{ needs.build-and-commit.outputs.pushed-changes == 'true' || needs.check-server.outputs.pushed-changes == 'true' }}
         run: |
           echo "::error title=${{ github.workflow }}::changes pushed, not ready"
           exit 1
