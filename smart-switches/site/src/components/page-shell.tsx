@@ -41,6 +41,7 @@ const PageShell: React.FC<PageShellProps> = ({ title, backTo, backLabel = "Back"
         position: "sticky",
         top: 0,
         zIndex: 10,
+        minHeight: 64,
         background: "var(--color-panel-solid)",
         borderBottom: "1px solid var(--gray-a6)",
       }}
