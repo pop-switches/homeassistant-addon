@@ -59,7 +59,7 @@ body {
 /* Compact, full-bleed rows like Home Assistant's data tables */
 .config-table {
   width: 100%;
-  background: var(--data-table-background-color);
+  background: var(--data-table-background-color, var(--color-panel-solid));
 }
 
 .config-table .rt-TableRow {

@@ -25,6 +25,7 @@
     "--primary-color",
     "--primary-background-color",
     "--card-background-color",
+    "--data-table-background-color", // data table (our configurations table)
     "--primary-text-color",
     "--secondary-text-color",
     "--divider-color",
