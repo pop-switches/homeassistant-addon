@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Text } from "@radix-ui/themes"
 
-import PageShell, { homePath, switchPath } from "../page-shell"
+import PageShell, { homePath } from "../page-shell"
 import NotFound from "../blocks/not-found"
 import LayoutEditor from "../editors/layout"
 import { useConfig } from "../config-context"
@@ -20,20 +20,20 @@ const LayoutView: React.FC<{ switchName: string, layoutName: string }> = ({ swit
 
   if (loading || error || !sw || !layout) {
     return (
-      <PageShell title={layoutName || "Layout"} backTo={switchPath(switchName)} backLabel={`Back to ${switchName}`}>
+      <PageShell title={layoutName || "Layout"} backTo={homePath()} backLabel="Back to switches">
         {loading
           ? <Text size="2" color="gray">Loading…</Text>
           : error
             ? <Text size="2" color="red">Failed to load: {error}</Text>
             : !sw
               ? <NotFound what={`Switch "${switchName}"`} backTo={homePath()} backLabel="Back to switches" />
-              : <NotFound what={`Layout "${layoutName}"`} backTo={switchPath(switchName)} backLabel={`Back to ${switchName}`} />}
+              : <NotFound what={`Layout "${layoutName}"`} backTo={homePath()} backLabel="Back to switches" />}
       </PageShell>
     )
   }
 
   return (
-    <PageShell title={layoutName} backTo={switchPath(switchName)} backLabel={`Back to ${switchName}`}>
+    <PageShell title={layoutName} backTo={homePath()} backLabel="Back to switches">
       <LayoutEditor
         api={api}
         areas={areas}
