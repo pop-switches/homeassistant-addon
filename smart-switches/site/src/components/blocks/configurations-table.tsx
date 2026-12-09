@@ -1,10 +1,11 @@
 import * as React from "react"
 import { Link as GatsbyLink, navigate } from "gatsby"
-import { DropdownMenu, IconButton, Table, Text } from "@radix-ui/themes"
+import { DropdownMenu, IconButton as RadixIconButton, Table, Text } from "@radix-ui/themes"
 import { ChevronDownIcon, ChevronUpIcon, DotsVerticalIcon } from "@radix-ui/react-icons"
 
 import type { ConfigGroup } from "../../lib/configurations"
 import { layoutPath } from "../page-shell"
+import IconButton from "../inputs/icon-button"
 
 export type ConfigurationsTableProps = {
   groups: ConfigGroup[]
@@ -45,15 +46,16 @@ const ConfigurationsTable: React.FC<ConfigurationsTableProps> = ({ groups, onDel
         <React.Fragment key={id}>
           <Table.Row className="config-group-header" onClick={() => toggle(id)} style={{ cursor: "pointer" }}>
             <Table.Cell colSpan={COLUMNS}>
-              <button
-                type="button"
-                aria-expanded={open}
-                className="config-group-toggle"
-                onClick={e => { e.stopPropagation(); toggle(id) }}
-              >
-                {open ? <ChevronUpIcon /> : <ChevronDownIcon />}
+              <div className="config-group-toggle">
+                <IconButton
+                  aria-label={`${open ? "Collapse" : "Expand"} ${group.title}`}
+                  aria-expanded={open}
+                  onClick={e => { e.stopPropagation(); toggle(id) }}
+                >
+                  {open ? <ChevronUpIcon /> : <ChevronDownIcon />}
+                </IconButton>
                 {group.title}
-              </button>
+              </div>
             </Table.Cell>
           </Table.Row>
           {open && group.rows.map(row => {
@@ -80,9 +82,9 @@ const ConfigurationsTable: React.FC<ConfigurationsTableProps> = ({ groups, onDel
                 <Table.Cell onClick={e => e.stopPropagation()} style={{ verticalAlign: "middle" }}>
                   <DropdownMenu.Root>
                     <DropdownMenu.Trigger>
-                      <IconButton variant="ghost" color="gray" aria-label={`Actions for ${switchName}${layoutName ? ` ${layoutName}` : ""}`}>
+                      <RadixIconButton variant="ghost" color="gray" aria-label={`Actions for ${switchName}${layoutName ? ` ${layoutName}` : ""}`}>
                         <DotsVerticalIcon />
-                      </IconButton>
+                      </RadixIconButton>
                     </DropdownMenu.Trigger>
                     <DropdownMenu.Content align="end">
                       <DropdownMenu.Item
