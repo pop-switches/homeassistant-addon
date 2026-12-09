@@ -1,9 +1,16 @@
 import * as React from "react"
 
-declare global {
-  interface Window {
-    // Provided by static/ha-theme.js (reads the parent window's URL)
-    haAddonSlug?: () => string | null
+// Slug of the add-on from Home Assistant's URL (/app/<slug>). Under Ingress this page is an
+// iframe that is same-origin with Home Assistant, so the parent's location is readable.
+// null when there is no readable parent (direct port access, local dev, cross-origin) or the
+// parent isn't on an add-on page.
+const readAddonSlug = (): string | null => {
+  try {
+    if (window.parent === window) return null
+    const match = /\/app\/([^/]+)/.exec(window.parent.location.pathname)
+    return match ? decodeURIComponent(match[1]) : null
+  } catch {
+    return null // cross-origin: SecurityError
   }
 }
 
@@ -14,7 +21,7 @@ export const useAddonInfoUrl = (): string | undefined => {
   const [url, setUrl] = React.useState<string | undefined>(undefined)
 
   React.useEffect(() => {
-    const slug = window.haAddonSlug?.()
+    const slug = readAddonSlug()
     setUrl(slug ? `/config/app/${encodeURIComponent(slug)}/info` : undefined)
   }, [])
 
