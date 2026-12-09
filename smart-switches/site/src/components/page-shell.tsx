@@ -62,7 +62,8 @@ const PageShell: React.FC<PageShellProps> = ({ title, backTo, backLabel = "Back"
           color="gray"
           size="3"
           aria-label={backLabel}
-          style={{ height: "var(--ha-button-height, 40px)", width: "var(--ha-button-height, 40px)" }}
+          // Always square: only the height is set, the width follows from the aspect ratio
+          style={{ height: "var(--ha-button-height, 40px)", width: "auto", aspectRatio: "1 / 1" }}
           asChild
         >
           <GatsbyLink to={backTo}><ArrowLeftIcon width="20" height="20" /></GatsbyLink>
