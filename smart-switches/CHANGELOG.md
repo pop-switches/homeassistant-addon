@@ -1,3 +1,3 @@
-# v0.0.32
- * [`993f449`](https://github.com/pop-switches/homeassistant-addon/commit/993f449) Size back button with --ha-button-height; hide until mounted (#36)
+# v0.0.33
+ * [`c6cce29`](https://github.com/pop-switches/homeassistant-addon/commit/c6cce29) Add Home Assistant area assignment for switch layouts (#37)
 
