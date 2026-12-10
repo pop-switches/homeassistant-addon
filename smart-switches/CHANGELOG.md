@@ -1,3 +1,3 @@
-# v0.0.50
- * [`5cf9657`](https://github.com/pop-switches/homeassistant-addon/commit/5cf9657) Show all buttons and long presses when editing a switch (#50)
+# v0.0.43
+ * [`56fbe20`](https://github.com/pop-switches/homeassistant-addon/commit/56fbe20) Document HA CSS variable source and copy data table background variable (#47)
 
