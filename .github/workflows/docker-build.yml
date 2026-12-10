@@ -10,6 +10,10 @@ on:
         description: "Patch tag to publish (e.g. v1.2.3). Defaults to the version in config.yml."
         type: string
         default: ''
+      ref:
+        description: "Commit to build. Defaults to the triggering commit."
+        type: string
+        default: ''
       rebuild-server:
         type: boolean
         default: false
@@ -46,6 +50,8 @@ jobs:
     steps:
       -
         uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
       -
         name: Parse architectures from config
         id: architectures
@@ -158,6 +164,8 @@ jobs:
     steps:
       -
         uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
       -
         name: docker login
         uses: docker/login-action@v3

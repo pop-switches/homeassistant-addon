@@ -15,6 +15,10 @@ on:
         description: "Latest released version, for release notes. Only used with version."
         type: string
         default: ''
+      merge-sha:
+        description: "Commit to merge into main. The bump is then committed as part of that merge, so the release is a single commit."
+        type: string
+        default: ''
     secrets:
       BOT_PRIVATE_KEY:
         required: true
@@ -47,6 +51,8 @@ jobs:
   next-version:
     if: ${{ inputs.version == '' }}
     uses: ./.github/workflows/next-version.yml
+    with:
+      merge-sha: ${{ inputs.merge-sha }}
 
   bump-version:
     needs: next-version
@@ -69,11 +75,15 @@ jobs:
       -
         uses: actions/checkout@v5
         with:
+          ref: ${{ inputs.merge-sha != '' && 'main' || '' }}
           token: ${{ steps.app-token.outputs.token }}
           fetch-depth: 0
       -
+        # Merging has no trigger commit to describe; the commits being merged
+        # are listed in the changelog instead.
         name: Store commit message
         id: commit-message
+        if: ${{ inputs.merge-sha == '' }}
         run: |
           {
             echo "hash=$(git show ${{ github.sha }} --no-patch --format='%h')"
@@ -126,10 +136,21 @@ jobs:
             user.email 'lucaspopp0-bot[bot]@users.noreply.github.com'
       -
         name: Checkout ref for commit
+        env:
+          BRANCH: ${{ inputs.merge-sha != '' && 'main' || github.head_ref || github.ref_name }}
         run: |
           # Checkout current ref
           git fetch --all
-          git checkout "${{ github.head_ref || github.ref_name }}"
+          git checkout "$BRANCH"
+      -
+        # Left uncommitted: the bump below is committed together with the merge
+        name: Merge into main
+        if: ${{ inputs.merge-sha != '' }}
+        env:
+          MERGE_SHA: ${{ inputs.merge-sha }}
+        run: |
+          git fetch origin "$MERGE_SHA"
+          git merge --no-ff --no-commit "$MERGE_SHA"
       -
         name: Update config.yml
         env:
@@ -152,8 +173,23 @@ jobs:
         id: commit
         run: |
           git add .
-          git commit -m "[bot] ${PATCH}"
-          
+
+          if git rev-parse -q --verify MERGE_HEAD > /dev/null; then
+            # The subject stays "[bot] vX" so the changelog can find the release
+            SUBJECTS=$(git log --no-merges --format='%s' HEAD..MERGE_HEAD | head -n 50)
+            COUNT=$(printf '%s\n' "$SUBJECTS" | wc -l)
+            {
+              echo "[bot] ${PATCH}"
+              echo
+              echo "Promote ${COUNT} commits from trunk"
+              echo
+              printf '%s\n' "$SUBJECTS" | sed 's/^/* /'
+            } > "$RUNNER_TEMP/commit-message"
+            git commit -F "$RUNNER_TEMP/commit-message"
+          else
+            git commit -m "[bot] ${PATCH}"
+          fi
+
           # Output commit hash
           COMMIT_HASH=$(git show --no-patch --format="%h")
           echo "commit-hash=$COMMIT_HASH" | tee -a "$GITHUB_OUTPUT"
