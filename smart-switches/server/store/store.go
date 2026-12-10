@@ -10,9 +10,10 @@ import (
 )
 
 var (
-	ErrSwitchNotFound  = errors.New("switch not found")
-	ErrLayoutNotFound  = errors.New("layout not configured")
-	ErrCommandNotFound = errors.New("command not configured")
+	ErrSwitchNotFound   = errors.New("switch not found")
+	ErrLayoutNotFound   = errors.New("layout not configured")
+	ErrCommandNotFound  = errors.New("command not configured")
+	ErrMetadataNotFound = errors.New("no metadata reported")
 )
 
 // Store is the persistence boundary for the server. Handlers depend on this
@@ -33,6 +34,14 @@ type Store interface {
 	// GetCommand returns ErrSwitchNotFound, ErrLayoutNotFound or
 	// ErrCommandNotFound when the respective entity does not exist.
 	GetCommand(ctx context.Context, switchName string, version model.LayoutVersion, key string) (*model.Command, error)
+
+	// UpsertSwitchMetadata stores md as the latest report for md.SwitchName,
+	// replacing any previous one. The switch need not exist in the config.
+	UpsertSwitchMetadata(ctx context.Context, md model.SwitchMetadata) error
+
+	// GetSwitchMetadata returns ErrMetadataNotFound when the switch has never
+	// reported.
+	GetSwitchMetadata(ctx context.Context, switchName string) (*model.SwitchMetadata, error)
 
 	Close() error
 }

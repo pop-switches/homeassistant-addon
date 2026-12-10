@@ -14,6 +14,7 @@ import { LayoutInstance } from '../models/LayoutInstance';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
+import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
 import { Switch } from '../models/Switch';
 
@@ -181,6 +182,40 @@ export class ObservableDefaultApi {
      */
     public listExecutables(_options?: ConfigurationOptions): Observable<ListExecutablesResponseBody> {
         return this.listExecutablesWithHttpInfo(_options).pipe(map((apiResponse: HttpInfo<ListExecutablesResponseBody>) => apiResponse.data));
+    }
+
+    /**
+     * Records the latest metadata reported by a switch. The server stamps the time of the report. The switch does not need to exist in the config.
+     * Report switch metadata
+     * @param PostMetadataRequestBody
+     */
+    public metadataWithHttpInfo(PostMetadataRequestBody: PostMetadataRequestBody, _options?: ConfigurationOptions): Observable<HttpInfo<void>> {
+        const _config = mergeConfiguration(this.configuration, _options);
+
+        const requestContextPromise = this.requestFactory.metadata(PostMetadataRequestBody, _config);
+        // build promise chain
+        let middlewarePreObservable = from<RequestContext>(requestContextPromise);
+        for (const middleware of _config.middleware) {
+            middlewarePreObservable = middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => middleware.pre(ctx)));
+        }
+
+        return middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => _config.httpApi.send(ctx))).
+            pipe(mergeMap((response: ResponseContext) => {
+                let middlewarePostObservable = of(response);
+                for (const middleware of _config.middleware.reverse()) {
+                    middlewarePostObservable = middlewarePostObservable.pipe(mergeMap((rsp: ResponseContext) => middleware.post(rsp)));
+                }
+                return middlewarePostObservable.pipe(map((rsp: ResponseContext) => this.responseProcessor.metadataWithHttpInfo(rsp)));
+            }));
+    }
+
+    /**
+     * Records the latest metadata reported by a switch. The server stamps the time of the report. The switch does not need to exist in the config.
+     * Report switch metadata
+     * @param PostMetadataRequestBody
+     */
+    public metadata(PostMetadataRequestBody: PostMetadataRequestBody, _options?: ConfigurationOptions): Observable<void> {
+        return this.metadataWithHttpInfo(PostMetadataRequestBody, _options).pipe(map((apiResponse: HttpInfo<void>) => apiResponse.data));
     }
 
     /**

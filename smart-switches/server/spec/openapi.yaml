@@ -224,6 +224,42 @@ components:
       required:
         - message
       type: object
+    PostMetadataRequestBody:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/api/schemas/PostMetadataRequestBody.json
+          format: uri
+          readOnly: true
+          type: string
+        layout:
+          description: Layout key of the switch
+          examples:
+            - v4
+          type: string
+        switch:
+          description: Name of the switch reporting, as configured on the switch
+          examples:
+            - living-room
+          minLength: 1
+          type: string
+        uuid:
+          description: Unique id of the device, to tell apart two devices with the same name
+          examples:
+            - e6614103e7a5a437
+          type: string
+        version:
+          description: Firmware version the switch is running
+          examples:
+            - v1.2.3
+          minLength: 1
+          type: string
+      required:
+        - switch
+        - version
+      type: object
     PostPressRequestBody:
       additionalProperties: false
       properties:
@@ -356,6 +392,32 @@ paths:
                 $ref: '#/components/schemas/ErrorModel'
           description: Error
       summary: Get available layout definitions
+  /api/metadata:
+    post:
+      description: Records the latest metadata reported by a switch. The server stamps the time of the report. The switch does not need to exist in the config.
+      operationId: metadata
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostMetadataRequestBody'
+        required: true
+      responses:
+        "200":
+          description: OK
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Internal Server Error
+      summary: Report switch metadata
   /api/ping:
     get:
       operationId: ping
