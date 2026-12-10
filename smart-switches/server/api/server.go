@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"sync"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
@@ -44,6 +45,9 @@ type server struct {
 	executables  homeassistant.Executables
 
 	scripts []string
+
+	// now overrides the clock in tests; nil means time.Now.
+	now func() time.Time
 }
 
 func (s *server) onStart() {
