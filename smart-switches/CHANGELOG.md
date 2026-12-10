@@ -1,3 +1,3 @@
-# v0.0.52
- * [`9ed7756`](https://github.com/lucaspopp0/ha-smart-switches/commit/9ed7756) Move release logic from push.yml to promote.yml (#51)
+# v0.0.54
+ * [`7091c59`](https://github.com/lucaspopp0/ha-smart-switches/commit/7091c59) Move server SDK generation into check-server (#52)
 
