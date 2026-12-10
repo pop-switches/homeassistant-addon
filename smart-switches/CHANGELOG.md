@@ -1,3 +1,3 @@
-# v0.0.50
- * [`5cf9657`](https://github.com/pop-switches/homeassistant-addon/commit/5cf9657) Show all buttons and long presses when editing a switch (#50)
+# v0.0.52
+ * [`9ed7756`](https://github.com/lucaspopp0/ha-smart-switches/commit/9ed7756) Move release logic from push.yml to promote.yml (#51)
 
