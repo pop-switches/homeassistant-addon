@@ -1,3 +1,3 @@
-# v0.0.48
- * [`6dd0189`](https://github.com/pop-switches/homeassistant-addon/commit/6dd0189) Add ButtonIcon pill component (#49)
+# v0.0.50
+ * [`5cf9657`](https://github.com/pop-switches/homeassistant-addon/commit/5cf9657) Show all buttons and long presses when editing a switch (#50)
 
