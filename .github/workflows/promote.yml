@@ -1,0 +1,50 @@
+name: promote
+
+# Squashes trunk (the PR base branch) into main (the release branch).
+# Versioning, tags, images and releases happen in push.yml when main changes.
+
+on:
+  push:
+    branches: [trunk]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+# Promotions must not interleave: each one builds on the previous main.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      -
+        # Must be the app token: GITHUB_TOKEN pushes can't bypass the main
+        # ruleset and don't trigger push.yml.
+        name: Create app token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+      -
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
+      -
+        name: Configure git
+        run: |
+          git config user.name 'lucaspopp0-bot[bot]'
+          git config user.email 'lucaspopp0-bot[bot]@users.noreply.github.com'
+      -
+        name: Promote trunk to main
+        run: ./.github/scripts/promote.sh

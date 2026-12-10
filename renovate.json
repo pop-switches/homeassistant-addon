@@ -1,5 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "baseBranches": ["trunk"],
   "extends": [
     "config:recommended",
     "schedule:weekly",

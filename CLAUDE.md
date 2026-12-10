@@ -24,6 +24,10 @@ Follow the Home Assistant design guidelines when building or changing UI: https:
 - [smart-switches/server/homeassistant/api.go](smart-switches/server/homeassistant/api.go) - HA Supervisor integration
 - [smart-switches/site/src/pages/index.tsx](smart-switches/site/src/pages/index.tsx) - Main UI
 
+## Branches
+
+Open PRs against `trunk`, not `main`. `main` is release-only: a workflow squashes `trunk` into it, then versions, tags and releases. Never hand-edit `version:` in `config.yml` or `CHANGELOG.md`.
+
 ## Development
 
 ```bash
