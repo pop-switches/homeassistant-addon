@@ -30,6 +30,13 @@ jobs:
         with:
           ref: ${{ github.head_ref }}
       -
+        name: Restore server spec cache
+        id: restore-spec-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: smart-switches/server/spec
+          key: server-spec-${{ hashFiles('smart-switches/server/**/*.go') }}
+      -
         name: Set up Go
         uses: actions/setup-go@v6
         with:
@@ -44,6 +51,23 @@ jobs:
         run: |
           make tidy-server
           make generate-mocks
+      -
+        if: ${{ steps.restore-spec-cache.outputs.cache-hit != 'true' }}
+        name: Re-generate server openapi spec
+        run: make generate-server-spec
+      -
+        if: ${{ steps.restore-spec-cache.outputs.cache-hit != 'true' }}
+        name: Save server spec cache
+        uses: actions/cache/save@v4
+        with:
+          path: smart-switches/server/spec
+          key: server-spec-${{ hashFiles('smart-switches/server/**/*.go') }}
+      -
+        # The sdk is generated from the spec, so it follows any spec regeneration
+        name: Re-generate server sdk
+        run: |
+          mkdir -p smart-switches/site/src/api
+          make generate-server-sdk
       -
         name: Detect generated changes
         id: detect-changes

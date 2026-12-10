@@ -66,11 +66,11 @@ jobs:
               - '.github/workflows/docker-build.yml'
             server:
               - 'smart-switches/server/**'
+              # The generated sdk is checked (and regenerated) by check-server
+              - 'smart-switches/site/src/api/**'
               - '.github/workflows/docker-build.yml'
               - '.github/workflows/check-server.yml'
             site:
-              # The spec and the sdk generated from it (site/src/api) count as site-side changes
-              - 'smart-switches/server/spec/**'
               - 'smart-switches/site/**'
             workflows:
               - '.github/workflows/**'
