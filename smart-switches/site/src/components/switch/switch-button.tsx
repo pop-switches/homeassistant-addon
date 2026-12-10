@@ -1,24 +1,9 @@
 import * as React from "react"
 import ButtonIcon from "../inputs/button-icon"
 
-const FALLBACK_COLOR = [50, 100, 255]
-
-// CSS color for a command's [r, g, b]; missing or invalid channels fall back to the editor's default blue
-export function colorToCss(color?: number[] | null): string {
-  const channel = (i: number): number => {
-    const v = Array.isArray(color) ? color[i] : undefined
-    return Number.isFinite(v) ? Math.min(255, Math.max(0, Math.round(v as number))) : FALLBACK_COLOR[i]
-  }
-
-  return `rgb(${channel(0)}, ${channel(1)}, ${channel(2)})`
-}
-
 export type SwitchButtonProps = {
   name: string
   style?: React.CSSProperties
-  // Icon color from the button's command; the button itself stays white.
-  // Undefined keeps the neutral icon; null or an invalid color uses the fallback blue.
-  color?: number[] | null
   // False draws the button faded (not set up yet)
   configured?: boolean
   selected?: boolean
@@ -26,9 +11,9 @@ export type SwitchButtonProps = {
   onClick?: () => void
 }
 
-// The basic switch button: white, rounded, with an icon centered in it.
+// The basic switch button: white, rounded, with a gray icon centered in it.
 // Fills its grid cell, so spanning cells stretch it.
-const SwitchButton: React.FC<SwitchButtonProps> = ({ name, style, color, configured = true, selected, onClick }) => {
+const SwitchButton: React.FC<SwitchButtonProps> = ({ name, style, configured = true, selected, onClick }) => {
   const interactive = onClick
     ? {
         role: "button",
@@ -54,7 +39,7 @@ const SwitchButton: React.FC<SwitchButtonProps> = ({ name, style, color, configu
         alignItems: "center",
         justifyContent: "center",
         background: "#fff",
-        color: color === undefined ? "var(--gray-11)" : colorToCss(color),
+        color: "var(--gray-11)",
         borderRadius: "var(--radius-3)",
         boxShadow: "var(--shadow-2)",
         ...(configured ? {} : { opacity: 0.45 }),

@@ -1,3 +1,3 @@
-# v0.0.54
- * [`7091c59`](https://github.com/lucaspopp0/ha-smart-switches/commit/7091c59) Move server SDK generation into check-server (#52)
+# v0.0.58
+ * [`0b7727c`](https://github.com/lucaspopp0/ha-smart-switches/commit/0b7727c) Make switch display background white and keep icons gray (#53)
 

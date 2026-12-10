@@ -7,7 +7,7 @@ import { getGeometry, gridTemplate, placement, warnOnMismatch } from "./geometry
 export type SwitchLayoutProps = {
   version: string
   // The layout's configured buttons. Buttons missing from it are drawn faded; omit to draw all normally.
-  buttons?: Record<string, { color?: number[] | null }>
+  buttons?: Record<string, unknown>
   selected?: string
   onSelect?: (name: string) => void
 }
@@ -41,7 +41,7 @@ const SwitchLayout: React.FC<SwitchLayoutProps> = ({ version, buttons, selected,
         padding: 12,
         width: "fit-content",
         boxSizing: "border-box",
-        background: "var(--gray-a3)",
+        background: "#fff",
         border: "1px solid var(--gray-a6)",
         borderRadius: "var(--radius-4)",
       }}
@@ -51,8 +51,6 @@ const SwitchLayout: React.FC<SwitchLayoutProps> = ({ version, buttons, selected,
           key={cell.name}
           name={cell.name}
           style={placement(geometry, cell)}
-          // A configured button without a color still gets the fallback blue, like its row's swatch
-          color={buttons?.[cell.name] ? (buttons[cell.name].color ?? null) : undefined}
           configured={!buttons || cell.name in buttons}
           selected={selected === cell.name}
           onClick={onSelect ? () => onSelect(cell.name) : undefined}
