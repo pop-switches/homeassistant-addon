@@ -38,8 +38,21 @@ jobs:
       -
         name: Detect bot
         id: detect-bot
+        env:
+          ACTOR: ${{ github.actor }}
+          EVENT: ${{ github.event_name }}
+          HEAD_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          echo "detected=${{ contains(github.actor, '[bot]') }}" | tee -a "$GITHUB_OUTPUT"
+          # On push, only the bot's own "[bot] ..." commits count (version bumps).
+          # Promotions from trunk are also pushed by the bot app, but must be released.
+          if [[ "$ACTOR" != *"[bot]"* ]]; then
+            detected=false
+          elif [[ "$EVENT" == "push" && "$HEAD_MESSAGE" != "[bot]"* ]]; then
+            detected=false
+          else
+            detected=true
+          fi
+          echo "detected=$detected" | tee -a "$GITHUB_OUTPUT"
       -
         uses: actions/checkout@v5
       -

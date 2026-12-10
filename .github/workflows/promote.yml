@@ -1,0 +1,75 @@
+name: promote
+
+# Merges trunk (the PR base branch) into main (the release branch) with a merge commit.
+# Versioning, tags, images and releases happen in push.yml when main changes.
+
+on:
+  push:
+    branches: [trunk]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+# Promotions must not interleave: each one builds on the previous main.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      -
+        # Must be the app token: GITHUB_TOKEN pushes can't bypass the main
+        # ruleset and don't trigger push.yml.
+        name: Create app token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+      -
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
+      -
+        name: Configure git
+        run: |
+          git config user.name 'lucaspopp0-bot[bot]'
+          git config user.email 'lucaspopp0-bot[bot]@users.noreply.github.com'
+      -
+        name: Promote trunk to main
+        # main owns config.yml's version line and CHANGELOG.md; trunk never
+        # edits them, so the merge doesn't conflict.
+        run: |
+          git fetch origin trunk
+
+          if git merge-base --is-ancestor origin/trunk HEAD; then
+            echo "trunk already promoted"
+            exit 0
+          fi
+
+          SUBJECTS=$(git log --no-merges --format='%s' HEAD..origin/trunk | head -n 50)
+          COUNT=$(printf '%s\n' "$SUBJECTS" | wc -l)
+          if [[ "$COUNT" -eq 1 ]]; then
+            MESSAGE="$SUBJECTS"
+          else
+            MESSAGE="Promote ${COUNT} commits from trunk"$'\n\n'"$(printf '%s\n' "$SUBJECTS" | sed 's/^/* /')"
+          fi
+
+          if ! git merge --no-ff origin/trunk -m "$MESSAGE"; then
+            git merge --abort || true
+            echo "::error ::Merging trunk into main conflicted. Resolve it on trunk (merge main into trunk)."
+            exit 1
+          fi
+
+          git push origin HEAD:main

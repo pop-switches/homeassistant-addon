@@ -162,7 +162,7 @@ jobs:
           if [[ "${DRY_RUN}" == "true" ]]; then
             echo "Skipping pushing changes, due to dry run"
           else
-            git push --force
+            git push
           fi
 
       -
