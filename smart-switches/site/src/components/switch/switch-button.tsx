@@ -1,5 +1,5 @@
 import * as React from "react"
-import { CircleIcon } from "@radix-ui/react-icons"
+import ButtonIcon from "../inputs/button-icon"
 
 const FALLBACK_COLOR = [50, 100, 255]
 
@@ -63,7 +63,7 @@ const SwitchButton: React.FC<SwitchButtonProps> = ({ name, style, color, configu
         ...style,
       }}
     >
-      <CircleIcon width={20} height={20} aria-hidden />
+      <ButtonIcon name={name} aria-hidden />
     </div>
   )
 }

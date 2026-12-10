@@ -2,6 +2,7 @@ import React from 'react';
 import { PlayIcon } from '@radix-ui/react-icons';
 import { Button, Flex, IconButton, Select, Switch, Text } from '@radix-ui/themes';
 import ColorPicker from '../inputs/color-picker';
+import ButtonIcon from '../inputs/button-icon';
 import ExecutablePicker from '../inputs/executable-picker';
 import AreaPicker from '../inputs/area-picker';
 import { DefaultApi, Config, Area } from '../../api';
@@ -109,7 +110,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
       setSelected(name)
     }
 
-    const row = (key: string, title: string, accessory: React.ReactNode) => (
+    const row = (key: string, title: React.ReactNode, accessory: React.ReactNode) => (
       <div
         key={key}
         id={rowDomId(key)}
@@ -169,7 +170,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
                   const g = Math.round(command.color?.[1] ?? 100)
                   const b = Math.round(command.color?.[2] ?? 255)
 
-                  return row(buttonName, buttonName, <Flex align='center' gap='2'>
+                  return row(buttonName, <ButtonIcon name={buttonName} />, <Flex align='center' gap='2'>
                     <ColorPicker
                       value={{ r, g, b }}
                       onChange={({ r, g, b }) => {
@@ -231,7 +232,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
                       const g = Math.round(command.color?.[1] ?? 100)
                       const b = Math.round(command.color?.[2] ?? 255)
 
-                      return row(longPressKey, buttonName, <Flex align='center' gap='2'>
+                      return row(longPressKey, <ButtonIcon name={buttonName} />, <Flex align='center' gap='2'>
                         <ColorPicker
                           value={{ r, g, b }}
                           onChange={({ r, g, b }) => {

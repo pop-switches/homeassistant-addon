@@ -47,3 +47,10 @@ test("a configured color is drawn on the icon", () => {
 test("a null color falls back like a missing one", () => {
   assert.equal(colorToCss(null), "rgb(50, 100, 255)")
 })
+
+test("the button shows its name as a ButtonIcon instead of a circle", () => {
+  const markup = html({ name: "off" })
+  assert.ok(markup.includes(">off<"))
+  assert.ok(markup.includes("text-transform:uppercase"))
+  assert.ok(!markup.includes("<svg"))
+})
