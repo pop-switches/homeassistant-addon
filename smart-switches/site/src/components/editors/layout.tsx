@@ -2,6 +2,7 @@ import React from 'react';
 import { PlayIcon } from '@radix-ui/react-icons';
 import { Flex, IconButton, Switch, Text } from '@radix-ui/themes';
 import ColorPicker from '../inputs/color-picker';
+import ButtonIcon from '../inputs/button-icon';
 import ExecutablePicker from '../inputs/executable-picker';
 import AreaPicker from '../inputs/area-picker';
 import { DefaultApi, Config, Area } from '../../api';
@@ -106,7 +107,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
       Object.entries(currentLayout.buttons).filter(([, command]) => command?.cmd),
     )
 
-    const row = (key: string, title: string, accessory: React.ReactNode) => (
+    const row = (key: string, title: React.ReactNode, accessory: React.ReactNode) => (
       <div
         key={key}
         id={rowDomId(key)}
@@ -121,7 +122,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
     )
 
     // Every button has a row; one that isn't configured yet shows "none" and is only stored once it has a command
-    const commandRow = (key: string, title: string) => {
+    const commandRow = (key: string, title: React.ReactNode) => {
       const command = configuredButtons[key]
 
       const r = Math.round(command?.color?.[0] ?? DEFAULT_COMMAND.color[0])
@@ -211,9 +212,9 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
               : <></>
             }
             <Text size="1" color="gray" weight="bold" style={styles.caption}>Basic buttons</Text>
-            {basicButtons.map(name => commandRow(name, name))}
+            {basicButtons.map(name => commandRow(name, <ButtonIcon name={name} />))}
             <Text size="1" color="gray" weight="bold" style={styles.caption}>Long press</Text>
-            {basicButtons.map(name => commandRow(`${name}-long`, name))}
+            {basicButtons.map(name => commandRow(`${name}-long`, <ButtonIcon name={name} />))}
             <div style={{ display: 'flex', flexGrow: 2, }}/>
           </div>
         </div>

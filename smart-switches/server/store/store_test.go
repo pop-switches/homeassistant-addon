@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/suite"
 
@@ -277,6 +278,93 @@ func (s *SQLiteSuite) TestImportLegacyJSON() {
 
 		s.Require().NoError(err)
 		s.Empty(from)
+	})
+}
+
+func (s *SQLiteSuite) TestSwitchMetadata() {
+	t1 := time.Date(2026, 12, 9, 12, 0, 0, 123456789, time.UTC)
+	report := model.SwitchMetadata{
+		SwitchName:      "living-room",
+		FirmwareVersion: "v1.2.3",
+		Layout:          "v4",
+		DeviceUUID:      "e6614103e7a5a437",
+		LastSeen:        t1,
+	}
+
+	s.Run("round trips", func() {
+		s.Require().NoError(s.store.UpsertSwitchMetadata(s.ctx, report))
+
+		got, err := s.store.GetSwitchMetadata(s.ctx, "living-room")
+		s.Require().NoError(err)
+		s.Equal(report.FirmwareVersion, got.FirmwareVersion)
+		s.Equal(report.Layout, got.Layout)
+		s.Equal(report.DeviceUUID, got.DeviceUUID)
+		s.True(t1.Equal(got.LastSeen), "got %s", got.LastSeen)
+	})
+
+	s.Run("unknown switch", func() {
+		_, err := s.store.GetSwitchMetadata(s.ctx, "nope")
+
+		s.ErrorIs(err, ErrMetadataNotFound)
+	})
+
+	s.Run("keeps only the latest report", func() {
+		s.Require().NoError(s.store.UpsertSwitchMetadata(s.ctx, report))
+
+		t2 := t1.Add(time.Minute)
+		s.Require().NoError(s.store.UpsertSwitchMetadata(s.ctx, model.SwitchMetadata{
+			SwitchName: "living-room", FirmwareVersion: "v1.3.0", LastSeen: t2,
+		}))
+
+		got, err := s.store.GetSwitchMetadata(s.ctx, "living-room")
+		s.Require().NoError(err)
+		s.Equal("v1.3.0", got.FirmwareVersion)
+		s.Empty(got.Layout)
+		s.Empty(got.DeviceUUID)
+		s.True(t2.Equal(got.LastSeen))
+
+		var n int
+		s.Require().NoError(s.store.db.QueryRow(`SELECT COUNT(*) FROM switch_metadata`).Scan(&n))
+		s.Equal(1, n)
+	})
+
+	s.Run("switches are independent", func() {
+		other := report
+		other.SwitchName = "bedroom"
+		other.FirmwareVersion = "v0.9.0"
+
+		s.Require().NoError(s.store.UpsertSwitchMetadata(s.ctx, report))
+		s.Require().NoError(s.store.UpsertSwitchMetadata(s.ctx, other))
+
+		got, err := s.store.GetSwitchMetadata(s.ctx, "living-room")
+		s.Require().NoError(err)
+		s.Equal("v1.2.3", got.FirmwareVersion)
+	})
+
+	s.Run("accepts a switch that is not in the config", func() {
+		s.Require().NoError(s.store.UpsertSwitchMetadata(s.ctx, report))
+	})
+
+	s.Run("survives ReplaceConfig", func() {
+		s.seed()
+		s.Require().NoError(s.store.UpsertSwitchMetadata(s.ctx, report))
+
+		// Saving the config from the UI deletes every row in switches.
+		s.Require().NoError(s.store.ReplaceConfig(s.ctx, &config.Config{Switches: map[string]model.Switch{}}))
+
+		got, err := s.store.GetSwitchMetadata(s.ctx, "living-room")
+		s.Require().NoError(err)
+		s.Equal("v1.2.3", got.FirmwareVersion)
+	})
+
+	s.Run("persists across reopening the database", func() {
+		s.Require().NoError(s.store.UpsertSwitchMetadata(s.ctx, report))
+		s.store.Close()
+		s.store = s.open()
+
+		got, err := s.store.GetSwitchMetadata(s.ctx, "living-room")
+		s.Require().NoError(err)
+		s.Equal("v1.2.3", got.FirmwareVersion)
 	})
 }
 

@@ -13,6 +13,7 @@ import { LayoutInstance } from '../models/LayoutInstance';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
+import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
 import { Switch } from '../models/Switch';
 
@@ -46,6 +47,15 @@ export interface DefaultApiListAreasRequest {
 }
 
 export interface DefaultApiListExecutablesRequest {
+}
+
+export interface DefaultApiMetadataRequest {
+    /**
+     * 
+     * @type PostMetadataRequestBody
+     * @memberof DefaultApimetadata
+     */
+    PostMetadataRequestBody: PostMetadataRequestBody
 }
 
 export interface DefaultApiPingRequest {
@@ -150,6 +160,24 @@ export class ObjectDefaultApi {
      */
     public listExecutables(param: DefaultApiListExecutablesRequest = {}, options?: ConfigurationOptions): Promise<ListExecutablesResponseBody> {
         return this.api.listExecutables( options).toPromise();
+    }
+
+    /**
+     * Records the latest metadata reported by a switch. The server stamps the time of the report. The switch does not need to exist in the config.
+     * Report switch metadata
+     * @param param the request object
+     */
+    public metadataWithHttpInfo(param: DefaultApiMetadataRequest, options?: ConfigurationOptions): Promise<HttpInfo<void>> {
+        return this.api.metadataWithHttpInfo(param.PostMetadataRequestBody,  options).toPromise();
+    }
+
+    /**
+     * Records the latest metadata reported by a switch. The server stamps the time of the report. The switch does not need to exist in the config.
+     * Report switch metadata
+     * @param param the request object
+     */
+    public metadata(param: DefaultApiMetadataRequest, options?: ConfigurationOptions): Promise<void> {
+        return this.api.metadata(param.PostMetadataRequestBody,  options).toPromise();
     }
 
     /**

@@ -9,6 +9,7 @@ export * from '../models/LayoutInstance';
 export * from '../models/ListAreasResponseBody';
 export * from '../models/ListExecutablesResponseBody';
 export * from '../models/PingResponseBody';
+export * from '../models/PostMetadataRequestBody';
 export * from '../models/PostPressRequestBody';
 export * from '../models/Switch';
 
@@ -23,6 +24,7 @@ import { LayoutInstance } from '../models/LayoutInstance';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
+import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
 import { Switch } from '../models/Switch';
 
@@ -53,6 +55,7 @@ let typeMap: {[index: string]: any} = {
     "ListAreasResponseBody": ListAreasResponseBody,
     "ListExecutablesResponseBody": ListExecutablesResponseBody,
     "PingResponseBody": PingResponseBody,
+    "PostMetadataRequestBody": PostMetadataRequestBody,
     "PostPressRequestBody": PostPressRequestBody,
     "Switch": Switch,
 }
