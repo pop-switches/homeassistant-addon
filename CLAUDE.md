@@ -48,3 +48,7 @@ make run-site           # Run frontend dev server (port 7128)
 **Important**: Always run `make tidy-server` after changing Go dependencies before committing.
 
 **The built site is not committed**: `site/public/` is ignored and built by the image (see `smart-switches/Dockerfile`). Use `make build-site` to build it locally. The OpenAPI spec (`server/spec/`) and TypeScript client (`site/src/api/`) are still generated and committed.
+
+## Pull requests
+
+All pull requests must target the `trunk` branch (not `main`).
