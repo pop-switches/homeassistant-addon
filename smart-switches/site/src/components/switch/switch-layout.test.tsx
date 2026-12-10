@@ -36,8 +36,8 @@ test("an unsupported version renders nothing", () => {
   assert.equal(html("nope"), "")
 })
 
-test("buttons are white", () => {
-  assert.ok(html("v4").includes("background:#fff"))
+test("buttons and the switch background are white", () => {
+  assert.equal(html("v4").split("background:#fff").length - 1, 11)
 })
 
 test("v4 and v7 render the same markup as v9", () => {
@@ -45,11 +45,10 @@ test("v4 and v7 render the same markup as v9", () => {
   assert.equal(html("v7"), html("v9"))
 })
 
-test("configured buttons show their color and unconfigured ones are faded", () => {
-  const markup = renderToStaticMarkup(<SwitchLayout version="v9" buttons={{ "1": { color: [9, 9, 9] } }} />)
+test("unconfigured buttons are faded", () => {
+  const markup = renderToStaticMarkup(<SwitchLayout version="v9" buttons={{ "1": {} }} />)
   const tag = (name: string) => markup.match(new RegExp(`<div[^>]*data-button="${name}"[^>]*>`))?.[0] ?? ""
 
-  assert.ok(tag("1").includes("color:rgb(9, 9, 9)"))
   assert.ok(!tag("1").includes("opacity"))
   assert.ok(tag("2").includes("opacity:0.45"))
 })
@@ -64,11 +63,8 @@ test("only the selected button has an outline", () => {
   assert.ok((markup.match(/<div[^>]*data-button="on"[^>]*>/)?.[0] ?? "").includes("outline:"))
 })
 
-test("a configured button with a null or missing color uses the fallback blue", () => {
-  const markup = renderToStaticMarkup(<SwitchLayout version="v9" buttons={{ "1": { color: null }, "2": {} }} />)
-  const tag = (name: string) => markup.match(new RegExp(`<div[^>]*data-button="${name}"[^>]*>`))?.[0] ?? ""
-
-  assert.ok(tag("1").includes("color:rgb(50, 100, 255)"))
-  assert.ok(tag("2").includes("color:rgb(50, 100, 255)"))
-  assert.ok(!tag("3").includes("rgb("), "unconfigured buttons keep the neutral icon")
+test("icons stay gray whatever the button's color", () => {
+  const markup = renderToStaticMarkup(<SwitchLayout version="v9" buttons={{ "1": { color: [9, 9, 9] } }} />)
+  assert.ok(!markup.includes("rgb("))
+  assert.equal(markup.split("color:var(--gray-11)").length - 1, 10)
 })
