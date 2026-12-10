@@ -29,7 +29,7 @@ Conventions for the GitHub Actions workflows in this directory.
 
 ## Gating on changed paths
 
-- `pr.yml` and `push.yml` start with a `detect-changes` job
+- `pr.yml` starts with a `detect-changes` job
   (`detect-changes.yml`, built on `dorny/paths-filter`). Gate downstream jobs with
   `if: ${{ needs.detect-changes.outputs.<filter> == 'true' }}`.
 - When a reusable workflow is added, add its own file to the matching filter in
@@ -49,11 +49,14 @@ Conventions for the GitHub Actions workflows in this directory.
 
 - `trunk` is the PR base. `main` is the release branch (default branch, protected,
   bot-only writes).
-- `promote.yml` merges `trunk` into `main` (merge commit) on every push to `trunk`
- . It must push with the app token, or `push.yml`
-  won't run.
-- `push.yml` (on `main`) does all versioning, tagging, image publishing and
-  releases. `main` owns `smart-switches/config.yml`'s `version:` and
+- `promote.yml` runs on every push to `trunk` and does all promotion and release
+  work. A promotion that touches `smart-switches/` or `.github/workflows/` is a
+  release: it computes the version, builds and pushes images, then lands a single
+  merge commit on `main` that also carries the version bump (subject
+  `[bot] vX.Y.Z`), and tags and releases it. Any other promotion is a plain
+  merge commit. `main` owns `smart-switches/config.yml`'s `version:` and
   `smart-switches/CHANGELOG.md`; never edit them in PRs.
-- `bot-change` on push is true only for the bot's own `[bot] ...` commits, so
-  promotions are still released.
+- `next-version.yml` and `version-update.yml` take `merge-sha` (the commit being
+  promoted). `pr.yml` passes the PR head to preview a promotion as a dry run.
+- Pushes to `main` run no workflow. The bump is part of the promotion commit, so
+  there's nothing left to do after it.

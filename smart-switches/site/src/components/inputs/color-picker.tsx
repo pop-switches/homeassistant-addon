@@ -7,6 +7,7 @@ export type Rgb = { r: number, g: number, b: number }
 export type ColorPickerProps = {
   value: Rgb,
   onChange: (color: Rgb) => void,
+  disabled?: boolean,
 }
 
 const ColorPicker: React.FC<ColorPickerProps> = props => {
@@ -37,11 +38,13 @@ const ColorPicker: React.FC<ColorPickerProps> = props => {
         <button
           type="button"
           aria-label="Pick color"
+          disabled={props.disabled}
           style={{
             width: 32,
             height: 32,
             padding: 0,
-            cursor: 'pointer',
+            cursor: props.disabled ? 'not-allowed' : 'pointer',
+            opacity: props.disabled ? 0.45 : 1,
             borderRadius: 'var(--radius-2)',
             border: '1px solid var(--gray-a7)',
             backgroundColor: `rgb(${r},${g},${b})`,
