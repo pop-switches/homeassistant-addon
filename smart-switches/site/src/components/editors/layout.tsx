@@ -101,13 +101,10 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
         }
       })
 
-    const onSelectButton = async (name: string) => {
-      if (ensureButton(currentLayout.buttons, name)) {
-        await onUpdate()
-      }
-
-      setSelected(name)
-    }
+    // Buttons with no command are "none": they aren't stored, so selecting one saves nothing
+    const configuredButtons = Object.fromEntries(
+      Object.entries(currentLayout.buttons).filter(([, command]) => command?.cmd),
+    )
 
     const row = (key: string, title: string, accessory: React.ReactNode) => (
       <div
@@ -123,9 +120,9 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
       </div>
     )
 
-    // Every button has a row; one that isn't configured yet shows "none" and is created on first edit
+    // Every button has a row; one that isn't configured yet shows "none" and is only stored once it has a command
     const commandRow = (key: string, title: string) => {
-      const command = currentLayout.buttons[key]
+      const command = configuredButtons[key]
 
       const r = Math.round(command?.color?.[0] ?? DEFAULT_COMMAND.color[0])
       const g = Math.round(command?.color?.[1] ?? DEFAULT_COMMAND.color[1])
@@ -134,6 +131,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
       return row(key, title, <Flex align='center' gap='2'>
         <ColorPicker
           value={{ r, g, b }}
+          disabled={!command}
           onChange={({ r, g, b }) => {
             ensureButton(currentLayout.buttons, key)
             currentLayout.buttons[key].color = [r, g, b]
@@ -145,11 +143,15 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
           value={command?.cmd}
           api={props.api}
           onPick={async picked => {
-            // Picking "none" clears the command but keeps the button's color
-            if (!picked && !command) return
-
-            ensureButton(currentLayout.buttons, key)
-            currentLayout.buttons[key].cmd = picked?.entityId ?? ''
+            if (picked) {
+              ensureButton(currentLayout.buttons, key)
+              currentLayout.buttons[key].cmd = picked.entityId
+            } else if (currentLayout.buttons[key]) {
+              // "none" removes the button rather than storing an empty command
+              delete currentLayout.buttons[key]
+            } else {
+              return
+            }
 
             return onUpdate()
           }}
@@ -178,9 +180,9 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
           {getGeometry(props.currentLayout) && (
             <SwitchLayout
               version={props.currentLayout}
-              buttons={currentLayout.buttons}
+              buttons={configuredButtons}
               selected={selected}
-              onSelect={onSelectButton}
+              onSelect={setSelected}
             />
           )}
           <div style={{ display: 'flex', flexDirection: 'column', width: 400, maxWidth: '100%' }}>
