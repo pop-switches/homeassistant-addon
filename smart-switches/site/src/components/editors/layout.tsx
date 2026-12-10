@@ -1,6 +1,6 @@
 import React from 'react';
 import { PlayIcon } from '@radix-ui/react-icons';
-import { Button, Flex, IconButton, Select, Switch, Text } from '@radix-ui/themes';
+import { Flex, IconButton, Switch, Text } from '@radix-ui/themes';
 import ColorPicker from '../inputs/color-picker';
 import ExecutablePicker from '../inputs/executable-picker';
 import AreaPicker from '../inputs/area-picker';
@@ -8,7 +8,7 @@ import { DefaultApi, Config, Area } from '../../api';
 import { ButtonsByLayout } from '../../api/convenience';
 import SwitchLayout from '../switch/switch-layout';
 import { getGeometry } from '../switch/geometry';
-import { ensureButton, rowDomId } from './layout-selection';
+import { DEFAULT_COMMAND, ensureButton, rowDomId } from './layout-selection';
 
 
 const styles: { [key: string]: React.CSSProperties } = {
@@ -123,6 +123,56 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
       </div>
     )
 
+    // Every button has a row; one that isn't configured yet shows "none" and is created on first edit
+    const commandRow = (key: string, title: string) => {
+      const command = currentLayout.buttons[key]
+
+      const r = Math.round(command?.color?.[0] ?? DEFAULT_COMMAND.color[0])
+      const g = Math.round(command?.color?.[1] ?? DEFAULT_COMMAND.color[1])
+      const b = Math.round(command?.color?.[2] ?? DEFAULT_COMMAND.color[2])
+
+      return row(key, title, <Flex align='center' gap='2'>
+        <ColorPicker
+          value={{ r, g, b }}
+          onChange={({ r, g, b }) => {
+            ensureButton(currentLayout.buttons, key)
+            currentLayout.buttons[key].color = [r, g, b]
+
+            return onUpdate()
+          }}
+        />
+        <ExecutablePicker
+          value={command?.cmd}
+          api={props.api}
+          onPick={async picked => {
+            // Picking "none" clears the command but keeps the button's color
+            if (!picked && !command) return
+
+            ensureButton(currentLayout.buttons, key)
+            currentLayout.buttons[key].cmd = picked?.entityId ?? ''
+
+            return onUpdate()
+          }}
+        />
+        <IconButton size="2" variant="ghost" aria-label="Press"
+          disabled={!command?.cmd}
+          onClick={() => {
+            props.api
+              .press({
+                _switch: props.currentSwitch as string,
+                layout: props.currentLayout as string,
+                key,
+              })
+              .catch(err => {
+                console.error(err)
+              })
+          }}
+        >
+          <PlayIcon />
+        </IconButton>
+      </Flex>)
+    }
+
     return (
         <div style={{ ...styles.flexRow, flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
           {getGeometry(props.currentLayout) && (
@@ -159,202 +209,9 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
               : <></>
             }
             <Text size="1" color="gray" weight="bold" style={styles.caption}>Basic buttons</Text>
-            {
-              basicButtons
-                .map(buttonName => {
-                  const command = currentLayout.buttons[buttonName]
-                  if (!command) return <></>
-
-                  const r = Math.round(command.color?.[0] ?? 50)
-                  const g = Math.round(command.color?.[1] ?? 100)
-                  const b = Math.round(command.color?.[2] ?? 255)
-
-                  return row(buttonName, buttonName, <Flex align='center' gap='2'>
-                    <ColorPicker
-                      value={{ r, g, b }}
-                      onChange={({ r, g, b }) => {
-                        command.color = [r, g, b]
-                        currentLayout.buttons[buttonName] = command
-
-                        return onUpdate()
-                      }}
-                    />
-                    <ExecutablePicker
-                        value={currentLayout.buttons[buttonName]?.cmd}
-                        api={props.api}
-                        onPick={async picked => {
-                          let currentButton = currentLayout.buttons[buttonName]
-
-                          if (currentButton && picked) {
-                            currentButton.cmd = picked.entityId
-                            currentLayout.buttons[buttonName] = currentButton
-                          }
-
-                          return onUpdate()
-                        }}
-                      />
-                      <IconButton size="2" variant="ghost" aria-label="Press"
-                        disabled={!currentLayout.buttons[buttonName]}
-                        onClick={() => {
-                          props.api
-                            .press({
-                              _switch: props.currentSwitch as string,
-                              layout: props.currentLayout as string,
-                              key: buttonName,
-                            })
-                            .catch(err => {
-                              console.error(err)
-                            })
-                        }}
-                      >
-                        <PlayIcon />
-                      </IconButton>
-                    </Flex>,
-                  )
-                })
-            }
-            {
-              (() => {
-                const longPressButtons = basicButtons.filter(btn => currentLayout.buttons[`${btn}-long`])
-
-                if (longPressButtons.length === 0) return <></>
-
-                return <>
-                  <Text size="1" color="gray" weight="bold" style={styles.caption}>Long press</Text>
-                  {
-                    longPressButtons.map(buttonName => {
-                      const longPressKey = `${buttonName}-long`
-                      const command = currentLayout.buttons[longPressKey]
-                      if (!command) return <></>
-
-                      const r = Math.round(command.color?.[0] ?? 50)
-                      const g = Math.round(command.color?.[1] ?? 100)
-                      const b = Math.round(command.color?.[2] ?? 255)
-
-                      return row(longPressKey, buttonName, <Flex align='center' gap='2'>
-                        <ColorPicker
-                          value={{ r, g, b }}
-                          onChange={({ r, g, b }) => {
-                            command.color = [r, g, b]
-                            currentLayout.buttons[longPressKey] = command
-
-                            return onUpdate()
-                          }}
-                        />
-                        <ExecutablePicker
-                            value={currentLayout.buttons[longPressKey]?.cmd}
-                            api={props.api}
-                            onPick={async picked => {
-                              let currentButton = currentLayout.buttons[longPressKey]
-
-                              if (currentButton && picked) {
-                                currentButton.cmd = picked.entityId
-                                currentLayout.buttons[longPressKey] = currentButton
-                              }
-
-                              return onUpdate()
-                            }}
-                          />
-                          <IconButton size="2" variant="ghost" aria-label="Press"
-                            disabled={!currentLayout.buttons[longPressKey]}
-                            onClick={() => {
-                              props.api
-                                .press({
-                                  _switch: props.currentSwitch as string,
-                                  layout: props.currentLayout as string,
-                                  key: longPressKey,
-                                })
-                                .catch(err => {
-                                  console.error(err)
-                                })
-                            }}
-                        >
-                            <PlayIcon />
-                          </IconButton>
-                          <Button
-                            color="red"
-                            variant="soft"
-                            size="1"
-                            onClick={() => {
-                              delete currentLayout.buttons[longPressKey]
-                              return onUpdate()
-                            }}
-                        >
-                            Remove
-                          </Button>
-                        </Flex>,
-                      )
-                    })
-                  }
-                </>
-              })()
-            }
-            {
-              // Add button / configure long press dropdowns
-              (() => {
-                const unconfiguredButtons = basicButtons.filter(btn => !currentLayout.buttons[btn])
-                const longPressableButtons = basicButtons.filter(btn => (
-                  currentLayout.buttons[btn] && !currentLayout.buttons[`${btn}-long`]
-                ))
-
-                if (unconfiguredButtons.length === 0 && longPressableButtons.length === 0) {
-                  return <></>
-                }
-
-                return (
-                  <div style={{ ...styles.editorRow, justifyContent: 'flex-start' }}>
-                    <Flex align='center' gap='2'>
-                      {unconfiguredButtons.length > 0 && (
-                        <Select.Root
-                          size="2"
-                          value=""
-                          onValueChange={async (value) => {
-                            if (value) {
-                              // Initialize the button with default values
-                              currentLayout.buttons[value] = {
-                                cmd: '',
-                                color: [0, 0, 255]
-                              }
-                              await onUpdate()
-                            }
-                          }}
-                        >
-                          <Select.Trigger placeholder="Add button" style={{ width: 150 }} />
-                          <Select.Content>
-                            {unconfiguredButtons.map(btn => (
-                              <Select.Item key={btn} value={btn}>{btn}</Select.Item>
-                            ))}
-                          </Select.Content>
-                        </Select.Root>
-                      )}
-                      {longPressableButtons.length > 0 && (
-                        <Select.Root
-                          size="2"
-                          value=""
-                          onValueChange={async (value) => {
-                            if (value) {
-                              // Initialize the long press command with default values
-                              currentLayout.buttons[`${value}-long`] = {
-                                cmd: '',
-                                color: [0, 0, 255]
-                              }
-                              await onUpdate()
-                            }
-                          }}
-                        >
-                          <Select.Trigger placeholder="Configure long press" style={{ width: 190 }} />
-                          <Select.Content>
-                            {longPressableButtons.map(btn => (
-                              <Select.Item key={btn} value={btn}>{btn}</Select.Item>
-                            ))}
-                          </Select.Content>
-                        </Select.Root>
-                      )}
-                    </Flex>
-                  </div>
-                )
-              })()
-            }
+            {basicButtons.map(name => commandRow(name, name))}
+            <Text size="1" color="gray" weight="bold" style={styles.caption}>Long press</Text>
+            {basicButtons.map(name => commandRow(`${name}-long`, name))}
             <div style={{ display: 'flex', flexGrow: 2, }}/>
           </div>
         </div>
