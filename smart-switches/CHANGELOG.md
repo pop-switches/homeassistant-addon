@@ -1,3 +1,3 @@
-# v0.0.43
- * [`56fbe20`](https://github.com/pop-switches/homeassistant-addon/commit/56fbe20) Document HA CSS variable source and copy data table background variable (#47)
+# v0.0.44
+ * [`8fe8497`](https://github.com/pop-switches/homeassistant-addon/commit/8fe8497) Add POST /api/metadata for switch metadata reporting (#44)
 
