@@ -47,4 +47,28 @@ jobs:
           git config user.email 'lucaspopp0-bot[bot]@users.noreply.github.com'
       -
         name: Promote trunk to main
-        run: ./.github/scripts/promote.sh
+        # main owns config.yml's version line and CHANGELOG.md; trunk never
+        # edits them, so the merge doesn't conflict.
+        run: |
+          git fetch origin trunk
+
+          if git merge-base --is-ancestor origin/trunk HEAD; then
+            echo "trunk already promoted"
+            exit 0
+          fi
+
+          SUBJECTS=$(git log --no-merges --format='%s' HEAD..origin/trunk | head -n 50)
+          COUNT=$(printf '%s\n' "$SUBJECTS" | wc -l)
+          if [[ "$COUNT" -eq 1 ]]; then
+            MESSAGE="$SUBJECTS"
+          else
+            MESSAGE="Promote ${COUNT} commits from trunk"$'\n\n'"$(printf '%s\n' "$SUBJECTS" | sed 's/^/* /')"
+          fi
+
+          if ! git merge --no-ff origin/trunk -m "$MESSAGE"; then
+            git merge --abort || true
+            echo "::error ::Merging trunk into main conflicted. Resolve it on trunk (merge main into trunk)."
+            exit 1
+          fi
+
+          git push origin HEAD:main
