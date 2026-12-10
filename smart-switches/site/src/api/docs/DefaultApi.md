@@ -9,6 +9,7 @@ Method | HTTP request | Description
 [**getSwitch**](DefaultApi.md#getSwitch) | **GET** /api/switches/{name}/{layout-version} | 
 [**listAreas**](DefaultApi.md#listAreas) | **GET** /api/areas | List the areas configured in Home Assistant
 [**listExecutables**](DefaultApi.md#listExecutables) | **GET** /api/executables | 
+[**metadata**](DefaultApi.md#metadata) | **POST** /api/metadata | Report switch metadata
 [**ping**](DefaultApi.md#ping) | **GET** /api/ping | Validate connectivity to the server
 [**press**](DefaultApi.md#press) | **POST** /api/press | 
 [**putConfig**](DefaultApi.md#putConfig) | **PUT** /api/config | 
@@ -253,6 +254,66 @@ No authorization required
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **200** | OK |  -  |
+**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
+
+# **metadata**
+> void metadata(PostMetadataRequestBody)
+
+Records the latest metadata reported by a switch. The server stamps the time of the report. The switch does not need to exist in the config.
+
+### Example
+
+
+```typescript
+import { createConfiguration, DefaultApi } from '';
+import type { DefaultApiMetadataRequest } from '';
+
+const configuration = createConfiguration();
+const apiInstance = new DefaultApi(configuration);
+
+const request: DefaultApiMetadataRequest = {
+  
+  PostMetadataRequestBody: {
+    layout: "layout_example",
+    _switch: "_switch_example",
+    uuid: "uuid_example",
+    version: "version_example",
+  },
+};
+
+const data = await apiInstance.metadata(request);
+console.log('API called successfully. Returned data:', data);
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **PostMetadataRequestBody** | **PostMetadataRequestBody**|  |
+
+
+### Return type
+
+**void**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/problem+json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+**422** | Unprocessable Entity |  -  |
 **500** | Internal Server Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)

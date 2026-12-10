@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"time"
 
 	_ "modernc.org/sqlite" // pure-Go driver, registers as "sqlite"
 
@@ -272,6 +273,45 @@ func (s *SQLite) GetCommand(ctx context.Context, switchName string, version mode
 	}
 
 	return &command, nil
+}
+
+func (s *SQLite) UpsertSwitchMetadata(ctx context.Context, md model.SwitchMetadata) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO switch_metadata
+		(switch_name, firmware_version, layout, device_uuid, last_seen)
+		VALUES (?, ?, ?, ?, ?)
+		ON CONFLICT (switch_name) DO UPDATE SET
+			firmware_version = excluded.firmware_version,
+			layout           = excluded.layout,
+			device_uuid      = excluded.device_uuid,
+			last_seen        = excluded.last_seen`,
+		md.SwitchName, md.FirmwareVersion, md.Layout, md.DeviceUUID,
+		md.LastSeen.UTC().Format(time.RFC3339Nano))
+
+	return err
+}
+
+func (s *SQLite) GetSwitchMetadata(ctx context.Context, switchName string) (*model.SwitchMetadata, error) {
+	md := model.SwitchMetadata{SwitchName: switchName}
+
+	var lastSeen string
+
+	err := s.db.QueryRowContext(ctx,
+		`SELECT firmware_version, layout, device_uuid, last_seen FROM switch_metadata WHERE switch_name = ?`,
+		switchName).Scan(&md.FirmwareVersion, &md.Layout, &md.DeviceUUID, &lastSeen)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("%w: %q", ErrMetadataNotFound, switchName)
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	md.LastSeen, err = time.Parse(time.RFC3339Nano, lastSeen)
+	if err != nil {
+		return nil, fmt.Errorf("decode last_seen %q: %w", lastSeen, err)
+	}
+
+	return &md, nil
 }
 
 // layout returns the layout with an empty button map.

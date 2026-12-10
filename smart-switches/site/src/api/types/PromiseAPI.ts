@@ -13,6 +13,7 @@ import { LayoutInstance } from '../models/LayoutInstance';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
+import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
 import { Switch } from '../models/Switch';
 import { ObservableDefaultApi } from './ObservableAPI';
@@ -116,6 +117,28 @@ export class PromiseDefaultApi {
     public listExecutables(_options?: PromiseConfigurationOptions): Promise<ListExecutablesResponseBody> {
         const observableOptions = wrapOptions(_options);
         const result = this.api.listExecutables(observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * Records the latest metadata reported by a switch. The server stamps the time of the report. The switch does not need to exist in the config.
+     * Report switch metadata
+     * @param PostMetadataRequestBody
+     */
+    public metadataWithHttpInfo(PostMetadataRequestBody: PostMetadataRequestBody, _options?: PromiseConfigurationOptions): Promise<HttpInfo<void>> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.metadataWithHttpInfo(PostMetadataRequestBody, observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * Records the latest metadata reported by a switch. The server stamps the time of the report. The switch does not need to exist in the config.
+     * Report switch metadata
+     * @param PostMetadataRequestBody
+     */
+    public metadata(PostMetadataRequestBody: PostMetadataRequestBody, _options?: PromiseConfigurationOptions): Promise<void> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.metadata(PostMetadataRequestBody, observableOptions);
         return result.toPromise();
     }
 
