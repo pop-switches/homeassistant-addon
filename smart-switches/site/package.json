@@ -14,7 +14,7 @@
     "serve": "gatsby serve",
     "clean": "gatsby clean",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/components/switch/*.test.ts* src/components/editors/*.test.ts"
+    "test": "tsx --test src/components/switch/*.test.ts* src/components/editors/*.test.ts src/components/inputs/*.test.tsx"
   },
   "dependencies": {
     "@fontsource/roboto": "^5.3.1",
