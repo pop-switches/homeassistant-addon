@@ -49,7 +49,7 @@ Conventions for the GitHub Actions workflows in this directory.
 
 - `trunk` is the PR base. `main` is the release branch (default branch, protected,
   bot-only writes).
-- `promote.yml` squashes `trunk` onto `main` on every push to `trunk`
+- `promote.yml` merges `trunk` into `main` (merge commit) on every push to `trunk`
   (`.github/scripts/promote.sh`). It must push with the app token, or `push.yml`
   won't run.
 - `push.yml` (on `main`) does all versioning, tagging, image publishing and

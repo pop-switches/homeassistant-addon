@@ -1,6 +1,6 @@
 name: promote
 
-# Squashes trunk (the PR base branch) into main (the release branch).
+# Merges trunk (the PR base branch) into main (the release branch) with a merge commit.
 # Versioning, tags, images and releases happen in push.yml when main changes.
 
 on:
