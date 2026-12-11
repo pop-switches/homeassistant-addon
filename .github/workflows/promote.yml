@@ -1,13 +1,13 @@
 name: promote
 
-# Promotes trunk (the PR base branch) to main (the release branch). A promotion
-# that changes the add-on or the workflows is also a release, and lands on main as
+# Promotes main (the PR base branch) to release (the release branch). A promotion
+# that changes the add-on or the workflows is also a release, and lands on release as
 # a single merge commit that carries the version bump; any other promotion is a
 # plain merge commit.
 
 on:
   push:
-    branches: [trunk]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -20,7 +20,7 @@ defaults:
   run:
     shell: bash
 
-# Promotions must not interleave: each one builds on the previous main.
+# Promotions must not interleave: each one builds on the previous release.
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
@@ -34,31 +34,31 @@ jobs:
       contents: read
     outputs:
       action: ${{ steps.plan.outputs.action }}
-      trunk-sha: ${{ steps.plan.outputs.trunk-sha }}
+      main-sha: ${{ steps.plan.outputs.main-sha }}
     steps:
       -
         uses: actions/checkout@v5
         with:
-          ref: main
+          ref: release
           fetch-depth: 0
       -
         # Every later job uses this exact commit, so they agree on what's promoted
-        # even if trunk moves while a release is building.
+        # even if main moves while a release is building.
         name: Plan promotion
         id: plan
         run: |
-          git fetch origin trunk
-          TRUNK_SHA=$(git rev-parse origin/trunk)
-          echo "trunk-sha=$TRUNK_SHA" | tee -a "$GITHUB_OUTPUT"
+          git fetch origin main
+          MAIN_SHA=$(git rev-parse origin/main)
+          echo "main-sha=$MAIN_SHA" | tee -a "$GITHUB_OUTPUT"
 
-          if git merge-base --is-ancestor "$TRUNK_SHA" HEAD; then
-            echo "trunk already promoted"
+          if git merge-base --is-ancestor "$MAIN_SHA" HEAD; then
+            echo "main already promoted"
             echo "action=skip" | tee -a "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          BASE=$(git merge-base HEAD "$TRUNK_SHA")
-          if git diff --name-only "$BASE" "$TRUNK_SHA" | grep -Eq '^(smart-switches/|\.github/workflows/)'; then
+          BASE=$(git merge-base HEAD "$MAIN_SHA")
+          if git diff --name-only "$BASE" "$MAIN_SHA" | grep -Eq '^(smart-switches/|\.github/workflows/)'; then
             echo "action=release" | tee -a "$GITHUB_OUTPUT"
           else
             echo "action=merge" | tee -a "$GITHUB_OUTPUT"
@@ -71,7 +71,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       -
-        # Must be the app token: GITHUB_TOKEN pushes can't bypass the main ruleset.
+        # Must be the app token: GITHUB_TOKEN pushes can't bypass the release ruleset.
         name: Create app token
         id: app-token
         uses: actions/create-github-app-token@v2
@@ -81,7 +81,7 @@ jobs:
       -
         uses: actions/checkout@v5
         with:
-          ref: main
+          ref: release
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token }}
       -
@@ -90,40 +90,40 @@ jobs:
           git config user.name 'lucaspopp0-bot[bot]'
           git config user.email 'lucaspopp0-bot[bot]@users.noreply.github.com'
       -
-        name: Promote trunk to main
+        name: Promote main to release
         env:
-          TRUNK_SHA: ${{ needs.plan.outputs.trunk-sha }}
+          MAIN_SHA: ${{ needs.plan.outputs.main-sha }}
         run: |
-          git fetch origin trunk
+          git fetch origin main
 
-          SUBJECTS=$(git log --no-merges --format='%s' HEAD.."$TRUNK_SHA" | head -n 50)
+          SUBJECTS=$(git log --no-merges --format='%s' HEAD.."$MAIN_SHA" | head -n 50)
           COUNT=$(printf '%s\n' "$SUBJECTS" | wc -l)
           if [[ "$COUNT" -eq 1 ]]; then
             MESSAGE="$SUBJECTS"
           else
-            MESSAGE="Promote ${COUNT} commits from trunk"$'\n\n'"$(printf '%s\n' "$SUBJECTS" | sed 's/^/* /')"
+            MESSAGE="Promote ${COUNT} commits from main"$'\n\n'"$(printf '%s\n' "$SUBJECTS" | sed 's/^/* /')"
           fi
 
-          if ! git merge --no-ff "$TRUNK_SHA" -m "$MESSAGE"; then
+          if ! git merge --no-ff "$MAIN_SHA" -m "$MESSAGE"; then
             git merge --abort || true
-            echo "::error ::Merging trunk into main conflicted. Resolve it on trunk (merge main into trunk)."
+            echo "::error ::Merging main into release conflicted. Resolve it on main (merge release into main)."
             exit 1
           fi
 
-          git push origin HEAD:main
+          git push origin HEAD:release
 
-  # The release path. main owns config.yml's version line and CHANGELOG.md; trunk
-  # never edits them, so merging trunk doesn't conflict with the bump.
+  # The release path. release owns config.yml's version line and CHANGELOG.md; main
+  # never edits them, so merging main doesn't conflict with the bump.
   next-version:
     needs: plan
     if: ${{ needs.plan.outputs.action == 'release' }}
     uses: ./.github/workflows/next-version.yml
     with:
-      merge-sha: ${{ needs.plan.outputs.trunk-sha }}
+      merge-sha: ${{ needs.plan.outputs.main-sha }}
 
-  # Images are pushed before main is updated, so main never advertises a
-  # version whose images don't exist yet. main's only differences from trunk are
-  # the bot-owned files, so building trunk's commit gives the same image.
+  # Images are pushed before release is updated, so release never advertises a
+  # version whose images don't exist yet. release's only differences from main are
+  # the bot-owned files, so building main's commit gives the same image.
   build-and-push:
     needs:
       - plan
@@ -131,11 +131,11 @@ jobs:
     uses: ./.github/workflows/docker-build.yml
     with:
       push: true
-      ref: ${{ needs.plan.outputs.trunk-sha }}
+      ref: ${{ needs.plan.outputs.main-sha }}
       version: ${{ needs.next-version.outputs.next-patch-tag }}
     secrets: inherit
 
-  # Merges trunk, bumps the version and changelog, commits once, then pushes,
+  # Merges main, bumps the version and changelog, commits once, then pushes,
   # tags and releases.
   version-update:
     needs:
@@ -146,5 +146,5 @@ jobs:
     with:
       version: ${{ needs.next-version.outputs.next-patch-tag }}
       previous-version: ${{ needs.next-version.outputs.previous-version }}
-      merge-sha: ${{ needs.plan.outputs.trunk-sha }}
+      merge-sha: ${{ needs.plan.outputs.main-sha }}
     secrets: inherit
