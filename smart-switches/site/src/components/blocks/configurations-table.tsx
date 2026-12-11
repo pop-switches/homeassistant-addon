@@ -71,7 +71,7 @@ const ConfigurationsTable: React.FC<ConfigurationsTableProps> = ({ groups, onDel
               >
                 <Table.RowHeaderCell>
                   <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
-                    <PopswitchIcon size={24} style={{ color: "var(--gray-11)" }} />
+                    <PopswitchIcon size={24} style={{ color: "var(--accent-9)" }} />
                     {to ? (
                       <GatsbyLink to={to} onClick={e => e.stopPropagation()} style={{ color: "inherit", textDecoration: "none" }}>
                         {switchName}
