@@ -202,14 +202,18 @@ jobs:
           fi
 
       -
+        # Tags point at the promoted main commit, not the bump commit on release
         name: "Update tags (DRY_RUN=${{ env.DRY_RUN }})"
+        env:
+          MERGE_SHA: ${{ inputs.merge-sha }}
         run: |
-          git tag "$PATCH"
+          TAG_TARGET="${MERGE_SHA:-HEAD}"
+          git tag "$PATCH" "$TAG_TARGET"
 
           tags=("$MAJOR" "$MINOR" "$PATCH")
 
           for tag in "${tags[@]}"; do
-            echo "::group::Pointing tag ${tag} to ${{ steps.commit.outputs.commit-hash }}"
+            echo "::group::Pointing tag ${tag} to $(git rev-parse --short "$TAG_TARGET")"
             
             # Delete the remote tag
             if [[ "${DRY_RUN}" == "true" ]]; then
@@ -236,7 +240,7 @@ jobs:
             if [[ "${DRY_RUN}" == "true" ]]; then
               echo "Skipping creating a new tag $tag, due to dry run"
             else
-              git tag "$tag"
+              git tag "$tag" "$TAG_TARGET"
             fi
 
             echo "::endgroup::"
