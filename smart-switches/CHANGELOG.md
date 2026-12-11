@@ -1,3 +1,3 @@
-# v0.0.58
- * [`0b7727c`](https://github.com/lucaspopp0/ha-smart-switches/commit/0b7727c) Make switch display background white and keep icons gray (#53)
+# v0.0.60
+ * [`33c8d3b`](https://github.com/lucaspopp0/ha-smart-switches/commit/33c8d3b) Show Pop Switch icon in the header and switches table (#55)
 

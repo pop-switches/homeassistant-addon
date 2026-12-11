@@ -1,4 +1,4 @@
-version: "0.0.58"
+version: "0.0.60"
 name: "Smart Switches"
 description: "Configure smart switches in your home"
 slug: "smart-switches"
