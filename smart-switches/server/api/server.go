@@ -63,6 +63,15 @@ func (s *server) onStart() {
 
 	s.store = db
 
+	unmigrated, err := db.UnmigratedLayouts(ctx)
+	if err != nil {
+		fmt.Printf("Failed to check migrated switches: %v\n", err.Error())
+	}
+
+	for _, name := range unmigrated {
+		fmt.Printf("Not migrated to switches_v2 (no device uuid known): %s\n", name)
+	}
+
 	// One-time import of the pre-SQLite JSON config. A file that exists but
 	// cannot be imported is fatal, so it is never silently replaced by an empty
 	// config.
