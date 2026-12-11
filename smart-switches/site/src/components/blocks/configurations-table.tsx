@@ -6,6 +6,7 @@ import { ChevronDownIcon, ChevronUpIcon, DotsVerticalIcon } from "@radix-ui/reac
 import type { ConfigGroup } from "../../lib/configurations"
 import { layoutPath } from "../page-shell"
 import IconButton from "../inputs/icon-button"
+import PopswitchIcon from "../popswitch-icon"
 
 export type ConfigurationsTableProps = {
   groups: ConfigGroup[]
@@ -69,11 +70,14 @@ const ConfigurationsTable: React.FC<ConfigurationsTableProps> = ({ groups, onDel
                 className={to ? "row-clickable" : undefined}
               >
                 <Table.RowHeaderCell>
-                  {to ? (
-                    <GatsbyLink to={to} onClick={e => e.stopPropagation()} style={{ color: "inherit", textDecoration: "none" }}>
-                      {switchName}
-                    </GatsbyLink>
-                  ) : switchName}
+                  <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+                    <PopswitchIcon size={24} style={{ color: "var(--accent-9)" }} />
+                    {to ? (
+                      <GatsbyLink to={to} onClick={e => e.stopPropagation()} style={{ color: "inherit", textDecoration: "none" }}>
+                        {switchName}
+                      </GatsbyLink>
+                    ) : switchName}
+                  </div>
                 </Table.RowHeaderCell>
                 <Table.Cell>
                   {layoutName ?? <Text color="gray">No layouts</Text>}
