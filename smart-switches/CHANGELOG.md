@@ -1,3 +1,3 @@
-# v0.0.58
- * [`0b7727c`](https://github.com/lucaspopp0/ha-smart-switches/commit/0b7727c) Make switch display background white and keep icons gray (#53)
+# v0.0.43
+ * [`56fbe20`](https://github.com/pop-switches/homeassistant-addon/commit/56fbe20) Document HA CSS variable source and copy data table background variable (#47)
 
