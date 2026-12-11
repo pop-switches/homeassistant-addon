@@ -276,6 +276,11 @@ components:
           type: string
         switch:
           type: string
+        uuid:
+          description: Unique id of the device that sent the press. Optional; older firmware does not send it
+          examples:
+            - e6614103e7a5a437
+          type: string
       required:
         - switch
         - key

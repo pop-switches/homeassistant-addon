@@ -135,6 +135,19 @@ func TestPostPress(t *testing.T) {
 		assert.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
 	})
 
+	t.Run("accepts an optional device uuid", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterPostPress(h.API)
+		h.MockStore.EXPECT().GetCommand(mock.Anything, "living-room", model.V9, "on").
+			Return(&model.Command{Cmd: "script.on"}, nil).Once()
+		h.MockHA.EXPECT().Execute("script.on").Return(okResponse("ok"), nil).Once()
+
+		resp := h.API.Post("/api/press", "Content-Type: application/json",
+			jsonBody(t, map[string]string{"switch": "living-room", "layout": "v9", "key": "on", "uuid": "e6614103e7a5a437"}))
+
+		assert.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
+	})
+
 	tests := map[string]struct {
 		storeErr error
 		wantCode int

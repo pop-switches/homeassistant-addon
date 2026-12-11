@@ -384,6 +384,7 @@ const request: DefaultApiPressRequest = {
     key: "key_example",
     layout: "layout_example",
     _switch: "_switch_example",
+    uuid: "uuid_example",
   },
 };
 
