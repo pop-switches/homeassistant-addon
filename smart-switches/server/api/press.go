@@ -20,6 +20,7 @@ type PostPressRequestBody struct {
 	Switch string `json:"switch"`
 	Key    string `json:"key"`
 	Layout string `json:"layout"`
+	UUID   string `json:"uuid,omitempty" example:"e6614103e7a5a437" doc:"Unique id of the device that sent the press. Optional; older firmware does not send it"`
 }
 
 type PostPressResponse struct {

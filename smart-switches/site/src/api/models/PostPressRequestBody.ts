@@ -20,6 +20,10 @@ export class PostPressRequestBody {
     'key': string;
     'layout': string;
     '_switch': string;
+    /**
+    * Unique id of the device that sent the press. Optional; older firmware does not send it
+    */
+    'uuid'?: string;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -47,6 +51,12 @@ export class PostPressRequestBody {
         {
             "name": "_switch",
             "baseName": "switch",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "uuid",
+            "baseName": "uuid",
             "type": "string",
             "format": ""
         }    ];
