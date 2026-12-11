@@ -4,7 +4,7 @@ import { Box, Flex, Heading } from "@radix-ui/themes"
 import { ArrowLeftIcon } from "@radix-ui/react-icons"
 
 import IconButton from "./inputs/icon-button"
-import popswitchIcon from "../images/popswitch.svg"
+import PopswitchIcon from "./popswitch-icon"
 
 // Builders for page URLs. Everything under /switches/ is one client-side route
 // (src/pages/switches.tsx), so there is no built page per switch; the Go server falls back
@@ -72,18 +72,9 @@ const PageShell: React.FC<PageShellProps> = ({ title, backTo, backLabel = "Back"
         </IconButton>
       )}
       {!backTo && (
-        // The icon is used as a mask so it takes the theme's text colour (the SVG itself is black)
-        <span
-          aria-hidden
-          style={{
-            width: 28,
-            height: 28,
-            flexShrink: 0,
-            marginInlineStart: "calc(var(--ha-space-4, 16px) + var(--safe-area-inset-left, 0px))",
-            background: "var(--gray-12)",
-            WebkitMask: `url(${popswitchIcon}) center / contain no-repeat`,
-            mask: `url(${popswitchIcon}) center / contain no-repeat`,
-          }}
+        <PopswitchIcon
+          size={28}
+          style={{ marginInlineStart: "calc(var(--ha-space-4, 16px) + var(--safe-area-inset-left, 0px))", color: "var(--gray-12)" }}
         />
       )}
       <Heading as="h1" style={{ ...navTitleStyle, marginInlineStart: backTo ? "var(--ha-space-6, 24px)" : "var(--ha-space-2, 8px)", flex: 1, minWidth: 0 }} truncate>{title}</Heading>
