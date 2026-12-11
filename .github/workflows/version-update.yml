@@ -16,7 +16,7 @@ on:
         type: string
         default: ''
       merge-sha:
-        description: "Commit to merge into main. The bump is then committed as part of that merge, so the release is a single commit."
+        description: "Commit to merge into release. The bump is then committed as part of that merge, so the release is a single commit."
         type: string
         default: ''
     secrets:
@@ -75,7 +75,7 @@ jobs:
       -
         uses: actions/checkout@v5
         with:
-          ref: ${{ inputs.merge-sha != '' && 'main' || '' }}
+          ref: ${{ inputs.merge-sha != '' && 'release' || '' }}
           token: ${{ steps.app-token.outputs.token }}
           fetch-depth: 0
       -
@@ -137,14 +137,14 @@ jobs:
       -
         name: Checkout ref for commit
         env:
-          BRANCH: ${{ inputs.merge-sha != '' && 'main' || github.head_ref || github.ref_name }}
+          BRANCH: ${{ inputs.merge-sha != '' && 'release' || github.head_ref || github.ref_name }}
         run: |
           # Checkout current ref
           git fetch --all
           git checkout "$BRANCH"
       -
         # Left uncommitted: the bump below is committed together with the merge
-        name: Merge into main
+        name: Merge into release
         if: ${{ inputs.merge-sha != '' }}
         env:
           MERGE_SHA: ${{ inputs.merge-sha }}
@@ -181,7 +181,7 @@ jobs:
             {
               echo "[bot] ${PATCH}"
               echo
-              echo "Promote ${COUNT} commits from trunk"
+              echo "Promote ${COUNT} commits from main"
               echo
               printf '%s\n' "$SUBJECTS" | sed 's/^/* /'
             } > "$RUNNER_TEMP/commit-message"

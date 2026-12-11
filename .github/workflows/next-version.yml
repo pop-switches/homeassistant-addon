@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       merge-sha:
-        description: "Commit to merge into main before computing, so the version matches a promotion that bumps and merges in one commit."
+        description: "Commit to merge into release before computing, so the version matches a promotion that bumps and merges in one commit."
         type: string
         default: ''
     outputs:
@@ -46,12 +46,12 @@ jobs:
       -
         uses: actions/checkout@v5
         with:
-          ref: ${{ inputs.merge-sha != '' && 'main' || '' }}
+          ref: ${{ inputs.merge-sha != '' && 'release' || '' }}
           fetch-depth: 0
       -
         # The merge is only here so the commit count matches the real promotion;
         # it's never pushed.
-        name: Merge into main
+        name: Merge into release
         if: ${{ inputs.merge-sha != '' }}
         env:
           MERGE_SHA: ${{ inputs.merge-sha }}

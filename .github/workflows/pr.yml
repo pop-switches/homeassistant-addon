@@ -3,7 +3,7 @@ name: pr
 on:
   pull_request:
     branches:
-      - trunk
+      - main
     types:
       - synchronize
       - opened
@@ -48,7 +48,7 @@ jobs:
     uses: ./.github/workflows/version-update.yml
     with:
       dry-run: true
-      # Previews the promotion: merges the PR into main and bumps in one commit
+      # Previews the promotion: merges the PR into release and bumps in one commit
       merge-sha: ${{ github.event.pull_request.head.sha }}
     secrets: inherit
 

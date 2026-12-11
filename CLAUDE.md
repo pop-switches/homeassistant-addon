@@ -33,9 +33,9 @@ All Home Assistant CSS variables are defined at https://github.com/home-assistan
 
 ## Branches
 
-Open PRs against `trunk`, not `main`. `main` is release-only: a workflow merges `trunk` into it, then versions, tags and releases. Never hand-edit `version:` in `config.yml` or `CHANGELOG.md`.
+Open PRs against `main`. `release` is release-only: a workflow merges `main` into it, then versions, tags and releases. Never hand-edit `version:` in `config.yml` or `CHANGELOG.md`.
 
-Base new branches for changes off `main`, not `trunk`. If any change manually touches `version:` in `config.yml` or `CHANGELOG.md`, revert those edits before committing or opening the PR.
+Base new branches for changes off `main`. If any change manually touches `version:` in `config.yml` or `CHANGELOG.md`, revert those edits before committing or opening the PR.
 
 ## Development
 
@@ -53,4 +53,4 @@ make run-site           # Run frontend dev server (port 7128)
 
 ## Pull requests
 
-All pull requests must target the `trunk` branch (not `main`).
+All pull requests must target the `main` branch.

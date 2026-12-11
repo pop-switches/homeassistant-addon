@@ -47,16 +47,16 @@ Conventions for the GitHub Actions workflows in this directory.
 
 ## Branches
 
-- `trunk` is the PR base. `main` is the release branch (default branch, protected,
-  bot-only writes).
-- `promote.yml` runs on every push to `trunk` and does all promotion and release
+- `main` is the PR base (default branch). `release` is the release branch
+  (protected, bot-only writes).
+- `promote.yml` runs on every push to `main` and does all promotion and release
   work. A promotion that touches `smart-switches/` or `.github/workflows/` is a
   release: it computes the version, builds and pushes images, then lands a single
-  merge commit on `main` that also carries the version bump (subject
+  merge commit on `release` that also carries the version bump (subject
   `[bot] vX.Y.Z`), and tags and releases it. Any other promotion is a plain
-  merge commit. `main` owns `smart-switches/config.yml`'s `version:` and
+  merge commit. `release` owns `smart-switches/config.yml`'s `version:` and
   `smart-switches/CHANGELOG.md`; never edit them in PRs.
 - `next-version.yml` and `version-update.yml` take `merge-sha` (the commit being
   promoted). `pr.yml` passes the PR head to preview a promotion as a dry run.
-- Pushes to `main` run no workflow. The bump is part of the promotion commit, so
+- Pushes to `release` run no workflow. The bump is part of the promotion commit, so
   there's nothing left to do after it.
