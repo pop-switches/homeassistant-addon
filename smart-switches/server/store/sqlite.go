@@ -54,6 +54,37 @@ func Open(ctx context.Context, path string) (*SQLite, error) {
 	return &SQLite{db: db}, nil
 }
 
+// UnmigratedLayouts lists the old switch layouts, as "<switch> (<layout>)",
+// that migration 0004 could not copy into switches_v2 because no device uuid
+// is known for them.
+func (s *SQLite) UnmigratedLayouts(ctx context.Context) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT l.switch_name || ' (' || l.version || ')' AS name
+		FROM layouts l
+		WHERE NOT EXISTS (SELECT 1 FROM switches_v2 v WHERE v.name = l.switch_name || ' (' || l.version || ')')
+		ORDER BY name`)
+	if err != nil {
+		return nil, err
+	}
+
+	var names []string
+
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			rows.Close()
+			return nil, err
+		}
+
+		names = append(names, name)
+	}
+
+	if err := closeRows(rows); err != nil {
+		return nil, err
+	}
+
+	return names, nil
+}
+
 func (s *SQLite) Close() error {
 	return s.db.Close()
 }
