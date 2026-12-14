@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -29,7 +28,6 @@ func (s *server) RegisterListExecutables(api huma.API) {
 }
 
 func (s *server) listExecutables(ctx context.Context, request *struct{}) (*ListExecutablesResponse, error) {
-	fmt.Println("Fetching executables from home assistant...")
 	executables, err := s.ha.ListExecutables()
 	if err != nil {
 		return nil, err

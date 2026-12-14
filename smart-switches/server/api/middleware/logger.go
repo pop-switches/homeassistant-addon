@@ -13,8 +13,6 @@ import (
 )
 
 func Logger(ctx huma.Context, next func(huma.Context)) {
-	fmt.Printf("incoming %s %s request\n", ctx.Method(), ctx.Operation().OperationID)
-
 	// Capture request body for error logging by reading and re-wrapping
 	requestBody, _ := io.ReadAll(ctx.BodyReader())
 
@@ -30,9 +28,6 @@ func Logger(ctx huma.Context, next func(huma.Context)) {
 	}
 
 	next(logger)
-
-	fmt.Printf("%v response for %s\n",
-		logger.status, ctx.Operation().OperationID)
 
 	bodyBytes := bodyBuffer.Bytes()
 	_, err := ctx.BodyWriter().Write(bodyBytes)
