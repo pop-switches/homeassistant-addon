@@ -11,12 +11,12 @@ import {SecurityAuthentication} from '../auth/auth';
 import { Config } from '../models/Config';
 import { ErrorModel } from '../models/ErrorModel';
 import { LayoutDefinition } from '../models/LayoutDefinition';
-import { LayoutInstance } from '../models/LayoutInstance';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
 import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
+import { SwitchV2 } from '../models/SwitchV2';
 
 /**
  * no description
@@ -70,28 +70,20 @@ export class DefaultApiRequestFactory extends BaseAPIRequestFactory {
     }
 
     /**
-     * @param name Name of the switch
-     * @param layout_version Layout version configured on the switch
+     * @param uuid Unique id of the device, case-insensitive
      */
-    public async getSwitch(name: string, layout_version: string, _options?: Configuration): Promise<RequestContext> {
+    public async getSwitchV2(uuid: string, _options?: Configuration): Promise<RequestContext> {
         let _config = _options || this.configuration;
 
-        // verify required parameter 'name' is not null or undefined
-        if (name === null || name === undefined) {
-            throw new RequiredError("DefaultApi", "getSwitch", "name");
-        }
-
-
-        // verify required parameter 'layout_version' is not null or undefined
-        if (layout_version === null || layout_version === undefined) {
-            throw new RequiredError("DefaultApi", "getSwitch", "layout_version");
+        // verify required parameter 'uuid' is not null or undefined
+        if (uuid === null || uuid === undefined) {
+            throw new RequiredError("DefaultApi", "getSwitchV2", "uuid");
         }
 
 
         // Path Params
-        const localVarPath = '/api/switches/{name}/{layout-version}'
-            .replace('{name}', encodeURIComponent(String(name)))
-            .replace('{layout-version}', encodeURIComponent(String(layout_version)));
+        const localVarPath = '/api/switches-v2/{uuid}'
+            .replace('{uuid}', encodeURIComponent(String(uuid)));
 
         // Make Request Context
         const requestContext = _config.baseServer.makeRequestContext(localVarPath, HttpMethod.GET);
@@ -377,16 +369,16 @@ export class DefaultApiResponseProcessor {
      * Unwraps the actual response sent by the server from the response context and deserializes the response content
      * to the expected objects
      *
-     * @params response Response returned by the server for a request to getSwitch
+     * @params response Response returned by the server for a request to getSwitchV2
      * @throws ApiException if the response code was not in [200, 299]
      */
-     public async getSwitchWithHttpInfo(response: ResponseContext): Promise<HttpInfo<LayoutInstance >> {
+     public async getSwitchV2WithHttpInfo(response: ResponseContext): Promise<HttpInfo<SwitchV2 >> {
         const contentType = ObjectSerializer.normalizeMediaType(response.headers["content-type"]);
         if (isCodeInRange("200", response.httpStatusCode)) {
-            const body: LayoutInstance = ObjectSerializer.deserialize(
+            const body: SwitchV2 = ObjectSerializer.deserialize(
                 ObjectSerializer.parse(await response.body.text(), contentType),
-                "LayoutInstance", ""
-            ) as LayoutInstance;
+                "SwitchV2", ""
+            ) as SwitchV2;
             return new HttpInfo(response.httpStatusCode, response.headers, response.body, body);
         }
         if (isCodeInRange("404", response.httpStatusCode)) {
@@ -413,10 +405,10 @@ export class DefaultApiResponseProcessor {
 
         // Work around for missing responses in specification, e.g. for petstore.yaml
         if (response.httpStatusCode >= 200 && response.httpStatusCode <= 299) {
-            const body: LayoutInstance = ObjectSerializer.deserialize(
+            const body: SwitchV2 = ObjectSerializer.deserialize(
                 ObjectSerializer.parse(await response.body.text(), contentType),
-                "LayoutInstance", ""
-            ) as LayoutInstance;
+                "SwitchV2", ""
+            ) as SwitchV2;
             return new HttpInfo(response.httpStatusCode, response.headers, response.body, body);
         }
 
@@ -592,6 +584,20 @@ export class DefaultApiResponseProcessor {
                 "ErrorModel", ""
             ) as ErrorModel;
             throw new ApiException<ErrorModel>(response.httpStatusCode, "Unprocessable Entity", body, response.headers);
+        }
+        if (isCodeInRange("400", response.httpStatusCode)) {
+            const body: ErrorModel = ObjectSerializer.deserialize(
+                ObjectSerializer.parse(await response.body.text(), contentType),
+                "ErrorModel", ""
+            ) as ErrorModel;
+            throw new ApiException<ErrorModel>(response.httpStatusCode, "Bad Request", body, response.headers);
+        }
+        if (isCodeInRange("404", response.httpStatusCode)) {
+            const body: ErrorModel = ObjectSerializer.deserialize(
+                ObjectSerializer.parse(await response.body.text(), contentType),
+                "ErrorModel", ""
+            ) as ErrorModel;
+            throw new ApiException<ErrorModel>(response.httpStatusCode, "Not Found", body, response.headers);
         }
         if (isCodeInRange("500", response.httpStatusCode)) {
             const body: ErrorModel = ObjectSerializer.deserialize(

@@ -1,17 +1,20 @@
 import * as React from "react"
 import { navigate } from "gatsby"
 import type { PageProps } from "gatsby"
+import { Text } from "@radix-ui/themes"
 
-import { homePath } from "../components/page-shell"
-import LayoutView from "../components/views/layout-view"
+import { homePath, switchPath } from "../components/page-shell"
+import SwitchView from "../components/views/switch-view"
 import NotFound from "../components/blocks/not-found"
 import PageShell from "../components/page-shell"
+import { useConfig } from "../components/config-context"
+import { findByLegacyName } from "../lib/switches-v2"
 
 // Prefix the site is served under (the Home Assistant ingress path, or nothing)
 declare const __PATH_PREFIX__: string | undefined
 
-// Splits /<prefix>/switches/<name>/layouts/<layout> into its decoded segments. Parsed from the
-// raw pathname so an encoded "/" inside a name isn't mistaken for a separator.
+// Splits /<prefix>/switches/<uuid> into its decoded segments. Parsed from the raw pathname so
+// an encoded "/" inside a segment isn't mistaken for a separator.
 function routeSegments(pathname: string): string[] {
   const prefix = (typeof __PATH_PREFIX__ !== "undefined" ? __PATH_PREFIX__ : "").replace(/\/$/, "")
   const rest = pathname.startsWith(prefix) ? pathname.slice(prefix.length) : pathname
@@ -23,27 +26,50 @@ function routeSegments(pathname: string): string[] {
     .map(decodeURIComponent)
 }
 
+const NotFoundPage: React.FC = () => (
+  <PageShell title="Not found" backTo={homePath()} backLabel="Back to switches">
+    <NotFound what="This page" backTo={homePath()} backLabel="Back to switches" />
+  </PageShell>
+)
+
+// Old links were /switches/<name>/layouts/<layout>. The server migrated each of those pairs to
+// one switch named "<name> (<layout>)", so send them to that switch's page.
+const LegacyRedirect: React.FC<{ switchName: string, layout: string }> = ({ switchName, layout }) => {
+  const { config, loading, error } = useConfig()
+  const target = findByLegacyName(config, switchName, layout)
+
+  React.useEffect(() => {
+    if (target) navigate(switchPath(target.uuid), { replace: true })
+  }, [target])
+
+  if (target) return null
+  if (loading) return <PageShell title="Switch" backTo={homePath()} backLabel="Back to switches"><Text size="2" color="gray">Loading…</Text></PageShell>
+  if (error) return <PageShell title="Switch" backTo={homePath()} backLabel="Back to switches"><Text size="2" color="red">Failed to load: {error}</Text></PageShell>
+
+  return <NotFoundPage />
+}
+
 // Client-only route (see gatsby-node.js) covering /switches/*
 const SwitchesRoute: React.FC<PageProps> = ({ location }) => {
   const segments = routeSegments(location.pathname)
 
-  // Switches no longer have a page of their own: /switches/ and /switches/<name> go home
-  const redirect = segments.length <= 1
+  // /switches/ has no page of its own
+  const redirect = segments.length === 0
   React.useEffect(() => {
     if (redirect) navigate(homePath(), { replace: true })
   }, [redirect])
 
   if (redirect) return null
 
-  if (segments.length === 3 && segments[1] === "layouts") {
-    return <LayoutView switchName={segments[0]} layoutName={segments[2]} />
+  if (segments.length === 1) {
+    return <SwitchView uuid={segments[0]} />
   }
 
-  return (
-    <PageShell title="Not found" backTo={homePath()} backLabel="Back to switches">
-      <NotFound what="This page" backTo={homePath()} backLabel="Back to switches" />
-    </PageShell>
-  )
+  if (segments.length === 3 && segments[1] === "layouts") {
+    return <LegacyRedirect switchName={segments[0]} layout={segments[2]} />
+  }
+
+  return <NotFoundPage />
 }
 
 export default SwitchesRoute

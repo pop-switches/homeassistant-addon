@@ -75,6 +75,8 @@ func TestMigration0004(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { st.Close() })
 
+	require.Contains(t, st.AppliedMigrations(), 4)
+
 	type row struct {
 		UUID, Name, Layout string
 		Flipped            bool

@@ -32,7 +32,7 @@ func TestPostMetadata(t *testing.T) {
 			SwitchName:      "living-room",
 			FirmwareVersion: "v1.2.3",
 			Layout:          "v4",
-			DeviceUUID:      "e6614103e7a5a437",
+			DeviceUUID:      "E6614103E7A5A437",
 			LastSeen:        now,
 		}).Return(nil).Once()
 

@@ -6,6 +6,7 @@ import ButtonIcon from '../inputs/button-icon';
 import ExecutablePicker from '../inputs/executable-picker';
 import AreaPicker from '../inputs/area-picker';
 import { DefaultApi, Config, Area } from '../../api';
+import NameInput from './name-input';
 import { ButtonsByLayout } from '../../api/convenience';
 import SwitchLayout from '../switch/switch-layout';
 import { getGeometry } from '../switch/geometry';
@@ -36,8 +37,7 @@ export type LayoutEditorProps = {
     api: DefaultApi,
     areas?: Area[],
     config?: Config,
-    currentSwitch?: string,
-    currentLayout?: string,
+    currentUuid?: string,
     onUpdate: (latestConfig: Config) => Promise<void>,
 }
 
@@ -50,33 +50,36 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
       document.getElementById(rowDomId(selected))?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     }, [selected])
 
-    if (!props.config || !props.currentSwitch || !props.currentLayout) {
+    if (!props.config || !props.currentUuid) {
         return <div style={styles.flexRow} />
     }
 
-    const currentSwitch = props.config.switches[props.currentSwitch]
-    const currentLayout = currentSwitch?.layouts[props.currentLayout];
+    const currentSwitch = props.config.switchesV2[props.currentUuid]
 
-    if (currentSwitch == undefined || currentLayout == undefined) {
+    if (currentSwitch == undefined) {
         return <div style={styles.flexRow} />
     }
 
-    const onUpdate = async () => {
-      if (!props.currentLayout) return
+    const layoutVersion = currentSwitch.layoutVersion
 
-      currentSwitch.layouts[props.currentLayout] = currentLayout
-
+    // Saves the config with `next` in place of the current switch. Edits other than renaming
+    // mutate currentSwitch in place; a rename passes a copy, so a rejected name (they must be
+    // unique) is never left in the shared config.
+    const onUpdate = async (next: typeof currentSwitch = currentSwitch) => {
       return props.onUpdate({
-        switches: {
-          ...(props.config?.switches ?? {}),
-          [props.currentSwitch as string]: currentSwitch,
+        ...props.config,
+        switchesV2: {
+          ...(props.config?.switchesV2 ?? {}),
+          [next.uuid]: next,
         }
       })
     }
 
-    const canFlip = ButtonsByLayout[props.currentLayout].includes('flipped');
+    const buttonsOfLayout = ButtonsByLayout[layoutVersion] ?? []
 
-    const basicButtons = ButtonsByLayout[props.currentLayout]
+    const canFlip = buttonsOfLayout.includes('flipped');
+
+    const basicButtons = buttonsOfLayout
       .filter(button => button != 'flipped')
       .sort((a, b): number => {
         // Handle the equal condition right away
@@ -104,7 +107,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
 
     // Buttons with no command are "none": they aren't stored, so selecting one saves nothing
     const configuredButtons = Object.fromEntries(
-      Object.entries(currentLayout.buttons).filter(([, command]) => command?.cmd),
+      Object.entries(currentSwitch.buttons).filter(([, command]) => command?.cmd),
     )
 
     const row = (key: string, title: React.ReactNode, accessory: React.ReactNode) => (
@@ -134,8 +137,8 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
           value={{ r, g, b }}
           disabled={!command}
           onChange={({ r, g, b }) => {
-            ensureButton(currentLayout.buttons, key)
-            currentLayout.buttons[key].color = [r, g, b]
+            ensureButton(currentSwitch.buttons, key)
+            currentSwitch.buttons[key].color = [r, g, b]
 
             return onUpdate()
           }}
@@ -145,11 +148,11 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
           api={props.api}
           onPick={async picked => {
             if (picked) {
-              ensureButton(currentLayout.buttons, key)
-              currentLayout.buttons[key].cmd = picked.entityId
-            } else if (currentLayout.buttons[key]) {
+              ensureButton(currentSwitch.buttons, key)
+              currentSwitch.buttons[key].cmd = picked.entityId
+            } else if (currentSwitch.buttons[key]) {
               // "none" removes the button rather than storing an empty command
-              delete currentLayout.buttons[key]
+              delete currentSwitch.buttons[key]
             } else {
               return
             }
@@ -162,9 +165,10 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
           onClick={() => {
             props.api
               .press({
-                _switch: props.currentSwitch as string,
-                layout: props.currentLayout as string,
+                _switch: currentSwitch.name,
+                layout: layoutVersion,
                 key,
+                uuid: currentSwitch.uuid,
               })
               .catch(err => {
                 console.error(err)
@@ -178,21 +182,27 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
 
     return (
         <div style={{ ...styles.flexRow, flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
-          {getGeometry(props.currentLayout) && (
+          {getGeometry(layoutVersion) && (
             <SwitchLayout
-              version={props.currentLayout}
+              version={layoutVersion}
               buttons={configuredButtons}
               selected={selected}
               onSelect={setSelected}
             />
           )}
           <div style={{ display: 'flex', flexDirection: 'column', width: 400, maxWidth: '100%' }}>
-            <Text size="1" color="gray" weight="bold" style={styles.caption}>Layout</Text>
+            <Text size="1" color="gray" weight="bold" style={styles.caption}>Switch</Text>
+            {row('name', 'Name', <NameInput
+              value={currentSwitch.name}
+              onCommit={name => onUpdate({ ...currentSwitch, name })}
+            />)}
+            {row('layout', 'Layout', <Text size="2" color="gray">{layoutVersion}</Text>)}
+            {row('uuid', 'Device id', <Text size="2" color="gray">{currentSwitch.uuid}</Text>)}
             {row('area', 'Area', <AreaPicker
               areas={props.areas}
-              value={currentLayout.areaId}
+              value={currentSwitch.areaId}
               onChange={areaId => {
-                currentLayout.areaId = areaId
+                currentSwitch.areaId = areaId
                 return onUpdate()
               }}
             />)}
@@ -200,10 +210,10 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
               ? <>
               {
                 row('flipped', 'Flipped?', <Switch
-                  checked={canFlip ? !!(currentLayout as { flipped?: boolean }).flipped : false}
+                  checked={canFlip ? currentSwitch.flipped : false}
                   onCheckedChange={checked => {
                     if (canFlip) {
-                      (currentLayout as { flipped?: boolean }).flipped = checked
+                      currentSwitch.flipped = checked
                       return onUpdate()
                     }
                   }} 

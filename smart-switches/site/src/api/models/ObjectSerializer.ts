@@ -5,13 +5,12 @@ export * from '../models/ErrorDetail';
 export * from '../models/ErrorModel';
 export * from '../models/Executable';
 export * from '../models/LayoutDefinition';
-export * from '../models/LayoutInstance';
 export * from '../models/ListAreasResponseBody';
 export * from '../models/ListExecutablesResponseBody';
 export * from '../models/PingResponseBody';
 export * from '../models/PostMetadataRequestBody';
 export * from '../models/PostPressRequestBody';
-export * from '../models/Switch';
+export * from '../models/SwitchV2';
 
 import { Area } from '../models/Area';
 import { Command } from '../models/Command';
@@ -20,13 +19,12 @@ import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
 import { LayoutDefinition } from '../models/LayoutDefinition';
-import { LayoutInstance } from '../models/LayoutInstance';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
 import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
-import { Switch } from '../models/Switch';
+import { SwitchV2 } from '../models/SwitchV2';
 
 /* tslint:disable:no-unused-variable */
 let primitives = [
@@ -51,13 +49,12 @@ let typeMap: {[index: string]: any} = {
     "ErrorModel": ErrorModel,
     "Executable": Executable,
     "LayoutDefinition": LayoutDefinition,
-    "LayoutInstance": LayoutInstance,
     "ListAreasResponseBody": ListAreasResponseBody,
     "ListExecutablesResponseBody": ListExecutablesResponseBody,
     "PingResponseBody": PingResponseBody,
     "PostMetadataRequestBody": PostMetadataRequestBody,
     "PostPressRequestBody": PostPressRequestBody,
-    "Switch": Switch,
+    "SwitchV2": SwitchV2,
 }
 
 type MimeTypeDescriptor = {

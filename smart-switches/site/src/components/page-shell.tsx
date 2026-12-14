@@ -10,9 +10,7 @@ import PopswitchIcon from "./popswitch-icon"
 // (src/pages/switches.tsx), so there is no built page per switch; the Go server falls back
 // to that page for these paths (see server/api/site.go).
 export const homePath = () => "/"
-export const switchPath = (name: string) => `/switches/${encodeURIComponent(name)}`
-export const layoutPath = (name: string, layout: string) =>
-  `${switchPath(name)}/layouts/${encodeURIComponent(layout)}`
+export const switchPath = (uuid: string) => `/switches/${encodeURIComponent(uuid)}`
 
 // Match the title of Home Assistant's top app bar (--ha-font-size-xl / --ha-font-weight-normal,
 // copied from HA by static/ha-theme.js). Fallbacks are HA's own values (20px / 400).

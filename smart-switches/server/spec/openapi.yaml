@@ -47,12 +47,12 @@ components:
           format: uri
           readOnly: true
           type: string
-        switches:
+        switchesV2:
           additionalProperties:
-            $ref: '#/components/schemas/Switch'
+            $ref: '#/components/schemas/SwitchV2'
           type: object
       required:
-        - switches
+        - switchesV2
       type: object
     ErrorDetail:
       additionalProperties: false
@@ -144,31 +144,6 @@ components:
         - Version
         - Description
         - Buttons
-      type: object
-    LayoutInstance:
-      additionalProperties: false
-      properties:
-        $schema:
-          description: A URL to the JSON Schema for this object.
-          examples:
-            - https://example.com/api/schemas/LayoutInstance.json
-          format: uri
-          readOnly: true
-          type: string
-        areaId:
-          type: string
-        buttons:
-          additionalProperties:
-            $ref: '#/components/schemas/Command'
-          type: object
-        flipped:
-          type: boolean
-        version:
-          type: string
-      required:
-        - version
-        - buttons
-        - flipped
       type: object
     ListAreasResponseBody:
       additionalProperties: false
@@ -277,7 +252,7 @@ components:
         switch:
           type: string
         uuid:
-          description: Unique id of the device that sent the press. Optional; older firmware does not send it
+          description: Unique id of the device that sent the press, case-insensitive. Presses are routed by it. Optional for older firmware, which is routed by switch name and layout instead (deprecated)
           examples:
             - e6614103e7a5a437
           type: string
@@ -286,15 +261,43 @@ components:
         - key
         - layout
       type: object
-    Switch:
+    SwitchV2:
       additionalProperties: false
       properties:
-        layouts:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/api/schemas/SwitchV2.json
+          format: uri
+          readOnly: true
+          type: string
+        areaId:
+          type: string
+        buttons:
           additionalProperties:
-            $ref: '#/components/schemas/LayoutInstance'
+            $ref: '#/components/schemas/Command'
           type: object
+        flipped:
+          type: boolean
+        layoutVersion:
+          type: string
+        name:
+          description: Unique name of the switch
+          examples:
+            - Living room (v9)
+          minLength: 1
+          type: string
+        uuid:
+          description: Unique id of the device, uppercase hex
+          examples:
+            - E6614103E7A5A437
+          type: string
       required:
-        - layouts
+        - uuid
+        - name
+        - layoutVersion
+        - flipped
+        - buttons
       type: object
 info:
   title: Smart Switches
@@ -455,6 +458,18 @@ paths:
             application/json:
               schema: {}
           description: OK
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Bad Request
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Not Found
         "422":
           content:
             application/problem+json:
@@ -467,30 +482,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorModel'
           description: Internal Server Error
-  /api/switches/{name}/{layout-version}:
+  /api/switches-v2/{uuid}:
     get:
-      operationId: get-switch
+      operationId: get-switch-v2
       parameters:
-        - description: Name of the switch
+        - description: Unique id of the device, case-insensitive
+          example: E6614103E7A5A437
           in: path
-          name: name
+          name: uuid
           required: true
           schema:
-            description: Name of the switch
-            type: string
-        - description: Layout version configured on the switch
-          in: path
-          name: layout-version
-          required: true
-          schema:
-            description: Layout version configured on the switch
+            description: Unique id of the device, case-insensitive
+            examples:
+              - E6614103E7A5A437
             type: string
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LayoutInstance'
+                $ref: '#/components/schemas/SwitchV2'
           description: OK
         "404":
           content:

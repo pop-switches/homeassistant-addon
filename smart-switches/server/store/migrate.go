@@ -63,11 +63,12 @@ func loadMigrations() ([]migration, error) {
 
 // migrate applies every embedded migration that has not been applied yet. Each
 // migration runs in its own transaction, so a failure leaves the database at
-// the last successfully applied version. Migrations are forward-only.
-func migrate(ctx context.Context, db *sql.DB) error {
+// the last successfully applied version. Migrations are forward-only. It
+// returns the versions it applied.
+func migrate(ctx context.Context, db *sql.DB) ([]int, error) {
 	migrations, err := loadMigrations()
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	_, err = db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -76,32 +77,32 @@ func migrate(ctx context.Context, db *sql.DB) error {
 		applied_at TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
 	)`)
 	if err != nil {
-		return fmt.Errorf("create schema_migrations: %w", err)
+		return nil, fmt.Errorf("create schema_migrations: %w", err)
 	}
 
 	applied := map[int]bool{}
 
 	rows, err := db.QueryContext(ctx, `SELECT version FROM schema_migrations`)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	for rows.Next() {
 		var v int
 		if err := rows.Scan(&v); err != nil {
 			rows.Close()
-			return err
+			return nil, err
 		}
 
 		applied[v] = true
 	}
 
 	if err := rows.Close(); err != nil {
-		return err
+		return nil, err
 	}
 
 	if err := rows.Err(); err != nil {
-		return err
+		return nil, err
 	}
 
 	// Refuse to run against a database written by a newer build.
@@ -112,9 +113,11 @@ func migrate(ctx context.Context, db *sql.DB) error {
 
 	for v := range applied {
 		if !known[v] {
-			return fmt.Errorf("database schema version %d is newer than this build supports", v)
+			return nil, fmt.Errorf("database schema version %d is newer than this build supports", v)
 		}
 	}
+
+	var ran []int
 
 	for _, m := range migrations {
 		if applied[m.version] {
@@ -122,11 +125,13 @@ func migrate(ctx context.Context, db *sql.DB) error {
 		}
 
 		if err := applyMigration(ctx, db, m); err != nil {
-			return fmt.Errorf("apply migration %s: %w", m.name, err)
+			return nil, fmt.Errorf("apply migration %s: %w", m.name, err)
 		}
+
+		ran = append(ran, m.version)
 	}
 
-	return nil
+	return ran, nil
 }
 
 func applyMigration(ctx context.Context, db *sql.DB, m migration) error {

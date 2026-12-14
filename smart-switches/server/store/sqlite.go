@@ -18,6 +18,9 @@ import (
 // SQLite is a Store backed by a single SQLite database file.
 type SQLite struct {
 	db *sql.DB
+
+	// applied is the versions of the migrations that Open just applied.
+	applied []int
 }
 
 var _ Store = (*SQLite)(nil)
@@ -46,12 +49,19 @@ func Open(ctx context.Context, path string) (*SQLite, error) {
 		return nil, fmt.Errorf("open database %q: %w", path, err)
 	}
 
-	if err := migrate(ctx, db); err != nil {
+	applied, err := migrate(ctx, db)
+	if err != nil {
 		db.Close()
 		return nil, err
 	}
 
-	return &SQLite{db: db}, nil
+	return &SQLite{db: db, applied: applied}, nil
+}
+
+// AppliedMigrations returns the versions of the migrations that Open applied,
+// in order; empty when the database was already up to date.
+func (s *SQLite) AppliedMigrations() []int {
+	return s.applied
 }
 
 // UnmigratedLayouts lists the old switch layouts, as "<switch> (<layout>)",
@@ -98,66 +108,43 @@ func (s *SQLite) GetConfig(ctx context.Context) (*config.Config, error) {
 
 	cfg := config.NewDefaultConfig()
 
-	rows, err := tx.QueryContext(ctx, `SELECT name FROM switches`)
-	if err != nil {
-		return nil, err
-	}
-
-	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
-			rows.Close()
-			return nil, err
-		}
-
-		cfg.Switches[name] = model.Switch{Layouts: map[model.LayoutVersion]model.LayoutInstance{}}
-	}
-
-	if err := closeRows(rows); err != nil {
-		return nil, err
-	}
-
-	rows, err = tx.QueryContext(ctx, `SELECT switch_name, version, flipped, area_id FROM layouts`)
+	rows, err := tx.QueryContext(ctx, `SELECT uuid, name, layout_version, flipped, area_id FROM switches_v2`)
 	if err != nil {
 		return nil, err
 	}
 
 	for rows.Next() {
 		var (
-			name, version string
-			flipped       bool
-			areaID        sql.NullString
+			sw     model.SwitchV2
+			areaID sql.NullString
 		)
 
-		if err := rows.Scan(&name, &version, &flipped, &areaID); err != nil {
+		if err := rows.Scan(&sw.UUID, &sw.Name, &sw.LayoutVersion, &sw.Flipped, &areaID); err != nil {
 			rows.Close()
 			return nil, err
 		}
 
-		cfg.Switches[name].Layouts[model.LayoutVersion(version)] = model.LayoutInstance{
-			AreaID:  nullStringPtr(areaID),
-			Version: model.LayoutVersion(version),
-			Buttons: map[string]model.Command{},
-			Flipped: flipped,
-		}
+		sw.AreaID = nullStringPtr(areaID)
+		sw.Buttons = map[string]model.Command{}
+		cfg.SwitchesV2[sw.UUID] = sw
 	}
 
 	if err := closeRows(rows); err != nil {
 		return nil, err
 	}
 
-	rows, err = tx.QueryContext(ctx, `SELECT switch_name, layout_version, key, cmd, color FROM buttons`)
+	rows, err = tx.QueryContext(ctx, `SELECT switch_uuid, key, cmd, color FROM switches_v2_buttons`)
 	if err != nil {
 		return nil, err
 	}
 
 	for rows.Next() {
 		var (
-			name, version, key, cmd string
-			color                   sql.NullString
+			uuid, key, cmd string
+			color          sql.NullString
 		)
 
-		if err := rows.Scan(&name, &version, &key, &cmd, &color); err != nil {
+		if err := rows.Scan(&uuid, &key, &cmd, &color); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -168,7 +155,7 @@ func (s *SQLite) GetConfig(ctx context.Context) (*config.Config, error) {
 			return nil, err
 		}
 
-		cfg.Switches[name].Layouts[model.LayoutVersion(version)].Buttons[key] = command
+		cfg.SwitchesV2[uuid].Buttons[key] = command
 	}
 
 	if err := closeRows(rows); err != nil {
@@ -179,6 +166,10 @@ func (s *SQLite) GetConfig(ctx context.Context) (*config.Config, error) {
 }
 
 func (s *SQLite) ReplaceConfig(ctx context.Context, cfg *config.Config) error {
+	if err := cfg.Normalize(); err != nil {
+		return err
+	}
+
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -193,42 +184,36 @@ func (s *SQLite) ReplaceConfig(ctx context.Context, cfg *config.Config) error {
 }
 
 func replaceConfig(ctx context.Context, tx *sql.Tx, cfg *config.Config) error {
-	// Cascades remove layouts and buttons.
-	if _, err := tx.ExecContext(ctx, `DELETE FROM switches`); err != nil {
+	// Cascades remove buttons.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM switches_v2`); err != nil {
 		return err
 	}
 
-	for name, sw := range cfg.Switches {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO switches (name) VALUES (?)`, name); err != nil {
-			return fmt.Errorf("insert switch %q: %w", name, err)
+	for uuid, sw := range cfg.SwitchesV2 {
+		if _, err := tx.ExecContext(ctx,
+			`INSERT INTO switches_v2 (uuid, name, layout_version, flipped, area_id) VALUES (?, ?, ?, ?, ?)`,
+			uuid, sw.Name, string(sw.LayoutVersion), sw.Flipped, sw.AreaID,
+		); err != nil {
+			return fmt.Errorf("insert switch %q: %w", uuid, err)
 		}
 
-		for version, layout := range sw.Layouts {
-			if _, err := tx.ExecContext(ctx,
-				`INSERT INTO layouts (switch_name, version, flipped, area_id) VALUES (?, ?, ?, ?)`,
-				name, string(version), layout.Flipped, layout.AreaID,
-			); err != nil {
-				return fmt.Errorf("insert layout %q/%q: %w", name, version, err)
+		for key, cmd := range sw.Buttons {
+			var color any
+
+			if cmd.Color != nil {
+				b, err := json.Marshal(cmd.Color)
+				if err != nil {
+					return err
+				}
+
+				color = string(b)
 			}
 
-			for key, cmd := range layout.Buttons {
-				var color any
-
-				if cmd.Color != nil {
-					b, err := json.Marshal(cmd.Color)
-					if err != nil {
-						return err
-					}
-
-					color = string(b)
-				}
-
-				if _, err := tx.ExecContext(ctx,
-					`INSERT INTO buttons (switch_name, layout_version, key, cmd, color) VALUES (?, ?, ?, ?, ?)`,
-					name, string(version), key, cmd.Cmd, color,
-				); err != nil {
-					return fmt.Errorf("insert button %q/%q/%q: %w", name, version, key, err)
-				}
+			if _, err := tx.ExecContext(ctx,
+				`INSERT INTO switches_v2_buttons (switch_uuid, key, cmd, color) VALUES (?, ?, ?, ?)`,
+				uuid, key, cmd.Cmd, color,
+			); err != nil {
+				return fmt.Errorf("insert button %q/%q: %w", uuid, key, err)
 			}
 		}
 	}
@@ -236,15 +221,27 @@ func replaceConfig(ctx context.Context, tx *sql.Tx, cfg *config.Config) error {
 	return nil
 }
 
-func (s *SQLite) GetSwitchLayout(ctx context.Context, switchName string, version model.LayoutVersion) (*model.LayoutInstance, error) {
-	layout, err := s.layout(ctx, switchName, version)
+func (s *SQLite) GetSwitch(ctx context.Context, uuid string) (*model.SwitchV2, error) {
+	uuid = config.NormalizeUUID(uuid)
+	sw := &model.SwitchV2{UUID: uuid, Buttons: map[string]model.Command{}}
+
+	var areaID sql.NullString
+
+	err := s.db.QueryRowContext(ctx,
+		`SELECT name, layout_version, flipped, area_id FROM switches_v2 WHERE uuid = ?`,
+		uuid).Scan(&sw.Name, &sw.LayoutVersion, &sw.Flipped, &areaID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("%w: uuid %q", ErrSwitchNotFound, uuid)
+	}
+
 	if err != nil {
 		return nil, err
 	}
 
+	sw.AreaID = nullStringPtr(areaID)
+
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT key, cmd, color FROM buttons WHERE switch_name = ? AND layout_version = ?`,
-		switchName, string(version))
+		`SELECT key, cmd, color FROM switches_v2_buttons WHERE switch_uuid = ?`, uuid)
 	if err != nil {
 		return nil, err
 	}
@@ -266,20 +263,28 @@ func (s *SQLite) GetSwitchLayout(ctx context.Context, switchName string, version
 			return nil, err
 		}
 
-		layout.Buttons[key] = command
+		sw.Buttons[key] = command
 	}
 
 	if err := closeRows(rows); err != nil {
 		return nil, err
 	}
 
-	return layout, nil
+	return sw, nil
 }
 
-func (s *SQLite) GetCommand(ctx context.Context, switchName string, version model.LayoutVersion, key string) (*model.Command, error) {
-	// Distinguish missing switch / layout / button for precise errors.
-	if _, err := s.layout(ctx, switchName, version); err != nil {
+func (s *SQLite) GetCommandByUUID(ctx context.Context, uuid, key string) (*model.Command, error) {
+	uuid = config.NormalizeUUID(uuid)
+
+	var exists bool
+
+	err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM switches_v2 WHERE uuid = ?)`, uuid).Scan(&exists)
+	if err != nil {
 		return nil, err
+	}
+
+	if !exists {
+		return nil, fmt.Errorf("%w: uuid %q", ErrSwitchNotFound, uuid)
 	}
 
 	var (
@@ -287,11 +292,11 @@ func (s *SQLite) GetCommand(ctx context.Context, switchName string, version mode
 		color sql.NullString
 	)
 
-	err := s.db.QueryRowContext(ctx,
-		`SELECT cmd, color FROM buttons WHERE switch_name = ? AND layout_version = ? AND key = ?`,
-		switchName, string(version), key).Scan(&cmd, &color)
+	err = s.db.QueryRowContext(ctx,
+		`SELECT cmd, color FROM switches_v2_buttons WHERE switch_uuid = ? AND key = ?`,
+		uuid, key).Scan(&cmd, &color)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, fmt.Errorf("%w: %q for layout %q", ErrCommandNotFound, key, string(version))
+		return nil, fmt.Errorf("%w: %q for switch %q", ErrCommandNotFound, key, uuid)
 	}
 
 	if err != nil {
@@ -304,6 +309,25 @@ func (s *SQLite) GetCommand(ctx context.Context, switchName string, version mode
 	}
 
 	return &command, nil
+}
+
+func (s *SQLite) GetCommandByName(ctx context.Context, switchName string, version model.LayoutVersion, key string) (*model.Command, error) {
+	var uuid string
+
+	// Migrated switches are named "<switch> (<layout>)"; the column compares
+	// case-insensitively.
+	name := fmt.Sprintf("%s (%s)", switchName, string(version))
+
+	err := s.db.QueryRowContext(ctx, `SELECT uuid FROM switches_v2 WHERE name = ?`, name).Scan(&uuid)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("%w: %q", ErrSwitchNotFound, name)
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return s.GetCommandByUUID(ctx, uuid, key)
 }
 
 func (s *SQLite) UpsertSwitchMetadata(ctx context.Context, md model.SwitchMetadata) error {
@@ -343,39 +367,6 @@ func (s *SQLite) GetSwitchMetadata(ctx context.Context, switchName string) (*mod
 	}
 
 	return &md, nil
-}
-
-// layout returns the layout with an empty button map.
-func (s *SQLite) layout(ctx context.Context, switchName string, version model.LayoutVersion) (*model.LayoutInstance, error) {
-	var exists bool
-
-	err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM switches WHERE name = ?)`, switchName).Scan(&exists)
-	if err != nil {
-		return nil, err
-	}
-
-	if !exists {
-		return nil, fmt.Errorf("%w: %q", ErrSwitchNotFound, switchName)
-	}
-
-	layout := &model.LayoutInstance{Version: version, Buttons: map[string]model.Command{}}
-
-	var areaID sql.NullString
-
-	err = s.db.QueryRowContext(ctx,
-		`SELECT flipped, area_id FROM layouts WHERE switch_name = ? AND version = ?`,
-		switchName, string(version)).Scan(&layout.Flipped, &areaID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, fmt.Errorf("%w: %q for switch %q", ErrLayoutNotFound, string(version), switchName)
-	}
-
-	if err != nil {
-		return nil, err
-	}
-
-	layout.AreaID = nullStringPtr(areaID)
-
-	return layout, nil
 }
 
 func nullStringPtr(s sql.NullString) *string {

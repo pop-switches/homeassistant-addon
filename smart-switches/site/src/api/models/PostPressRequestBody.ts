@@ -21,7 +21,7 @@ export class PostPressRequestBody {
     'layout': string;
     '_switch': string;
     /**
-    * Unique id of the device that sent the press. Optional; older firmware does not send it
+    * Unique id of the device that sent the press, case-insensitive. Presses are routed by it. Optional for older firmware, which is routed by switch name and layout instead (deprecated)
     */
     'uuid'?: string;
 

@@ -34,7 +34,7 @@ export const ConfigProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       .then(() => api.getConfig())
       .then(response => {
         if (cancelled) return
-        setConfig({ ...response, switches: response.switches ?? {} })
+        setConfig({ ...response, switchesV2: response.switchesV2 ?? {} })
       })
       .catch(err => {
         console.error(err)
@@ -59,7 +59,7 @@ export const ConfigProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const saveConfig = React.useCallback(async (next: Config) => {
     const saved = await api.putConfig(next)
     // New object so consumers re-render even when callers mutated the config in place
-    setConfig({ ...saved, switches: saved.switches ?? {} })
+    setConfig({ ...saved, switchesV2: saved.switchesV2 ?? {} })
     return saved
   }, [api])
 

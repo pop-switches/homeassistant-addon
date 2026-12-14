@@ -13,7 +13,7 @@
 import { Command } from '../models/Command';
 import { HttpFile } from '../http/http';
 
-export class LayoutInstance {
+export class SwitchV2 {
     /**
     * A URL to the JSON Schema for this object.
     */
@@ -21,7 +21,15 @@ export class LayoutInstance {
     'areaId'?: string;
     'buttons': { [key: string]: Command; };
     'flipped': boolean;
-    'version': string;
+    'layoutVersion': string;
+    /**
+    * Unique name of the switch
+    */
+    'name': string;
+    /**
+    * Unique id of the device, uppercase hex
+    */
+    'uuid': string;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -53,14 +61,26 @@ export class LayoutInstance {
             "format": ""
         },
         {
-            "name": "version",
-            "baseName": "version",
+            "name": "layoutVersion",
+            "baseName": "layoutVersion",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "name",
+            "baseName": "name",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "uuid",
+            "baseName": "uuid",
             "type": "string",
             "format": ""
         }    ];
 
     static getAttributeTypeMap() {
-        return LayoutInstance.attributeTypeMap;
+        return SwitchV2.attributeTypeMap;
     }
 
     public constructor() {

@@ -19,14 +19,13 @@ models/ErrorDetail.ts
 models/ErrorModel.ts
 models/Executable.ts
 models/LayoutDefinition.ts
-models/LayoutInstance.ts
 models/ListAreasResponseBody.ts
 models/ListExecutablesResponseBody.ts
 models/ObjectSerializer.ts
 models/PingResponseBody.ts
 models/PostMetadataRequestBody.ts
 models/PostPressRequestBody.ts
-models/Switch.ts
+models/SwitchV2.ts
 models/all.ts
 package.json
 rxjsStub.ts
