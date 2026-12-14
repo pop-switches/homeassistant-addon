@@ -48,6 +48,8 @@ func (s *MockServer) setupServer() {
 
 	// Auto-register all endpoints
 	huma.AutoRegister(s.api, s)
+
+	s.router.Get(wsPath, s.handleWebsocket)
 }
 
 // Start starts the mock server
