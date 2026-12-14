@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/pop-switches/homeassistant-addon/smart-switches/model"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/store"
 )
 
@@ -21,7 +20,7 @@ type PostPressRequestBody struct {
 	Switch string `json:"switch"`
 	Key    string `json:"key"`
 	Layout string `json:"layout"`
-	UUID   string `json:"uuid,omitempty" example:"e6614103e7a5a437" doc:"Unique id of the device that sent the press, case-insensitive. Presses are routed by it. Optional for older firmware, which is routed by switch name and layout instead (deprecated)"`
+	UUID   string `json:"uuid" minLength:"1" example:"E6614103E7A5A437" doc:"Unique id of the device that sent the press, case-insensitive. Presses are routed by it"`
 }
 
 type PostPressResponse struct {
@@ -36,30 +35,21 @@ func (s *server) RegisterPostPress(api huma.API) {
 		Errors: []int{
 			http.StatusBadRequest,
 			http.StatusNotFound,
+			http.StatusUnprocessableEntity,
 			http.StatusInternalServerError,
 		},
 	}, s.postPress)
 }
 
 func (s *server) postPress(ctx context.Context, req *PostPressRequest) (*PostPressResponse, error) {
-	var (
-		command *model.Command
-		err     error
-	)
+	uuid := strings.TrimSpace(req.Body.UUID)
+	if uuid == "" {
+		return nil, huma.Error422UnprocessableEntity("uuid must not be empty")
+	}
 
-	if uuid := strings.TrimSpace(req.Body.UUID); uuid != "" {
-		command, err = s.store.GetCommandByUUID(ctx, uuid, req.Body.Key)
-		if errors.Is(err, store.ErrSwitchNotFound) {
-			return nil, huma.Error404NotFound(fmt.Sprintf("No switch with uuid %q", uuid))
-		}
-	} else {
-		// Firmware that predates the uuid field. Deprecated.
-		fmt.Printf("Press from %q (%s) has no uuid; resolving by name. Update the firmware.\n", req.Body.Switch, req.Body.Layout)
-
-		command, err = s.store.GetCommandByName(ctx, req.Body.Switch, model.LayoutVersion(req.Body.Layout), req.Body.Key)
-		if errors.Is(err, store.ErrSwitchNotFound) {
-			return nil, huma.Error404NotFound(fmt.Sprintf("No switch named %q with layout %q", req.Body.Switch, req.Body.Layout))
-		}
+	command, err := s.store.GetCommandByUUID(ctx, uuid, req.Body.Key)
+	if errors.Is(err, store.ErrSwitchNotFound) {
+		return nil, huma.Error404NotFound(fmt.Sprintf("No switch with uuid %q", uuid))
 	}
 
 	if errors.Is(err, store.ErrCommandNotFound) {

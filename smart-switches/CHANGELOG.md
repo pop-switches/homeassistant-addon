@@ -1,3 +1,3 @@
-# v0.0.104
- * [`ba99876`](https://github.com/pop-switches/homeassistant-addon/commit/ba99876) feat: Route button presses by device uuid (switches_v2) (#58)
+# v0.0.114
+ * [`34fc095`](https://github.com/pop-switches/homeassistant-addon/commit/34fc095) Remove the name-and-layout press fallback (#65)
 
