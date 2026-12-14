@@ -64,12 +64,12 @@ func (s *SQLite) AppliedMigrations() []int {
 	return s.applied
 }
 
-// UnmigratedLayouts lists the old switch layouts, as "<switch> (<layout>)",
-// that migration 0004 could not copy into switches_v2 because no device uuid
+// UnmigratedLayouts lists the old switch layouts (now the legacy_layouts table),
+// as "<switch> (<layout>)", that migration 0004 could not copy into switches_v2 because no device uuid
 // is known for them.
 func (s *SQLite) UnmigratedLayouts(ctx context.Context) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT l.switch_name || ' (' || l.version || ')' AS name
-		FROM layouts l
+		FROM legacy_layouts l
 		WHERE NOT EXISTS (SELECT 1 FROM switches_v2 v WHERE v.name = l.switch_name || ' (' || l.version || ')')
 		ORDER BY name`)
 	if err != nil {

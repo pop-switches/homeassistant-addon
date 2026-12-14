@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// openAt0003 opens a raw database with only migrations 0001-0003 applied, so a
-// test can seed old-format data before migration 0004 runs.
-func openAt0003(t *testing.T) (*sql.DB, string) {
+// openAt opens a raw database with only migrations up to and including `version`
+// applied, so a test can seed old-format data before later migrations run.
+func openAt(t *testing.T, version int) (*sql.DB, string) {
 	t.Helper()
 
 	path := filepath.Join(t.TempDir(), "old.db")
@@ -29,7 +29,7 @@ func openAt0003(t *testing.T) (*sql.DB, string) {
 	require.NoError(t, err)
 
 	for _, m := range migrations {
-		if m.version > 3 {
+		if m.version > version {
 			continue
 		}
 
@@ -41,7 +41,7 @@ func openAt0003(t *testing.T) (*sql.DB, string) {
 
 func TestMigration0004(t *testing.T) {
 	ctx := context.Background()
-	db, path := openAt0003(t)
+	db, path := openAt(t, 3)
 
 	for _, stmt := range []string{
 		// single layout, reported with matching layout -> migrated
@@ -115,15 +115,15 @@ func TestMigration0004(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []string{"garage (v7)", "hall (v9)", "porch (v7)"}, unmigrated)
 
-	// The old tables are left intact for rollback.
+	// The old tables are kept, renamed, by 0005 so nothing is lost.
 	var old int
-	require.NoError(t, st.db.QueryRow(`SELECT COUNT(*) FROM layouts`).Scan(&old))
+	require.NoError(t, st.db.QueryRow(`SELECT COUNT(*) FROM legacy_layouts`).Scan(&old))
 	require.Equal(t, 5, old)
 }
 
 func TestMigration0004DuplicateUUID(t *testing.T) {
 	ctx := context.Background()
-	db, path := openAt0003(t)
+	db, path := openAt(t, 3)
 
 	for _, stmt := range []string{
 		`INSERT INTO switches VALUES ('a'), ('b')`,
@@ -153,4 +153,71 @@ func TestMigration0004DuplicateUUID(t *testing.T) {
 	unmigrated, err := st.UnmigratedLayouts(ctx)
 	require.NoError(t, err)
 	require.Len(t, unmigrated, 1)
+}
+
+func TestMigration0005(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("renames the old tables and keeps their rows and the switches_v2 data", func(t *testing.T) {
+		db, path := openAt(t, 4)
+
+		for _, stmt := range []string{
+			`INSERT INTO switches VALUES ('kitchen')`,
+			`INSERT INTO layouts (switch_name, version) VALUES ('kitchen', 'v9')`,
+			`INSERT INTO buttons VALUES ('kitchen', 'v9', 'on', 'script.on', NULL)`,
+			`INSERT INTO switches_v2 (uuid, name, layout_version) VALUES ('ABCD', 'kitchen (v9)', 'v9')`,
+			`INSERT INTO switches_v2_buttons VALUES ('ABCD', 'on', 'script.on', NULL)`,
+		} {
+			_, err := db.Exec(stmt)
+			require.NoError(t, err, stmt)
+		}
+
+		require.NoError(t, db.Close())
+
+		st, err := Open(ctx, path)
+		require.NoError(t, err)
+		t.Cleanup(func() { st.Close() })
+
+		require.Equal(t, []int{5}, st.AppliedMigrations())
+
+		count := func(table string) int {
+			var n int
+			require.NoError(t, st.db.QueryRow(`SELECT COUNT(*) FROM `+table).Scan(&n))
+
+			return n
+		}
+
+		require.Equal(t, 1, count("legacy_switches"))
+		require.Equal(t, 1, count("legacy_layouts"))
+		require.Equal(t, 1, count("legacy_buttons"))
+		require.Equal(t, 1, count("switches_v2"))
+		require.Equal(t, 1, count("switches_v2_buttons"))
+
+		for _, old := range []string{"switches", "layouts", "buttons"} {
+			var n int
+			require.NoError(t, st.db.QueryRow(
+				`SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?`, old).Scan(&n))
+			require.Zero(t, n, "%s should be renamed", old)
+		}
+
+		// The renamed tables still enforce their foreign keys.
+		_, err = st.db.Exec(`INSERT INTO legacy_layouts (switch_name, version) VALUES ('nope', 'v9')`)
+		require.Error(t, err)
+	})
+
+	t.Run("a start with only 0005 pending is quiet and 0004 is not reapplied", func(t *testing.T) {
+		db, path := openAt(t, 4)
+		require.NoError(t, db.Close())
+
+		st, err := Open(ctx, path)
+		require.NoError(t, err)
+		require.Equal(t, []int{5}, st.AppliedMigrations())
+		require.NoError(t, st.Close())
+
+		st, err = Open(ctx, path)
+		require.NoError(t, err)
+		t.Cleanup(func() { st.Close() })
+
+		require.Empty(t, st.AppliedMigrations(), "nothing is applied on the next start")
+	})
 }
