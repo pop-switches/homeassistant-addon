@@ -11,9 +11,12 @@ ARG TARGETVARIANT
 
 WORKDIR /src/server
 
+# Download layer: only the module files, so it stays cached until dependencies
+# change.
 COPY server/go.mod server/go.sum ./
 RUN go mod download
 
+# Build layer
 COPY server/ ./
 
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOARM=${TARGETVARIANT#v} \
@@ -24,14 +27,15 @@ FROM --platform=$BUILDPLATFORM node:20.19.5 AS site-build
 
 WORKDIR /site
 
-# src/api (the generated, committed API client) is an npm workspace that npm ci
-# compiles with tsc, so it has to be there before npm ci runs. Its hand-written
-# convenience.ts imports ../apiClient, which therefore has to be there too.
+# Install layer: only the manifests, so it stays cached until dependencies
+# change. The generated API client (src/api) is an npm workspace, but it has no
+# prepare script (make generate-server-sdk removes it), so npm ci doesn't compile
+# it and its sources aren't needed yet.
 COPY site/package.json site/package-lock.json ./
-COPY site/src/api ./src/api
-COPY site/src/apiClient.ts ./src/apiClient.ts
+COPY site/src/api/package.json ./src/api/package.json
 RUN npm ci
 
+# Build layer
 COPY site/ ./
 RUN npm run build
 
