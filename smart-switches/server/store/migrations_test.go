@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// openAt0003 opens a raw database with only migrations 0001-0003 applied, so a
-// test can seed old-format data before migration 0004 runs.
-func openAt0003(t *testing.T) (*sql.DB, string) {
+// openAt opens a raw database with only migrations up to and including `version`
+// applied, so a test can seed old-format data before later migrations run.
+func openAt(t *testing.T, version int) (*sql.DB, string) {
 	t.Helper()
 
 	path := filepath.Join(t.TempDir(), "old.db")
@@ -29,7 +29,7 @@ func openAt0003(t *testing.T) (*sql.DB, string) {
 	require.NoError(t, err)
 
 	for _, m := range migrations {
-		if m.version > 3 {
+		if m.version > version {
 			continue
 		}
 
@@ -41,7 +41,7 @@ func openAt0003(t *testing.T) (*sql.DB, string) {
 
 func TestMigration0004(t *testing.T) {
 	ctx := context.Background()
-	db, path := openAt0003(t)
+	db, path := openAt(t, 3)
 
 	for _, stmt := range []string{
 		// single layout, reported with matching layout -> migrated
@@ -74,8 +74,6 @@ func TestMigration0004(t *testing.T) {
 	st, err := Open(ctx, path)
 	require.NoError(t, err)
 	t.Cleanup(func() { st.Close() })
-
-	require.Contains(t, st.AppliedMigrations(), 4)
 
 	type row struct {
 		UUID, Name, Layout string
@@ -110,20 +108,11 @@ func TestMigration0004(t *testing.T) {
 		`SELECT cmd, color FROM switches_v2_buttons WHERE switch_uuid = 'ABCDEF0123456789' AND key = 'on'`).Scan(&cmd, &color))
 	require.Equal(t, "script.on", cmd)
 	require.Equal(t, "[0,255,0]", color)
-
-	unmigrated, err := st.UnmigratedLayouts(ctx)
-	require.NoError(t, err)
-	require.Equal(t, []string{"garage (v7)", "hall (v9)", "porch (v7)"}, unmigrated)
-
-	// The old tables are left intact for rollback.
-	var old int
-	require.NoError(t, st.db.QueryRow(`SELECT COUNT(*) FROM layouts`).Scan(&old))
-	require.Equal(t, 5, old)
 }
 
 func TestMigration0004DuplicateUUID(t *testing.T) {
 	ctx := context.Background()
-	db, path := openAt0003(t)
+	db, path := openAt(t, 3)
 
 	for _, stmt := range []string{
 		`INSERT INTO switches VALUES ('a'), ('b')`,
@@ -150,7 +139,58 @@ func TestMigration0004DuplicateUUID(t *testing.T) {
 	require.NoError(t, st.db.QueryRow(`SELECT COUNT(*) FROM switches_v2_buttons`).Scan(&n))
 	require.Equal(t, 1, n)
 
-	unmigrated, err := st.UnmigratedLayouts(ctx)
+}
+
+func TestMigration0005(t *testing.T) {
+	ctx := context.Background()
+
+	db, path := openAt(t, 4)
+
+	for _, stmt := range []string{
+		`INSERT INTO switches VALUES ('kitchen')`,
+		`INSERT INTO layouts (switch_name, version) VALUES ('kitchen', 'v9')`,
+		`INSERT INTO buttons VALUES ('kitchen', 'v9', 'on', 'script.on', NULL)`,
+		`INSERT INTO switch_metadata VALUES ('kitchen', 'v1', 'v9', 'ABCD', '2026-01-01T00:00:00Z')`,
+		`INSERT INTO switches_v2 (uuid, name, layout_version) VALUES ('ABCD', 'kitchen (v9)', 'v9')`,
+		`INSERT INTO switches_v2_buttons VALUES ('ABCD', 'on', 'script.on', NULL)`,
+	} {
+		_, err := db.Exec(stmt)
+		require.NoError(t, err, stmt)
+	}
+
+	require.NoError(t, db.Close())
+
+	st, err := Open(ctx, path)
 	require.NoError(t, err)
-	require.Len(t, unmigrated, 1)
+	t.Cleanup(func() { st.Close() })
+
+	for _, old := range []string{"switches", "layouts", "buttons"} {
+		var n int
+		require.NoError(t, st.db.QueryRow(
+			`SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?`, old).Scan(&n))
+		require.Zero(t, n, "%s should be dropped", old)
+	}
+
+	cfg, err := st.GetConfig(ctx)
+	require.NoError(t, err)
+	require.Len(t, cfg.SwitchesV2, 1, "switches_v2 is untouched")
+	require.Equal(t, "script.on", cfg.SwitchesV2["ABCD"].Buttons["on"].Cmd)
+
+	md, err := st.GetSwitchMetadata(ctx, "kitchen")
+	require.NoError(t, err, "switch_metadata is untouched")
+	require.Equal(t, "ABCD", md.DeviceUUID)
+
+	// The next start has nothing left to apply.
+	require.NoError(t, st.Close())
+
+	st, err = Open(ctx, path)
+	require.NoError(t, err)
+	t.Cleanup(func() { st.Close() })
+
+	migrations, err := loadMigrations()
+	require.NoError(t, err)
+
+	var applied int
+	require.NoError(t, st.db.QueryRow(`SELECT COUNT(*) FROM schema_migrations`).Scan(&applied))
+	require.Equal(t, len(migrations), applied)
 }
