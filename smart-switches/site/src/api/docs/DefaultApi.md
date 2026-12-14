@@ -124,7 +124,7 @@ const apiInstance = new DefaultApi(configuration);
 
 const request: DefaultApiGetSwitchV2Request = {
     // Unique id of the device, case-insensitive
-  uuid: "uuid_example",
+  uuid: "E6614103E7A5A437",
 };
 
 const data = await apiInstance.getSwitchV2(request);
@@ -415,6 +415,8 @@ No authorization required
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **200** | OK |  -  |
+**400** | Bad Request |  -  |
+**404** | Not Found |  -  |
 **422** | Unprocessable Entity |  -  |
 **500** | Internal Server Error |  -  |
 
@@ -437,23 +439,21 @@ const apiInstance = new DefaultApi(configuration);
 const request: DefaultApiPutConfigRequest = {
   
   Config: {
-    switches: {
+    switchesV2: {
       "key": {
-        layouts: {
+        areaId: "areaId_example",
+        buttons: {
           "key": {
-            areaId: "areaId_example",
-            buttons: {
-              "key": {
-                cmd: "cmd_example",
-                color: [
-                  1,
-                ],
-              },
-            },
-            flipped: true,
-            version: "version_example",
+            cmd: "cmd_example",
+            color: [
+              1,
+            ],
           },
         },
+        flipped: true,
+        layoutVersion: "layoutVersion_example",
+        name: "name_example",
+        uuid: "uuid_example",
       },
     },
   },
