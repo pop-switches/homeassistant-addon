@@ -202,12 +202,13 @@ jobs:
           fi
 
       -
-        # Tags point at the promoted main commit, not the bump commit on release
+        # Tags point at the bump commit on release (HEAD). Pointing them at the
+        # promoted main commit made the next version calculation count every
+        # earlier "[bot] vX" commit on release as new, so versions jumped by one
+        # more each release.
         name: "Update tags (DRY_RUN=${{ env.DRY_RUN }})"
-        env:
-          MERGE_SHA: ${{ inputs.merge-sha }}
         run: |
-          TAG_TARGET="${MERGE_SHA:-HEAD}"
+          TAG_TARGET=HEAD
           git tag "$PATCH" "$TAG_TARGET"
 
           tags=("$MAJOR" "$MINOR" "$PATCH")
