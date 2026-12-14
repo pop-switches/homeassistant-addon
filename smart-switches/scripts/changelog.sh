@@ -6,7 +6,7 @@ set -e
 # commits become version headings.
 format_log() {
     sed -E 's/.*\[bot\] (.+)/\n# \1/' \
-        | sed -E 's| \* ([a-z0-9]+) (.+)| * [`\1`](https://github.com/lucaspopp0/ha-smart-switches/commit/\1) \2|'
+        | sed -E 's| \* ([a-z0-9]+) (.+)| * [`\1`](https://github.com/pop-switches/homeassistant-addon/commit/\1) \2|'
 }
 
 if [[ -n "$VERSION_TAG" ]]; then

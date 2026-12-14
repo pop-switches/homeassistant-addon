@@ -2,7 +2,7 @@ ARG BUILD_FROM
 
 # The site is built here instead of being committed. Build stages are pinned to
 # the build host's platform, and the server cross-compiles, so building for
-# armv7/i386 doesn't run Node or Go under QEMU.
+# another arch doesn't run Node or Go under QEMU.
 
 FROM --platform=$BUILDPLATFORM golang:1.26 AS server-build
 

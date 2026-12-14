@@ -16,10 +16,10 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/spf13/cobra"
 
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/api/middleware"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/homeassistant"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/store"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/util"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/api/middleware"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/homeassistant"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/store"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/util"
 )
 
 const (

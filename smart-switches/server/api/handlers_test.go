@@ -15,12 +15,12 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/config"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/homeassistant"
-	hamocks "github.com/lucaspopp0/ha-smart-switches/smart-switches/homeassistant/mocks"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/model"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/store"
-	storemocks "github.com/lucaspopp0/ha-smart-switches/smart-switches/store/mocks"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/config"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/homeassistant"
+	hamocks "github.com/pop-switches/homeassistant-addon/smart-switches/homeassistant/mocks"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/model"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/store"
+	storemocks "github.com/pop-switches/homeassistant-addon/smart-switches/store/mocks"
 )
 
 // serverHarness embeds the server under test and exposes its mocked

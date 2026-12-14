@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/config"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/config"
 )
 
 type PutConfigRequest struct {

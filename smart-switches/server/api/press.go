@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/model"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/store"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/model"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/store"
 )
 
 type PostPressRequest struct {

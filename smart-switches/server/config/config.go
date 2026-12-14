@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/model"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/model"
 )
 
 // ErrInvalid is wrapped by every error Normalize returns.

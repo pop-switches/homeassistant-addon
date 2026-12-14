@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/api"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/api"
 )
 
 func main() {

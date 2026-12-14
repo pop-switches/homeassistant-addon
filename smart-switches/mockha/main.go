@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/mockha/api"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/mockha/api"
 )
 
 func main() {
