@@ -1,0 +1,9 @@
+# Used instead of ../.dockerignore when building local/Dockerfile (BuildKit picks
+# <Dockerfile>.dockerignore first). The local image copies ./local/run.sh, which the
+# add-on's own ignore file excludes.
+site/public
+
+**/node_modules
+**/.cache
+
+mockha
