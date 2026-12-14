@@ -9,13 +9,12 @@ import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
 import { LayoutDefinition } from '../models/LayoutDefinition';
-import { LayoutInstance } from '../models/LayoutInstance';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
 import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
-import { Switch } from '../models/Switch';
+import { SwitchV2 } from '../models/SwitchV2';
 
 import { ObservableDefaultApi } from "./ObservableAPI";
 import { DefaultApiRequestFactory, DefaultApiResponseProcessor} from "../apis/DefaultApi";
@@ -26,21 +25,14 @@ export interface DefaultApiGetConfigRequest {
 export interface DefaultApiGetLayoutDefinitionsRequest {
 }
 
-export interface DefaultApiGetSwitchRequest {
+export interface DefaultApiGetSwitchV2Request {
     /**
-     * Name of the switch
+     * Unique id of the device, case-insensitive
      * Defaults to: undefined
      * @type string
-     * @memberof DefaultApigetSwitch
+     * @memberof DefaultApigetSwitchV2
      */
-    name: string
-    /**
-     * Layout version configured on the switch
-     * Defaults to: undefined
-     * @type string
-     * @memberof DefaultApigetSwitch
-     */
-    layout_version: string
+    uuid: string
 }
 
 export interface DefaultApiListAreasRequest {
@@ -121,15 +113,15 @@ export class ObjectDefaultApi {
     /**
      * @param param the request object
      */
-    public getSwitchWithHttpInfo(param: DefaultApiGetSwitchRequest, options?: ConfigurationOptions): Promise<HttpInfo<LayoutInstance>> {
-        return this.api.getSwitchWithHttpInfo(param.name, param.layout_version,  options).toPromise();
+    public getSwitchV2WithHttpInfo(param: DefaultApiGetSwitchV2Request, options?: ConfigurationOptions): Promise<HttpInfo<SwitchV2>> {
+        return this.api.getSwitchV2WithHttpInfo(param.uuid,  options).toPromise();
     }
 
     /**
      * @param param the request object
      */
-    public getSwitch(param: DefaultApiGetSwitchRequest, options?: ConfigurationOptions): Promise<LayoutInstance> {
-        return this.api.getSwitch(param.name, param.layout_version,  options).toPromise();
+    public getSwitchV2(param: DefaultApiGetSwitchV2Request, options?: ConfigurationOptions): Promise<SwitchV2> {
+        return this.api.getSwitchV2(param.uuid,  options).toPromise();
     }
 
     /**

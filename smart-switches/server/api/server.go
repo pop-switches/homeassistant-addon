@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"slices"
 	"sync"
 	"time"
 
@@ -26,12 +27,9 @@ const (
 	envLocal           = "LOCAL"
 	envPort            = "PORT"
 	envDatabaseFile    = "SWITCHES_DB"
-	envLegacyJSON      = "SWITCHES_JSON"
 
 	defaultServerPort   = "8124"
 	defaultDatabaseFile = "/data/smart-switches.db"
-	defaultLegacyJSON   = "/data/switches_v2.json"
-	olderLegacyJSON     = "/data/switches.json"
 )
 
 type server struct {
@@ -63,20 +61,17 @@ func (s *server) onStart() {
 
 	s.store = db
 
-	// One-time import of the pre-SQLite JSON config. A file that exists but
-	// cannot be imported is fatal, so it is never silently replaced by an empty
-	// config.
-	imported, err := db.ImportLegacyJSON(ctx,
-		util.GetEnv(envLegacyJSON, defaultLegacyJSON),
-		olderLegacyJSON,
-	)
-	if err != nil {
-		fmt.Printf("Failed to import legacy config: %v\n", err.Error())
-		os.Exit(1)
-	}
+	// Migration 0004 copied the old switches into switches_v2. Report once,
+	// when it has just run, which ones it could not copy.
+	if slices.Contains(db.AppliedMigrations(), 4) {
+		unmigrated, err := db.UnmigratedLayouts(ctx)
+		if err != nil {
+			fmt.Printf("Failed to check migrated switches: %v\n", err.Error())
+		}
 
-	if imported != "" {
-		fmt.Printf("Imported legacy config from %s (renamed to %s%s)\n", imported, imported, store.BackupSuffix)
+		for _, name := range unmigrated {
+			fmt.Printf("Not migrated to switches_v2 (no device uuid known): %s\n", name)
+		}
 	}
 
 	s.executables, err = s.ha.ListExecutables()

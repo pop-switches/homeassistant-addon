@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -47,16 +48,18 @@ func newServerHarness(t *testing.T) *serverHarness {
 	}
 }
 
+const testUUID = "E6614103E7A5A437"
+
 func testConfig() *config.Config {
-	return &config.Config{Switches: map[string]model.Switch{
-		"living-room": {Layouts: map[model.LayoutVersion]model.LayoutInstance{
-			model.V9: {
-				Version: model.V9,
-				Buttons: map[string]model.Command{
-					"on": {Cmd: "script.on", Color: []int{0, 255, 0}},
-				},
+	return &config.Config{SwitchesV2: map[string]model.SwitchV2{
+		testUUID: {
+			UUID:          testUUID,
+			Name:          "living-room (v9)",
+			LayoutVersion: model.V9,
+			Buttons: map[string]model.Command{
+				"on": {Cmd: "script.on", Color: []int{0, 255, 0}},
 			},
-		}},
+		},
 	}}
 }
 
@@ -76,40 +79,39 @@ func okResponse(body string) *http.Response {
 	}
 }
 
-func TestGetSwitch(t *testing.T) {
-	layout := testConfig().Switches["living-room"].Layouts[model.V9]
+func TestGetSwitchV2(t *testing.T) {
+	sw := testConfig().SwitchesV2[testUUID]
 
 	tests := map[string]struct {
-		path      string
 		storeErr  error
 		wantCode  int
 		wantFound bool
 	}{
-		"found":          {path: "/api/switches/living-room/v9", wantCode: http.StatusOK, wantFound: true},
-		"unknown switch": {path: "/api/switches/nope/v9", storeErr: store.ErrSwitchNotFound, wantCode: http.StatusNotFound},
-		"unknown layout": {path: "/api/switches/living-room/v3", storeErr: store.ErrLayoutNotFound, wantCode: http.StatusNotFound},
-		"store failure":  {path: "/api/switches/living-room/v9", storeErr: errors.New("boom"), wantCode: http.StatusInternalServerError},
+		"found":         {wantCode: http.StatusOK, wantFound: true},
+		"unknown uuid":  {storeErr: store.ErrSwitchNotFound, wantCode: http.StatusNotFound},
+		"store failure": {storeErr: errors.New("boom"), wantCode: http.StatusInternalServerError},
 	}
 
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			h := newServerHarness(t)
-			h.RegisterGetSwitch(h.API)
+			h.RegisterGetSwitchV2(h.API)
 
 			if tc.storeErr != nil {
-				h.MockStore.EXPECT().GetSwitchLayout(mock.Anything, mock.Anything, mock.Anything).Return(nil, tc.storeErr).Once()
+				h.MockStore.EXPECT().GetSwitch(mock.Anything, testUUID).Return(nil, tc.storeErr).Once()
 			} else {
-				h.MockStore.EXPECT().GetSwitchLayout(mock.Anything, "living-room", model.V9).Return(&layout, nil).Once()
+				h.MockStore.EXPECT().GetSwitch(mock.Anything, testUUID).Return(&sw, nil).Once()
 			}
 
-			resp := h.API.Get(tc.path)
+			resp := h.API.Get("/api/switches-v2/" + testUUID)
 
 			require.Equal(t, tc.wantCode, resp.Code, resp.Body.String())
 
 			if tc.wantFound {
-				var got model.LayoutInstance
+				var got model.SwitchV2
 				require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &got))
-				assert.Equal(t, model.V9, got.Version)
+				assert.Equal(t, testUUID, got.UUID)
+				assert.Equal(t, model.V9, got.LayoutVersion)
 				assert.Equal(t, "script.on", got.Buttons["on"].Cmd)
 			}
 		})
@@ -117,66 +119,93 @@ func TestGetSwitch(t *testing.T) {
 }
 
 func TestPostPress(t *testing.T) {
-	press := func(t *testing.T, h *serverHarness, sw, layout, key string) *httptest.ResponseRecorder {
+	post := func(t *testing.T, h *serverHarness, body map[string]string) *httptest.ResponseRecorder {
 		h.RegisterPostPress(h.API)
 
-		return h.API.Post("/api/press", "Content-Type: application/json",
-			jsonBody(t, map[string]string{"switch": sw, "layout": layout, "key": key}))
+		return h.API.Post("/api/press", "Content-Type: application/json", jsonBody(t, body))
 	}
 
-	t.Run("executes the configured command", func(t *testing.T) {
+	withUUID := map[string]string{"switch": "living-room", "layout": "v9", "key": "on", "uuid": "e6614103e7a5a437"}
+	withoutUUID := map[string]string{"switch": "living-room", "layout": "v9", "key": "on"}
+
+	t.Run("routes by uuid", func(t *testing.T) {
 		h := newServerHarness(t)
-		h.MockStore.EXPECT().GetCommand(mock.Anything, "living-room", model.V9, "on").
+		h.MockStore.EXPECT().GetCommandByUUID(mock.Anything, "e6614103e7a5a437", "on").
 			Return(&model.Command{Cmd: "script.on"}, nil).Once()
 		h.MockHA.EXPECT().Execute("script.on").Return(okResponse("ok"), nil).Once()
 
-		resp := press(t, h, "living-room", "v9", "on")
+		resp := post(t, h, withUUID)
 
 		assert.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
 	})
 
-	t.Run("accepts an optional device uuid", func(t *testing.T) {
+	t.Run("uuid wins over name and layout", func(t *testing.T) {
+		// GetCommandByName is not expected; the mock fails the test if called.
 		h := newServerHarness(t)
-		h.RegisterPostPress(h.API)
-		h.MockStore.EXPECT().GetCommand(mock.Anything, "living-room", model.V9, "on").
+		h.MockStore.EXPECT().GetCommandByUUID(mock.Anything, mock.Anything, "on").
+			Return(nil, store.ErrSwitchNotFound).Once()
+
+		resp := post(t, h, withUUID)
+
+		assert.Equal(t, http.StatusNotFound, resp.Code)
+	})
+
+	t.Run("without a uuid falls back to name and layout", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.MockStore.EXPECT().GetCommandByName(mock.Anything, "living-room", model.V9, "on").
 			Return(&model.Command{Cmd: "script.on"}, nil).Once()
 		h.MockHA.EXPECT().Execute("script.on").Return(okResponse("ok"), nil).Once()
 
-		resp := h.API.Post("/api/press", "Content-Type: application/json",
-			jsonBody(t, map[string]string{"switch": "living-room", "layout": "v9", "key": "on", "uuid": "e6614103e7a5a437"}))
+		resp := post(t, h, withoutUUID)
 
 		assert.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
 	})
 
-	tests := map[string]struct {
+	t.Run("a blank uuid counts as missing", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.MockStore.EXPECT().GetCommandByName(mock.Anything, "living-room", model.V9, "on").
+			Return(&model.Command{Cmd: "script.on"}, nil).Once()
+		h.MockHA.EXPECT().Execute("script.on").Return(okResponse("ok"), nil).Once()
+
+		resp := post(t, h, map[string]string{"switch": "living-room", "layout": "v9", "key": "on", "uuid": "  "})
+
+		assert.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
+	})
+
+	errs := map[string]struct {
 		storeErr error
 		wantCode int
 	}{
 		"unknown switch":      {storeErr: store.ErrSwitchNotFound, wantCode: http.StatusNotFound},
-		"unconfigured layout": {storeErr: store.ErrLayoutNotFound, wantCode: http.StatusBadRequest},
 		"unconfigured button": {storeErr: store.ErrCommandNotFound, wantCode: http.StatusBadRequest},
 		"store failure":       {storeErr: errors.New("boom"), wantCode: http.StatusInternalServerError},
 	}
 
-	for name, tc := range tests {
-		t.Run(name, func(t *testing.T) {
+	for name, tc := range errs {
+		t.Run("by uuid: "+name, func(t *testing.T) {
 			h := newServerHarness(t)
-			h.MockStore.EXPECT().GetCommand(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			h.MockStore.EXPECT().GetCommandByUUID(mock.Anything, mock.Anything, mock.Anything).
 				Return(nil, tc.storeErr).Once()
 
-			resp := press(t, h, "living-room", "v9", "on")
+			assert.Equal(t, tc.wantCode, post(t, h, withUUID).Code)
+		})
 
-			assert.Equal(t, tc.wantCode, resp.Code)
+		t.Run("by name: "+name, func(t *testing.T) {
+			h := newServerHarness(t)
+			h.MockStore.EXPECT().GetCommandByName(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(nil, tc.storeErr).Once()
+
+			assert.Equal(t, tc.wantCode, post(t, h, withoutUUID).Code)
 		})
 	}
 
 	t.Run("home assistant failure", func(t *testing.T) {
 		h := newServerHarness(t)
-		h.MockStore.EXPECT().GetCommand(mock.Anything, "living-room", model.V9, "on").
+		h.MockStore.EXPECT().GetCommandByUUID(mock.Anything, mock.Anything, "on").
 			Return(&model.Command{Cmd: "script.on"}, nil).Once()
 		h.MockHA.EXPECT().Execute("script.on").Return(nil, errors.New("boom")).Once()
 
-		resp := press(t, h, "living-room", "v9", "on")
+		resp := post(t, h, withUUID)
 
 		assert.Equal(t, http.StatusInternalServerError, resp.Code)
 	})
@@ -193,7 +222,7 @@ func TestConfigEndpoints(t *testing.T) {
 
 		var got config.Config
 		require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &got))
-		assert.Equal(t, 255, got.Switches["living-room"].Layouts[model.V9].Buttons["on"].Color[1])
+		assert.Equal(t, 255, got.SwitchesV2[testUUID].Buttons["on"].Color[1])
 	})
 
 	t.Run("get store failure", func(t *testing.T) {
@@ -214,6 +243,17 @@ func TestConfigEndpoints(t *testing.T) {
 		resp := h.API.Put("/api/config", "Content-Type: application/json", jsonBody(t, testConfig()))
 
 		require.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
+	})
+
+	t.Run("put rejects an invalid config", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterPutConfig(h.API)
+		h.MockStore.EXPECT().ReplaceConfig(mock.Anything, mock.Anything).
+			Return(fmt.Errorf("%w: duplicate name", config.ErrInvalid)).Once()
+
+		resp := h.API.Put("/api/config", "Content-Type: application/json", jsonBody(t, testConfig()))
+
+		assert.Equal(t, http.StatusUnprocessableEntity, resp.Code)
 	})
 
 	t.Run("put store failure", func(t *testing.T) {

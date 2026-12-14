@@ -92,12 +92,12 @@ func (_c *MockStore_Close_Call) RunAndReturn(run func() error) *MockStore_Close_
 	return _c
 }
 
-// GetCommand provides a mock function for the type MockStore
-func (_mock *MockStore) GetCommand(ctx context.Context, switchName string, version model.LayoutVersion, key string) (*model.Command, error) {
+// GetCommandByName provides a mock function for the type MockStore
+func (_mock *MockStore) GetCommandByName(ctx context.Context, switchName string, version model.LayoutVersion, key string) (*model.Command, error) {
 	ret := _mock.Called(ctx, switchName, version, key)
 
 	if len(ret) == 0 {
-		panic("no return value specified for GetCommand")
+		panic("no return value specified for GetCommandByName")
 	}
 
 	var r0 *model.Command
@@ -120,21 +120,21 @@ func (_mock *MockStore) GetCommand(ctx context.Context, switchName string, versi
 	return r0, r1
 }
 
-// MockStore_GetCommand_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetCommand'
-type MockStore_GetCommand_Call struct {
+// MockStore_GetCommandByName_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetCommandByName'
+type MockStore_GetCommandByName_Call struct {
 	*mock.Call
 }
 
-// GetCommand is a helper method to define mock.On call
+// GetCommandByName is a helper method to define mock.On call
 //   - ctx context.Context
 //   - switchName string
 //   - version model.LayoutVersion
 //   - key string
-func (_e *MockStore_Expecter) GetCommand(ctx any, switchName any, version any, key any) *MockStore_GetCommand_Call {
-	return &MockStore_GetCommand_Call{Call: _e.mock.On("GetCommand", ctx, switchName, version, key)}
+func (_e *MockStore_Expecter) GetCommandByName(ctx any, switchName any, version any, key any) *MockStore_GetCommandByName_Call {
+	return &MockStore_GetCommandByName_Call{Call: _e.mock.On("GetCommandByName", ctx, switchName, version, key)}
 }
 
-func (_c *MockStore_GetCommand_Call) Run(run func(ctx context.Context, switchName string, version model.LayoutVersion, key string)) *MockStore_GetCommand_Call {
+func (_c *MockStore_GetCommandByName_Call) Run(run func(ctx context.Context, switchName string, version model.LayoutVersion, key string)) *MockStore_GetCommandByName_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -162,12 +162,86 @@ func (_c *MockStore_GetCommand_Call) Run(run func(ctx context.Context, switchNam
 	return _c
 }
 
-func (_c *MockStore_GetCommand_Call) Return(command *model.Command, err error) *MockStore_GetCommand_Call {
+func (_c *MockStore_GetCommandByName_Call) Return(command *model.Command, err error) *MockStore_GetCommandByName_Call {
 	_c.Call.Return(command, err)
 	return _c
 }
 
-func (_c *MockStore_GetCommand_Call) RunAndReturn(run func(ctx context.Context, switchName string, version model.LayoutVersion, key string) (*model.Command, error)) *MockStore_GetCommand_Call {
+func (_c *MockStore_GetCommandByName_Call) RunAndReturn(run func(ctx context.Context, switchName string, version model.LayoutVersion, key string) (*model.Command, error)) *MockStore_GetCommandByName_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetCommandByUUID provides a mock function for the type MockStore
+func (_mock *MockStore) GetCommandByUUID(ctx context.Context, uuid string, key string) (*model.Command, error) {
+	ret := _mock.Called(ctx, uuid, key)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetCommandByUUID")
+	}
+
+	var r0 *model.Command
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (*model.Command, error)); ok {
+		return returnFunc(ctx, uuid, key)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) *model.Command); ok {
+		r0 = returnFunc(ctx, uuid, key)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.Command)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = returnFunc(ctx, uuid, key)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_GetCommandByUUID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetCommandByUUID'
+type MockStore_GetCommandByUUID_Call struct {
+	*mock.Call
+}
+
+// GetCommandByUUID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - uuid string
+//   - key string
+func (_e *MockStore_Expecter) GetCommandByUUID(ctx any, uuid any, key any) *MockStore_GetCommandByUUID_Call {
+	return &MockStore_GetCommandByUUID_Call{Call: _e.mock.On("GetCommandByUUID", ctx, uuid, key)}
+}
+
+func (_c *MockStore_GetCommandByUUID_Call) Run(run func(ctx context.Context, uuid string, key string)) *MockStore_GetCommandByUUID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_GetCommandByUUID_Call) Return(command *model.Command, err error) *MockStore_GetCommandByUUID_Call {
+	_c.Call.Return(command, err)
+	return _c
+}
+
+func (_c *MockStore_GetCommandByUUID_Call) RunAndReturn(run func(ctx context.Context, uuid string, key string) (*model.Command, error)) *MockStore_GetCommandByUUID_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -234,48 +308,47 @@ func (_c *MockStore_GetConfig_Call) RunAndReturn(run func(ctx context.Context) (
 	return _c
 }
 
-// GetSwitchLayout provides a mock function for the type MockStore
-func (_mock *MockStore) GetSwitchLayout(ctx context.Context, switchName string, version model.LayoutVersion) (*model.LayoutInstance, error) {
-	ret := _mock.Called(ctx, switchName, version)
+// GetSwitch provides a mock function for the type MockStore
+func (_mock *MockStore) GetSwitch(ctx context.Context, uuid string) (*model.SwitchV2, error) {
+	ret := _mock.Called(ctx, uuid)
 
 	if len(ret) == 0 {
-		panic("no return value specified for GetSwitchLayout")
+		panic("no return value specified for GetSwitch")
 	}
 
-	var r0 *model.LayoutInstance
+	var r0 *model.SwitchV2
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, model.LayoutVersion) (*model.LayoutInstance, error)); ok {
-		return returnFunc(ctx, switchName, version)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*model.SwitchV2, error)); ok {
+		return returnFunc(ctx, uuid)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, model.LayoutVersion) *model.LayoutInstance); ok {
-		r0 = returnFunc(ctx, switchName, version)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *model.SwitchV2); ok {
+		r0 = returnFunc(ctx, uuid)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*model.LayoutInstance)
+			r0 = ret.Get(0).(*model.SwitchV2)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, model.LayoutVersion) error); ok {
-		r1 = returnFunc(ctx, switchName, version)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, uuid)
 	} else {
 		r1 = ret.Error(1)
 	}
 	return r0, r1
 }
 
-// MockStore_GetSwitchLayout_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetSwitchLayout'
-type MockStore_GetSwitchLayout_Call struct {
+// MockStore_GetSwitch_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetSwitch'
+type MockStore_GetSwitch_Call struct {
 	*mock.Call
 }
 
-// GetSwitchLayout is a helper method to define mock.On call
+// GetSwitch is a helper method to define mock.On call
 //   - ctx context.Context
-//   - switchName string
-//   - version model.LayoutVersion
-func (_e *MockStore_Expecter) GetSwitchLayout(ctx any, switchName any, version any) *MockStore_GetSwitchLayout_Call {
-	return &MockStore_GetSwitchLayout_Call{Call: _e.mock.On("GetSwitchLayout", ctx, switchName, version)}
+//   - uuid string
+func (_e *MockStore_Expecter) GetSwitch(ctx any, uuid any) *MockStore_GetSwitch_Call {
+	return &MockStore_GetSwitch_Call{Call: _e.mock.On("GetSwitch", ctx, uuid)}
 }
 
-func (_c *MockStore_GetSwitchLayout_Call) Run(run func(ctx context.Context, switchName string, version model.LayoutVersion)) *MockStore_GetSwitchLayout_Call {
+func (_c *MockStore_GetSwitch_Call) Run(run func(ctx context.Context, uuid string)) *MockStore_GetSwitch_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -285,25 +358,20 @@ func (_c *MockStore_GetSwitchLayout_Call) Run(run func(ctx context.Context, swit
 		if args[1] != nil {
 			arg1 = args[1].(string)
 		}
-		var arg2 model.LayoutVersion
-		if args[2] != nil {
-			arg2 = args[2].(model.LayoutVersion)
-		}
 		run(
 			arg0,
 			arg1,
-			arg2,
 		)
 	})
 	return _c
 }
 
-func (_c *MockStore_GetSwitchLayout_Call) Return(layoutInstance *model.LayoutInstance, err error) *MockStore_GetSwitchLayout_Call {
-	_c.Call.Return(layoutInstance, err)
+func (_c *MockStore_GetSwitch_Call) Return(switchV2 *model.SwitchV2, err error) *MockStore_GetSwitch_Call {
+	_c.Call.Return(switchV2, err)
 	return _c
 }
 
-func (_c *MockStore_GetSwitchLayout_Call) RunAndReturn(run func(ctx context.Context, switchName string, version model.LayoutVersion) (*model.LayoutInstance, error)) *MockStore_GetSwitchLayout_Call {
+func (_c *MockStore_GetSwitch_Call) RunAndReturn(run func(ctx context.Context, uuid string) (*model.SwitchV2, error)) *MockStore_GetSwitch_Call {
 	_c.Call.Return(run)
 	return _c
 }

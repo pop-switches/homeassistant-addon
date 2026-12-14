@@ -8,6 +8,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/pop-switches/homeassistant-addon/smart-switches/config"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/model"
 )
 
@@ -56,7 +57,7 @@ func (s *server) postMetadata(ctx context.Context, req *PostMetadataRequest) (*P
 		SwitchName:      name,
 		FirmwareVersion: version,
 		Layout:          strings.TrimSpace(req.Body.Layout),
-		DeviceUUID:      strings.TrimSpace(req.Body.UUID),
+		DeviceUUID:      config.NormalizeUUID(req.Body.UUID),
 		LastSeen:        s.clock(),
 	})
 	if err != nil {

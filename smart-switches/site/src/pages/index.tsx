@@ -4,18 +4,18 @@ import type { HeadFC, PageProps } from "gatsby"
 import { Button, Text } from "@radix-ui/themes"
 import { PlusIcon } from "@radix-ui/react-icons"
 
-import PageShell, { layoutPath } from "../components/page-shell"
+import PageShell, { switchPath } from "../components/page-shell"
 import AddonInfoLink from "../components/blocks/addon-info-link"
-import ConfigurationsTable from "../components/blocks/configurations-table"
-import NewConfigurationModal from "../components/modals/new-configuration"
+import SwitchesV2Table from "../components/blocks/switches-v2-table"
+import NewSwitchModal from "../components/modals/new-switch"
 import ConfirmModal from "../components/modals/confirm"
 import { useConfig } from "../components/config-context"
 import { useSnackbar } from "../components/snackbar"
 import { useAreas } from "../hooks/useAreas"
-import { groupConfigurations } from "../lib/configurations"
+import { groupSwitchesV2 } from "../lib/switches-v2"
 
-// What the delete confirmation is for: one layout, or a whole switch when layoutName is unset
-type DeleteTarget = { switchName: string, layoutName?: string }
+// What the delete confirmation is for
+type DeleteTarget = { uuid: string, name: string }
 
 const IndexPage: React.FC<PageProps> = () => {
   const { config, loading, error, saveConfig } = useConfig()
@@ -31,22 +31,16 @@ const IndexPage: React.FC<PageProps> = () => {
   const [showNew, setShowNew] = React.useState(false)
   const [toDelete, setToDelete] = React.useState<DeleteTarget | undefined>(undefined)
 
-  const groups = React.useMemo(() => groupConfigurations(config, nameOf), [config, nameOf])
+  const groups = React.useMemo(() => groupSwitchesV2(config, nameOf), [config, nameOf])
 
-  const deleteTarget = async ({ switchName, layoutName }: DeleteTarget) => {
+  const deleteTarget = async ({ uuid }: DeleteTarget) => {
     if (!config) return
 
-    const switches = { ...config.switches }
-    if (layoutName) {
-      const layouts = { ...switches[switchName]?.layouts }
-      delete layouts[layoutName]
-      switches[switchName] = { ...switches[switchName], layouts }
-    } else {
-      delete switches[switchName]
-    }
+    const switchesV2 = { ...config.switchesV2 }
+    delete switchesV2[uuid]
 
     try {
-      await saveConfig({ ...config, switches })
+      await saveConfig({ ...config, switchesV2 })
     } catch (err) {
       console.error(err)
       snackbar.show(`Failed to delete: ${String(err)}`, "error")
@@ -59,13 +53,12 @@ const IndexPage: React.FC<PageProps> = () => {
   } else if (error) {
     content = <Text size="2" color="red">Failed to load: {error}</Text>
   } else if (groups.length === 0) {
-    content = <Text size="2" color="gray" style={{ display: "block", padding: "var(--space-5) var(--space-4)" }}>Add a configuration to get started</Text>
+    content = <Text size="2" color="gray" style={{ display: "block", padding: "var(--space-5) var(--space-4)" }}>Add a switch to get started</Text>
   } else {
     content = (
-      <ConfigurationsTable
+      <SwitchesV2Table
         groups={groups}
-        onDeleteLayout={(switchName, layoutName) => setToDelete({ switchName, layoutName })}
-        onDeleteSwitch={switchName => setToDelete({ switchName })}
+        onDelete={(uuid, name) => setToDelete({ uuid, name })}
       />
     )
   }
@@ -80,15 +73,13 @@ const IndexPage: React.FC<PageProps> = () => {
         onClick={() => setShowNew(true)}
         style={{ position: "fixed", right: 24, bottom: 24, boxShadow: "var(--shadow-5)" }}
       >
-        <PlusIcon /> Add configuration
+        <PlusIcon /> Add switch
       </Button>
 
       <ConfirmModal
         title="Confirm deletion"
         body={<>
-          {toDelete?.layoutName
-            ? `Are you sure you want to delete ${toDelete.layoutName} of ${toDelete.switchName}?`
-            : `Are you sure you want to delete ${toDelete?.switchName}?`}
+          {`Are you sure you want to delete ${toDelete?.name}?`}
           <br />
           {`This cannot be undone.`}
         </>}
@@ -102,29 +93,19 @@ const IndexPage: React.FC<PageProps> = () => {
         onCancel={() => setToDelete(undefined)}
       />
 
-      <NewConfigurationModal
+      <NewSwitchModal
         show={showNew}
         onHide={() => setShowNew(false)}
-        switches={config?.switches ?? {}}
-        onConfirm={async (switchName, layout) => {
-          const switches = config?.switches ?? {}
-          const existing = switches[switchName]
-
-          if (existing?.layouts[layout]) {
-            throw new Error(`${switchName} already has the ${layout} layout`)
-          }
-
+        switches={config?.switchesV2 ?? {}}
+        onConfirm={async ({ uuid, name, layoutVersion }) => {
           await saveConfig({
             ...config,
-            switches: {
-              ...switches,
-              [switchName]: {
-                ...existing,
-                layouts: { ...existing?.layouts, [layout]: { version: layout, buttons: {}, flipped: false } },
-              },
+            switchesV2: {
+              ...config?.switchesV2,
+              [uuid]: { uuid, name, layoutVersion, buttons: {}, flipped: false },
             },
           })
-          navigate(layoutPath(switchName, layout))
+          navigate(switchPath(uuid))
         }}
       />
     </PageShell>

@@ -10,13 +10,12 @@ import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
 import { LayoutDefinition } from '../models/LayoutDefinition';
-import { LayoutInstance } from '../models/LayoutInstance';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
 import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
-import { Switch } from '../models/Switch';
+import { SwitchV2 } from '../models/SwitchV2';
 
 import { DefaultApiRequestFactory, DefaultApiResponseProcessor} from "../apis/DefaultApi";
 export class ObservableDefaultApi {
@@ -95,13 +94,12 @@ export class ObservableDefaultApi {
     }
 
     /**
-     * @param name Name of the switch
-     * @param layout_version Layout version configured on the switch
+     * @param uuid Unique id of the device, case-insensitive
      */
-    public getSwitchWithHttpInfo(name: string, layout_version: string, _options?: ConfigurationOptions): Observable<HttpInfo<LayoutInstance>> {
+    public getSwitchV2WithHttpInfo(uuid: string, _options?: ConfigurationOptions): Observable<HttpInfo<SwitchV2>> {
         const _config = mergeConfiguration(this.configuration, _options);
 
-        const requestContextPromise = this.requestFactory.getSwitch(name, layout_version, _config);
+        const requestContextPromise = this.requestFactory.getSwitchV2(uuid, _config);
         // build promise chain
         let middlewarePreObservable = from<RequestContext>(requestContextPromise);
         for (const middleware of _config.middleware) {
@@ -114,16 +112,15 @@ export class ObservableDefaultApi {
                 for (const middleware of _config.middleware.reverse()) {
                     middlewarePostObservable = middlewarePostObservable.pipe(mergeMap((rsp: ResponseContext) => middleware.post(rsp)));
                 }
-                return middlewarePostObservable.pipe(map((rsp: ResponseContext) => this.responseProcessor.getSwitchWithHttpInfo(rsp)));
+                return middlewarePostObservable.pipe(map((rsp: ResponseContext) => this.responseProcessor.getSwitchV2WithHttpInfo(rsp)));
             }));
     }
 
     /**
-     * @param name Name of the switch
-     * @param layout_version Layout version configured on the switch
+     * @param uuid Unique id of the device, case-insensitive
      */
-    public getSwitch(name: string, layout_version: string, _options?: ConfigurationOptions): Observable<LayoutInstance> {
-        return this.getSwitchWithHttpInfo(name, layout_version, _options).pipe(map((apiResponse: HttpInfo<LayoutInstance>) => apiResponse.data));
+    public getSwitchV2(uuid: string, _options?: ConfigurationOptions): Observable<SwitchV2> {
+        return this.getSwitchV2WithHttpInfo(uuid, _options).pipe(map((apiResponse: HttpInfo<SwitchV2>) => apiResponse.data));
     }
 
     /**

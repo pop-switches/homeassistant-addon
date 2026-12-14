@@ -9,13 +9,12 @@ import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
 import { LayoutDefinition } from '../models/LayoutDefinition';
-import { LayoutInstance } from '../models/LayoutInstance';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
 import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
-import { Switch } from '../models/Switch';
+import { SwitchV2 } from '../models/SwitchV2';
 import { ObservableDefaultApi } from './ObservableAPI';
 
 import { DefaultApiRequestFactory, DefaultApiResponseProcessor} from "../apis/DefaultApi";
@@ -67,22 +66,20 @@ export class PromiseDefaultApi {
     }
 
     /**
-     * @param name Name of the switch
-     * @param layout_version Layout version configured on the switch
+     * @param uuid Unique id of the device, case-insensitive
      */
-    public getSwitchWithHttpInfo(name: string, layout_version: string, _options?: PromiseConfigurationOptions): Promise<HttpInfo<LayoutInstance>> {
+    public getSwitchV2WithHttpInfo(uuid: string, _options?: PromiseConfigurationOptions): Promise<HttpInfo<SwitchV2>> {
         const observableOptions = wrapOptions(_options);
-        const result = this.api.getSwitchWithHttpInfo(name, layout_version, observableOptions);
+        const result = this.api.getSwitchV2WithHttpInfo(uuid, observableOptions);
         return result.toPromise();
     }
 
     /**
-     * @param name Name of the switch
-     * @param layout_version Layout version configured on the switch
+     * @param uuid Unique id of the device, case-insensitive
      */
-    public getSwitch(name: string, layout_version: string, _options?: PromiseConfigurationOptions): Promise<LayoutInstance> {
+    public getSwitchV2(uuid: string, _options?: PromiseConfigurationOptions): Promise<SwitchV2> {
         const observableOptions = wrapOptions(_options);
-        const result = this.api.getSwitch(name, layout_version, observableOptions);
+        const result = this.api.getSwitchV2(uuid, observableOptions);
         return result.toPromise();
     }
 

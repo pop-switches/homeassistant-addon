@@ -1,4 +1,3 @@
-import { LayoutInstance } from "./models/LayoutInstance"
 import { LayoutDefinition } from "./models/LayoutDefinition"
 import { createApi } from "../apiClient"
 
@@ -36,5 +35,3 @@ export async function fetchLayoutDefinitions(): Promise<{ [key: string]: LayoutD
 
     return definitions;
 }
-
-export type AnyLayout = LayoutInstance;

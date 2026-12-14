@@ -10,7 +10,7 @@
  * Do not edit the class manually.
  */
 
-import { Switch } from '../models/Switch';
+import { SwitchV2 } from '../models/SwitchV2';
 import { HttpFile } from '../http/http';
 
 export class Config {
@@ -18,7 +18,7 @@ export class Config {
     * A URL to the JSON Schema for this object.
     */
     'schema'?: string;
-    'switches': { [key: string]: Switch; };
+    'switchesV2': { [key: string]: SwitchV2; };
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -32,9 +32,9 @@ export class Config {
             "format": "uri"
         },
         {
-            "name": "switches",
-            "baseName": "switches",
-            "type": "{ [key: string]: Switch; }",
+            "name": "switchesV2",
+            "baseName": "switchesV2",
+            "type": "{ [key: string]: SwitchV2; }",
             "format": ""
         }    ];
 

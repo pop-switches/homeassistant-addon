@@ -6,7 +6,7 @@ Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**getConfig**](DefaultApi.md#getConfig) | **GET** /api/config | 
 [**getLayoutDefinitions**](DefaultApi.md#getLayoutDefinitions) | **GET** /api/layout-definitions | Get available layout definitions
-[**getSwitch**](DefaultApi.md#getSwitch) | **GET** /api/switches/{name}/{layout-version} | 
+[**getSwitchV2**](DefaultApi.md#getSwitchV2) | **GET** /api/switches-v2/{uuid} | 
 [**listAreas**](DefaultApi.md#listAreas) | **GET** /api/areas | List the areas configured in Home Assistant
 [**listExecutables**](DefaultApi.md#listExecutables) | **GET** /api/executables | 
 [**metadata**](DefaultApi.md#metadata) | **POST** /api/metadata | Report switch metadata
@@ -108,8 +108,8 @@ No authorization required
 
 [[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
 
-# **getSwitch**
-> LayoutInstance getSwitch()
+# **getSwitchV2**
+> SwitchV2 getSwitchV2()
 
 
 ### Example
@@ -117,19 +117,17 @@ No authorization required
 
 ```typescript
 import { createConfiguration, DefaultApi } from '';
-import type { DefaultApiGetSwitchRequest } from '';
+import type { DefaultApiGetSwitchV2Request } from '';
 
 const configuration = createConfiguration();
 const apiInstance = new DefaultApi(configuration);
 
-const request: DefaultApiGetSwitchRequest = {
-    // Name of the switch
-  name: "name_example",
-    // Layout version configured on the switch
-  layout_version: "layout-version_example",
+const request: DefaultApiGetSwitchV2Request = {
+    // Unique id of the device, case-insensitive
+  uuid: "E6614103E7A5A437",
 };
 
-const data = await apiInstance.getSwitch(request);
+const data = await apiInstance.getSwitchV2(request);
 console.log('API called successfully. Returned data:', data);
 ```
 
@@ -138,13 +136,12 @@ console.log('API called successfully. Returned data:', data);
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **name** | [**string**] | Name of the switch | defaults to undefined
- **layout_version** | [**string**] | Layout version configured on the switch | defaults to undefined
+ **uuid** | [**string**] | Unique id of the device, case-insensitive | defaults to undefined
 
 
 ### Return type
 
-**LayoutInstance**
+**SwitchV2**
 
 ### Authorization
 
@@ -418,6 +415,8 @@ No authorization required
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **200** | OK |  -  |
+**400** | Bad Request |  -  |
+**404** | Not Found |  -  |
 **422** | Unprocessable Entity |  -  |
 **500** | Internal Server Error |  -  |
 
@@ -440,23 +439,21 @@ const apiInstance = new DefaultApi(configuration);
 const request: DefaultApiPutConfigRequest = {
   
   Config: {
-    switches: {
+    switchesV2: {
       "key": {
-        layouts: {
+        areaId: "areaId_example",
+        buttons: {
           "key": {
-            areaId: "areaId_example",
-            buttons: {
-              "key": {
-                cmd: "cmd_example",
-                color: [
-                  1,
-                ],
-              },
-            },
-            flipped: true,
-            version: "version_example",
+            cmd: "cmd_example",
+            color: [
+              1,
+            ],
           },
         },
+        flipped: true,
+        layoutVersion: "layoutVersion_example",
+        name: "name_example",
+        uuid: "uuid_example",
       },
     },
   },

@@ -1,25 +1,23 @@
 import * as React from "react"
 import { Link as GatsbyLink, navigate } from "gatsby"
-import { DropdownMenu, IconButton as RadixIconButton, Table, Text } from "@radix-ui/themes"
+import { DropdownMenu, IconButton as RadixIconButton, Table } from "@radix-ui/themes"
 import { ChevronDownIcon, ChevronUpIcon, DotsVerticalIcon } from "@radix-ui/react-icons"
 
-import type { ConfigGroup } from "../../lib/configurations"
-import { layoutPath } from "../page-shell"
+import type { SwitchGroup } from "../../lib/switches-v2"
+import { switchPath } from "../page-shell"
 import IconButton from "../inputs/icon-button"
 import PopswitchIcon from "../popswitch-icon"
 
-export type ConfigurationsTableProps = {
-  groups: ConfigGroup[]
-  onDeleteLayout: (switchName: string, layoutName: string) => void
-  onDeleteSwitch: (switchName: string) => void
+export type SwitchesV2TableProps = {
+  groups: SwitchGroup[]
+  onDelete: (uuid: string, name: string) => void
 }
 
 const COLUMNS = 4
 
-// Configurations (switch + layout) grouped under collapsible area header rows, like Home
-// Assistant's grouped data tables. Clicking a row opens the layout editor; actions live in the
-// trailing menu.
-const ConfigurationsTable: React.FC<ConfigurationsTableProps> = ({ groups, onDeleteLayout, onDeleteSwitch }) => {
+// Switches grouped under collapsible area header rows, like Home Assistant's grouped data
+// tables. Clicking a row opens the switch editor; actions live in the trailing menu.
+const SwitchesV2Table: React.FC<SwitchesV2TableProps> = ({ groups, onDelete }) => {
   const [collapsed, setCollapsed] = React.useState<Set<string>>(new Set())
 
   const toggle = (key: string) =>
@@ -60,42 +58,34 @@ const ConfigurationsTable: React.FC<ConfigurationsTableProps> = ({ groups, onDel
             </Table.Cell>
           </Table.Row>
           {open && group.rows.map(row => {
-            const { switchName, layoutName } = row
-            const to = layoutName ? layoutPath(switchName, layoutName) : undefined
+            const to = switchPath(row.uuid)
             return (
               <Table.Row
-                key={`${switchName}/${layoutName ?? ""}`}
-                onClick={to ? () => navigate(to) : undefined}
-                style={{ cursor: to ? "pointer" : "default" }}
-                className={to ? "row-clickable" : undefined}
+                key={row.uuid}
+                onClick={() => navigate(to)}
+                style={{ cursor: "pointer" }}
+                className="row-clickable"
               >
                 <Table.RowHeaderCell>
                   <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
                     <PopswitchIcon size={24} style={{ color: "var(--accent-9)" }} />
-                    {to ? (
-                      <GatsbyLink to={to} onClick={e => e.stopPropagation()} style={{ color: "inherit", textDecoration: "none" }}>
-                        {switchName}
-                      </GatsbyLink>
-                    ) : switchName}
+                    <GatsbyLink to={to} onClick={e => e.stopPropagation()} style={{ color: "inherit", textDecoration: "none" }}>
+                      {row.name}
+                    </GatsbyLink>
                   </div>
                 </Table.RowHeaderCell>
-                <Table.Cell>
-                  {layoutName ?? <Text color="gray">No layouts</Text>}
-                </Table.Cell>
-                <Table.Cell className="hide-narrow">{layoutName ? row.buttons : ""}</Table.Cell>
+                <Table.Cell>{row.layoutVersion}</Table.Cell>
+                <Table.Cell className="hide-narrow">{row.buttons}</Table.Cell>
                 <Table.Cell onClick={e => e.stopPropagation()} style={{ verticalAlign: "middle" }}>
                   <DropdownMenu.Root>
                     <DropdownMenu.Trigger>
-                      <RadixIconButton variant="ghost" color="gray" aria-label={`Actions for ${switchName}${layoutName ? ` ${layoutName}` : ""}`}>
+                      <RadixIconButton variant="ghost" color="gray" aria-label={`Actions for ${row.name}`}>
                         <DotsVerticalIcon />
                       </RadixIconButton>
                     </DropdownMenu.Trigger>
                     <DropdownMenu.Content align="end">
-                      <DropdownMenu.Item
-                        color="red"
-                        onSelect={() => layoutName ? onDeleteLayout(switchName, layoutName) : onDeleteSwitch(switchName)}
-                      >
-                        {layoutName ? "Delete layout" : "Delete switch"}
+                      <DropdownMenu.Item color="red" onSelect={() => onDelete(row.uuid, row.name)}>
+                        Delete switch
                       </DropdownMenu.Item>
                     </DropdownMenu.Content>
                   </DropdownMenu.Root>
@@ -111,4 +101,4 @@ const ConfigurationsTable: React.FC<ConfigurationsTableProps> = ({ groups, onDel
   )
 }
 
-export default ConfigurationsTable
+export default SwitchesV2Table
