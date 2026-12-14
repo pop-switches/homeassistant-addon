@@ -6,11 +6,17 @@ import "github.com/pop-switches/homeassistant-addon/smart-switches/homeassistant
 type MockData struct {
 	EntityStates []homeassistant.EntityState
 	AddOns       []homeassistant.AddOn
+	Areas        []MockArea
 }
 
 // DefaultMockData returns default mock data for testing
 func DefaultMockData() *MockData {
 	return &MockData{
+		Areas: []MockArea{
+			{AreaID: "kitchen", Name: "Kitchen", Aliases: []string{}},
+			{AreaID: "living_room", Name: "Living room", Aliases: []string{}},
+			{AreaID: "bedroom", Name: "Bedroom", Aliases: []string{}},
+		},
 		EntityStates: []homeassistant.EntityState{
 			{
 				EntityID: "script.good_morning",
