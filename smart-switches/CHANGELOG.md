@@ -1,3 +1,3 @@
-# v0.0.65
- * [`8bd5b85`](https://github.com/lucaspopp0/ha-smart-switches/commit/8bd5b85) Accept optional uuid on POST /api/press (#57)
+# v0.0.69
+ * [`451b4fe`](https://github.com/lucaspopp0/ha-smart-switches/commit/451b4fe) Remove logo icon from the navbar (#59)
 
