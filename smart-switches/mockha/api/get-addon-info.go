@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/homeassistant"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/homeassistant"
 )
 
 // RegisterGetAddonInfo registers the GET /addons/{addon}/info endpoint

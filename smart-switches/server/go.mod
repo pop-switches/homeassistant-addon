@@ -1,8 +1,8 @@
-module github.com/lucaspopp0/ha-smart-switches/smart-switches
+module github.com/pop-switches/homeassistant-addon/smart-switches
 
 go 1.26
 
-replace github.com/lucaspopp0/ha-smart-switches/smart-switches => ./
+replace github.com/pop-switches/homeassistant-addon/smart-switches => ./
 
 require (
 	github.com/coder/websocket v1.8.16

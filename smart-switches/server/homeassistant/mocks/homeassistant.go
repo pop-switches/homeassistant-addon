@@ -8,7 +8,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/homeassistant"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/homeassistant"
 	mock "github.com/stretchr/testify/mock"
 )
 
