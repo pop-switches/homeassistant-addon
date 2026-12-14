@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/model"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/model"
 )
 
 func TestPostMetadata(t *testing.T) {

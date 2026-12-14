@@ -11,8 +11,8 @@ import (
 
 	_ "modernc.org/sqlite" // pure-Go driver, registers as "sqlite"
 
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/config"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/model"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/config"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/model"
 )
 
 // SQLite is a Store backed by a single SQLite database file.
