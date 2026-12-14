@@ -5,6 +5,7 @@ import { Button, Text } from "@radix-ui/themes"
 import { PlusIcon } from "@radix-ui/react-icons"
 
 import PageShell, { layoutPath } from "../components/page-shell"
+import AddonInfoLink from "../components/blocks/addon-info-link"
 import ConfigurationsTable from "../components/blocks/configurations-table"
 import NewConfigurationModal from "../components/modals/new-configuration"
 import ConfirmModal from "../components/modals/confirm"
@@ -70,7 +71,7 @@ const IndexPage: React.FC<PageProps> = () => {
   }
 
   return (
-    <PageShell title="Switches" fullWidth={groups.length > 0 && !loading && !error}>
+    <PageShell title="Switches" actions={<AddonInfoLink />} fullWidth={groups.length > 0 && !loading && !error}>
       {content}
 
       <Button
