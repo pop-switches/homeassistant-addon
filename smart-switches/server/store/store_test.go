@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -48,28 +47,30 @@ func (s *SQLiteSuite) seed() {
 	s.Require().NoError(s.store.ReplaceConfig(s.ctx, sampleConfig()))
 }
 
-func (s *SQLiteSuite) writeFile(name, content string) string {
-	path := filepath.Join(s.T().TempDir(), name)
-	s.Require().NoError(os.WriteFile(path, []byte(content), 0o644))
-
-	return path
-}
+const (
+	uuidLiving = "E6614103E7A5A437"
+	uuidHall   = "0011223344556677"
+)
 
 func sampleConfig() *config.Config {
-	return &config.Config{Switches: map[string]model.Switch{
-		"living-room": {Layouts: map[model.LayoutVersion]model.LayoutInstance{
-			model.V9: {
-				Version: model.V9,
-				AreaID:  ptr("kitchen"),
-				Flipped: true,
-				Buttons: map[string]model.Command{
-					"on":  {Cmd: "script.on", Color: []int{0, 255, 0}},
-					"off": {Cmd: "script.off"},
-				},
+	return &config.Config{SwitchesV2: map[string]model.SwitchV2{
+		uuidLiving: {
+			UUID:          uuidLiving,
+			Name:          "living-room (v9)",
+			LayoutVersion: model.V9,
+			AreaID:        ptr("kitchen"),
+			Flipped:       true,
+			Buttons: map[string]model.Command{
+				"on":  {Cmd: "script.on", Color: []int{0, 255, 0}},
+				"off": {Cmd: "script.off"},
 			},
-			model.V6: {Version: model.V6, Buttons: map[string]model.Command{}},
-		}},
-		"empty": {Layouts: map[model.LayoutVersion]model.LayoutInstance{}},
+		},
+		uuidHall: {
+			UUID:          uuidHall,
+			Name:          "Hall",
+			LayoutVersion: model.V6,
+			Buttons:       map[string]model.Command{},
+		},
 	}}
 }
 
@@ -114,10 +115,10 @@ func (s *SQLiteSuite) TestReplaceAndGetConfig() {
 
 		got, err := s.store.GetConfig(s.ctx)
 		s.Require().NoError(err)
-		s.Empty(got.Switches)
+		s.Empty(got.SwitchesV2)
 
 		var buttons int
-		s.Require().NoError(s.store.db.QueryRow(`SELECT COUNT(*) FROM buttons`).Scan(&buttons))
+		s.Require().NoError(s.store.db.QueryRow(`SELECT COUNT(*) FROM switches_v2_buttons`).Scan(&buttons))
 		s.Zero(buttons)
 	})
 
@@ -146,45 +147,111 @@ func (s *SQLiteSuite) TestReplaceAndGetConfig() {
 	})
 }
 
-func (s *SQLiteSuite) TestGetSwitchLayout() {
+func (s *SQLiteSuite) TestReplaceConfigValidation() {
+	s.seed()
+
+	invalid := map[string]*config.Config{
+		"duplicate name": {SwitchesV2: map[string]model.SwitchV2{
+			"AA": {Name: "Hall"}, "BB": {Name: "hall"},
+		}},
+		"empty name": {SwitchesV2: map[string]model.SwitchV2{"AA": {Name: ""}}},
+	}
+
+	for name, cfg := range invalid {
+		s.Run(name, func() {
+			s.ErrorIs(s.store.ReplaceConfig(s.ctx, cfg), config.ErrInvalid)
+
+			got, err := s.store.GetConfig(s.ctx)
+			s.Require().NoError(err)
+			s.Equal(sampleConfig(), got, "the stored config is untouched")
+		})
+	}
+
+	s.Run("uuids are normalized", func() {
+		cfg := &config.Config{SwitchesV2: map[string]model.SwitchV2{
+			"abcd": {Name: "x", LayoutVersion: model.V9},
+		}}
+		s.Require().NoError(s.store.ReplaceConfig(s.ctx, cfg))
+
+		got, err := s.store.GetConfig(s.ctx)
+		s.Require().NoError(err)
+		s.Contains(got.SwitchesV2, "ABCD")
+	})
+}
+
+func (s *SQLiteSuite) TestGetSwitch() {
 	s.seed()
 
 	s.Run("found", func() {
-		layout, err := s.store.GetSwitchLayout(s.ctx, "living-room", model.V9)
+		sw, err := s.store.GetSwitch(s.ctx, uuidLiving)
 
 		s.Require().NoError(err)
-		s.True(layout.Flipped)
-		s.Equal(model.V9, layout.Version)
-		s.Len(layout.Buttons, 2)
+		s.Equal(sampleConfig().SwitchesV2[uuidLiving], *sw)
+	})
+
+	s.Run("uuid is case-insensitive", func() {
+		sw, err := s.store.GetSwitch(s.ctx, "e6614103e7a5a437")
+
+		s.Require().NoError(err)
+		s.Equal(uuidLiving, sw.UUID)
+	})
+
+	s.Run("not found", func() {
+		_, err := s.store.GetSwitch(s.ctx, "NOPE")
+
+		s.ErrorIs(err, ErrSwitchNotFound)
+	})
+}
+
+func (s *SQLiteSuite) TestGetCommandByUUID() {
+	s.seed()
+
+	s.Run("found", func() {
+		cmd, err := s.store.GetCommandByUUID(s.ctx, uuidLiving, "on")
+
+		s.Require().NoError(err)
+		s.Equal("script.on", cmd.Cmd)
+		s.Equal([]int{0, 255, 0}, cmd.Color)
+	})
+
+	s.Run("uuid is case-insensitive", func() {
+		cmd, err := s.store.GetCommandByUUID(s.ctx, " e6614103e7a5a437 ", "off")
+
+		s.Require().NoError(err)
+		s.Equal("script.off", cmd.Cmd)
 	})
 
 	tests := map[string]struct {
-		switchName string
-		version    model.LayoutVersion
-		wantErr    error
+		uuid, key string
+		wantErr   error
 	}{
-		"no switch": {switchName: "nope", version: model.V9, wantErr: ErrSwitchNotFound},
-		"no layout": {switchName: "living-room", version: model.V3, wantErr: ErrLayoutNotFound},
+		"no switch": {uuid: "NOPE", key: "on", wantErr: ErrSwitchNotFound},
+		"no button": {uuid: uuidLiving, key: "99", wantErr: ErrCommandNotFound},
 	}
 
 	for name, tc := range tests {
 		s.Run(name, func() {
-			_, err := s.store.GetSwitchLayout(s.ctx, tc.switchName, tc.version)
+			_, err := s.store.GetCommandByUUID(s.ctx, tc.uuid, tc.key)
 
 			s.ErrorIs(err, tc.wantErr)
 		})
 	}
 }
 
-func (s *SQLiteSuite) TestGetCommand() {
+func (s *SQLiteSuite) TestGetCommandByName() {
 	s.seed()
 
-	s.Run("found", func() {
-		cmd, err := s.store.GetCommand(s.ctx, "living-room", model.V9, "on")
+	s.Run("found by the migrated name", func() {
+		cmd, err := s.store.GetCommandByName(s.ctx, "living-room", model.V9, "on")
 
 		s.Require().NoError(err)
 		s.Equal("script.on", cmd.Cmd)
-		s.Equal([]int{0, 255, 0}, cmd.Color)
+	})
+
+	s.Run("is case-insensitive", func() {
+		_, err := s.store.GetCommandByName(s.ctx, "Living-Room", model.V9, "on")
+
+		s.NoError(err)
 	})
 
 	tests := map[string]struct {
@@ -193,92 +260,19 @@ func (s *SQLiteSuite) TestGetCommand() {
 		key        string
 		wantErr    error
 	}{
-		"no switch": {switchName: "nope", version: model.V9, key: "on", wantErr: ErrSwitchNotFound},
-		"no layout": {switchName: "living-room", version: model.V3, key: "on", wantErr: ErrLayoutNotFound},
-		"no button": {switchName: "living-room", version: model.V9, key: "99", wantErr: ErrCommandNotFound},
+		"no switch":      {switchName: "nope", version: model.V9, key: "on", wantErr: ErrSwitchNotFound},
+		"other layout":   {switchName: "living-room", version: model.V3, key: "on", wantErr: ErrSwitchNotFound},
+		"renamed switch": {switchName: "Hall", version: model.V6, key: "on", wantErr: ErrSwitchNotFound},
+		"no button":      {switchName: "living-room", version: model.V9, key: "99", wantErr: ErrCommandNotFound},
 	}
 
 	for name, tc := range tests {
 		s.Run(name, func() {
-			_, err := s.store.GetCommand(s.ctx, tc.switchName, tc.version, tc.key)
+			_, err := s.store.GetCommandByName(s.ctx, tc.switchName, tc.version, tc.key)
 
 			s.ErrorIs(err, tc.wantErr)
 		})
 	}
-}
-
-func (s *SQLiteSuite) TestImportLegacyJSON() {
-	const v2 = `{"switches":{"test":{"layouts":{"v9":{"version":"v9","buttons":{
-		"on":{"cmd":"script.on","color":[0,255,0]},
-		"1":{"cmd":"\"scene.x\"","color":[1,2,3]}},"flipped":true}}}}}`
-
-	const v1 = `{"switches":{"Living Room":{"layouts":{"v6":{"5":"script.purple","WheelRoutines":null}}}}}`
-
-	s.Run("current format is imported and the file renamed", func() {
-		file := s.writeFile("switches_v2.json", v2)
-
-		from, err := s.store.ImportLegacyJSON(s.ctx, filepath.Join(s.T().TempDir(), "missing.json"), file)
-
-		s.Require().NoError(err)
-		s.Equal(file, from)
-		s.NoFileExists(file)
-		s.FileExists(file + BackupSuffix)
-
-		cmd, err := s.store.GetCommand(s.ctx, "test", model.V9, "1")
-		s.Require().NoError(err)
-		s.Equal("scene.x", cmd.Cmd, "double-encoded cmd should be normalized")
-
-		layout, err := s.store.GetSwitchLayout(s.ctx, "test", model.V9)
-		s.Require().NoError(err)
-		s.True(layout.Flipped)
-	})
-
-	s.Run("v1 format is imported and null buttons skipped", func() {
-		s.SetupTest()
-		file := s.writeFile("switches.json", v1)
-
-		_, err := s.store.ImportLegacyJSON(s.ctx, file)
-		s.Require().NoError(err)
-
-		cmd, err := s.store.GetCommand(s.ctx, "Living Room", model.V6, "5")
-		s.Require().NoError(err)
-		s.Equal("script.purple", cmd.Cmd)
-		s.Equal([]int{0, 0, 255}, cmd.Color)
-
-		_, err = s.store.GetCommand(s.ctx, "Living Room", model.V6, "WheelRoutines")
-		s.ErrorIs(err, ErrCommandNotFound)
-	})
-
-	s.Run("a corrupt file is left untouched and errors", func() {
-		s.SetupTest()
-		file := s.writeFile("switches_v2.json", `{"switches": {`)
-
-		_, err := s.store.ImportLegacyJSON(s.ctx, file)
-
-		s.Error(err)
-		s.FileExists(file)
-	})
-
-	s.Run("skips when the database already has data", func() {
-		s.SetupTest()
-		s.seed()
-		file := s.writeFile("switches_v2.json", v2)
-
-		from, err := s.store.ImportLegacyJSON(s.ctx, file)
-
-		s.Require().NoError(err)
-		s.Empty(from)
-		s.FileExists(file)
-	})
-
-	s.Run("no files is a no-op", func() {
-		s.SetupTest()
-
-		from, err := s.store.ImportLegacyJSON(s.ctx, filepath.Join(s.T().TempDir(), "none.json"))
-
-		s.Require().NoError(err)
-		s.Empty(from)
-	})
 }
 
 func (s *SQLiteSuite) TestSwitchMetadata() {
@@ -349,8 +343,8 @@ func (s *SQLiteSuite) TestSwitchMetadata() {
 		s.seed()
 		s.Require().NoError(s.store.UpsertSwitchMetadata(s.ctx, report))
 
-		// Saving the config from the UI deletes every row in switches.
-		s.Require().NoError(s.store.ReplaceConfig(s.ctx, &config.Config{Switches: map[string]model.Switch{}}))
+		// Saving the config from the UI deletes every row in switches_v2.
+		s.Require().NoError(s.store.ReplaceConfig(s.ctx, config.NewDefaultConfig()))
 
 		got, err := s.store.GetSwitchMetadata(s.ctx, "living-room")
 		s.Require().NoError(err)

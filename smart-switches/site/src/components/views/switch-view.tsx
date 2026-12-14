@@ -8,27 +8,24 @@ import { useConfig } from "../config-context"
 import { useDocumentTitle } from "../../hooks/useDocumentTitle"
 import { useSnackbar } from "../snackbar"
 import { useAreas } from "../../hooks/useAreas"
+import { normalizeUuid } from "../../lib/switches-v2"
 
-const LayoutView: React.FC<{ switchName: string, layoutName: string }> = ({ switchName, layoutName }) => {
+const SwitchView: React.FC<{ uuid: string }> = ({ uuid }) => {
   const { api, config, loading, error, saveConfig } = useConfig()
   const snackbar = useSnackbar()
-  const title = `${switchName} (${layoutName})`
+  const sw = config?.switchesV2[normalizeUuid(uuid)]
+  const title = sw?.name ?? "Switch"
   useDocumentTitle(title)
   const { areas } = useAreas(err => snackbar.show(`Failed to load areas: ${String(err)}`, "error"))
 
-  const sw = config?.switches[switchName]
-  const layout = sw?.layouts[layoutName]
-
-  if (loading || error || !sw || !layout) {
+  if (loading || error || !sw) {
     return (
       <PageShell title={title} backTo={homePath()} backLabel="Back to switches">
         {loading
           ? <Text size="2" color="gray">Loading…</Text>
           : error
             ? <Text size="2" color="red">Failed to load: {error}</Text>
-            : !sw
-              ? <NotFound what={`Switch "${switchName}"`} backTo={homePath()} backLabel="Back to switches" />
-              : <NotFound what={`Layout "${layoutName}"`} backTo={homePath()} backLabel="Back to switches" />}
+            : <NotFound what="This switch" backTo={homePath()} backLabel="Back to switches" />}
       </PageShell>
     )
   }
@@ -39,8 +36,7 @@ const LayoutView: React.FC<{ switchName: string, layoutName: string }> = ({ swit
         api={api}
         areas={areas}
         config={config}
-        currentSwitch={switchName}
-        currentLayout={layoutName}
+        currentUuid={sw.uuid}
         onUpdate={async latestConfig => {
           try {
             await saveConfig(latestConfig)
@@ -54,4 +50,4 @@ const LayoutView: React.FC<{ switchName: string, layoutName: string }> = ({ swit
   )
 }
 
-export default LayoutView
+export default SwitchView

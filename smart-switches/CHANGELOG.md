@@ -1,3 +1,3 @@
-# v0.0.95
- * [`6c85631`](https://github.com/pop-switches/homeassistant-addon/commit/6c85631) Mock the Home Assistant websocket and areas in mockha (#63)
+# v0.0.104
+ * [`ba99876`](https://github.com/pop-switches/homeassistant-addon/commit/ba99876) feat: Route button presses by device uuid (switches_v2) (#58)
 

@@ -11,7 +11,6 @@ import (
 
 var (
 	ErrSwitchNotFound   = errors.New("switch not found")
-	ErrLayoutNotFound   = errors.New("layout not configured")
 	ErrCommandNotFound  = errors.New("command not configured")
 	ErrMetadataNotFound = errors.New("no metadata reported")
 )
@@ -20,20 +19,26 @@ var (
 // interface rather than on a concrete database, so new use cases can be added
 // here without touching the HTTP layer's storage details.
 type Store interface {
-	// GetConfig returns every switch, layout and button.
+	// GetConfig returns every switch and its buttons.
 	GetConfig(ctx context.Context) (*config.Config, error)
 
-	// ReplaceConfig atomically replaces all stored switches with cfg. If it
-	// fails, the previously stored config is left untouched.
+	// ReplaceConfig atomically replaces all stored switches with cfg, first
+	// normalizing it in place (see config.Config.Normalize). It returns an
+	// error wrapping config.ErrInvalid for an invalid cfg. If it fails, the
+	// previously stored config is left untouched.
 	ReplaceConfig(ctx context.Context, cfg *config.Config) error
 
-	// GetSwitchLayout returns ErrSwitchNotFound or ErrLayoutNotFound when the
-	// switch or its layout does not exist.
-	GetSwitchLayout(ctx context.Context, switchName string, version model.LayoutVersion) (*model.LayoutInstance, error)
+	// GetSwitch returns ErrSwitchNotFound when no switch has the uuid.
+	GetSwitch(ctx context.Context, uuid string) (*model.SwitchV2, error)
 
-	// GetCommand returns ErrSwitchNotFound, ErrLayoutNotFound or
-	// ErrCommandNotFound when the respective entity does not exist.
-	GetCommand(ctx context.Context, switchName string, version model.LayoutVersion, key string) (*model.Command, error)
+	// GetCommandByUUID returns ErrSwitchNotFound or ErrCommandNotFound when the
+	// respective entity does not exist. The uuid is case-insensitive.
+	GetCommandByUUID(ctx context.Context, uuid, key string) (*model.Command, error)
+
+	// GetCommandByName resolves a switch by the name "<switchName> (<version>)"
+	// for firmware that does not send its uuid. Deprecated: use
+	// GetCommandByUUID. Errors are as for GetCommandByUUID.
+	GetCommandByName(ctx context.Context, switchName string, version model.LayoutVersion, key string) (*model.Command, error)
 
 	// UpsertSwitchMetadata stores md as the latest report for md.SwitchName,
 	// replacing any previous one. The switch need not exist in the config.
