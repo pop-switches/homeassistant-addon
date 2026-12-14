@@ -10,7 +10,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/util"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/util"
 )
 
 var (

@@ -4,7 +4,7 @@ dir: "{{.InterfaceDir}}/mocks"
 pkgname: mocks
 filename: "{{.SrcPackageName}}.go"
 packages:
-  github.com/lucaspopp0/ha-smart-switches/smart-switches:
+  github.com/pop-switches/homeassistant-addon/smart-switches:
     config:
       recursive: true
       # Every exported interface; unexported ones can't be used from the mocks package

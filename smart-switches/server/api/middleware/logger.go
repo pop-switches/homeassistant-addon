@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/util"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/util"
 )
 
 func Logger(ctx huma.Context, next func(huma.Context)) {

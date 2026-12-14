@@ -1,6 +1,6 @@
 package api
 
-import "github.com/lucaspopp0/ha-smart-switches/smart-switches/homeassistant"
+import "github.com/pop-switches/homeassistant-addon/smart-switches/homeassistant"
 
 // MockData holds the mock data for the server
 type MockData struct {

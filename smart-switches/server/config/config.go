@@ -1,7 +1,7 @@
 package config
 
 import (
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/model"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/model"
 )
 
 // Config is the API representation of all configured switches. It is persisted

@@ -8,8 +8,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/config"
-	"github.com/lucaspopp0/ha-smart-switches/smart-switches/model"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/config"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/model"
 )
 
 // BackupSuffix is appended to a legacy JSON file once it has been imported.
