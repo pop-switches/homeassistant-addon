@@ -252,14 +252,16 @@ components:
         switch:
           type: string
         uuid:
-          description: Unique id of the device that sent the press, case-insensitive. Presses are routed by it. Optional for older firmware, which is routed by switch name and layout instead (deprecated)
+          description: Unique id of the device that sent the press, case-insensitive. Presses are routed by it
           examples:
-            - e6614103e7a5a437
+            - E6614103E7A5A437
+          minLength: 1
           type: string
       required:
         - switch
         - key
         - layout
+        - uuid
       type: object
     SwitchV2:
       additionalProperties: false

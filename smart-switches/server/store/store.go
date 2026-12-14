@@ -35,11 +35,6 @@ type Store interface {
 	// respective entity does not exist. The uuid is case-insensitive.
 	GetCommandByUUID(ctx context.Context, uuid, key string) (*model.Command, error)
 
-	// GetCommandByName resolves a switch by the name "<switchName> (<version>)"
-	// for firmware that does not send its uuid. Deprecated: use
-	// GetCommandByUUID. Errors are as for GetCommandByUUID.
-	GetCommandByName(ctx context.Context, switchName string, version model.LayoutVersion, key string) (*model.Command, error)
-
 	// UpsertSwitchMetadata stores md as the latest report for md.SwitchName,
 	// replacing any previous one. The switch need not exist in the config.
 	UpsertSwitchMetadata(ctx context.Context, md model.SwitchMetadata) error
