@@ -53,7 +53,7 @@ Conventions for the GitHub Actions workflows in this directory.
   work. A promotion that touches `smart-switches/` or `.github/workflows/` is a
   release: it computes the version, builds and pushes images, then lands a single
   merge commit on `release` that also carries the version bump (subject
-  `[bot] vX.Y.Z`), then tags the promoted `main` commit (tags live on `main`,
+  `[bot] vX.Y.Z`), then tags the promoted `main` commit (tags live on `main`, and versions are counted from `main`,
   not on the bump commit) and releases it. Any other promotion is a plain
   merge commit. `release` owns `smart-switches/config.yml`'s `version:` and
   `smart-switches/CHANGELOG.md`; never edit them in PRs.
