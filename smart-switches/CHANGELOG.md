@@ -1,3 +1,3 @@
-# v0.0.80
- * [`aa0cc2d`](https://github.com/pop-switches/homeassistant-addon/commit/aa0cc2d) Point repo references at pop-switches/homeassistant-addon (#60)
+# v0.0.87
+ * [`fac2cb4`](https://github.com/pop-switches/homeassistant-addon/commit/fac2cb4) Fix local Docker image build (COPY local/run.sh blocked by .dockerignore) (#62)
 
