@@ -1,3 +1,3 @@
-# v0.0.87
- * [`fac2cb4`](https://github.com/pop-switches/homeassistant-addon/commit/fac2cb4) Fix local Docker image build (COPY local/run.sh blocked by .dockerignore) (#62)
+# v0.0.95
+ * [`6c85631`](https://github.com/pop-switches/homeassistant-addon/commit/6c85631) Mock the Home Assistant websocket and areas in mockha (#63)
 
