@@ -28,15 +28,12 @@ FROM --platform=$BUILDPLATFORM node:20.19.5 AS site-build
 WORKDIR /site
 
 # Install layer: only the manifests, so it stays cached until dependencies
-# change. src/api (the generated API client) is an npm workspace whose prepare
-# script compiles it with tsc, which npm ci runs even with --ignore-scripts. The
-# site imports the client's TypeScript directly and never uses that output, so
-# drop the script here instead of copying in the sources it would compile.
-# COPY site/ below puts the original package.json back.
+# change. The generated API client (src/api) is an npm workspace, but it has no
+# prepare script (make generate-server-sdk removes it), so npm ci doesn't compile
+# it and its sources aren't needed yet.
 COPY site/package.json site/package-lock.json ./
 COPY site/src/api/package.json ./src/api/package.json
-RUN npm pkg delete scripts.prepare --workspace=src/api \
-    && npm ci
+RUN npm ci
 
 # Build layer
 COPY site/ ./

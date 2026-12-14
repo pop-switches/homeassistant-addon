@@ -59,6 +59,13 @@ generate-server-sdk:
 		-g typescript \
 		-o /local/ \
 		--additional-properties="npmName=@smart-switches/server,npmVersion=0.0.0,paramNaming=original,modelPropertyNaming=original"
+	@# The site imports the sdk's TypeScript directly and never uses its compiled
+	@# dist/, so drop the generated "prepare" script. Otherwise `npm ci` compiles
+	@# the sdk with tsc, which forces the Docker site install layer to copy the
+	@# sdk sources and breaks its caching.
+	@jq 'del(.scripts.prepare)' $(ADDON_ROOT)/site/src/api/package.json \
+		> $(ADDON_ROOT)/site/src/api/package.json.tmp \
+		&& mv $(ADDON_ROOT)/site/src/api/package.json.tmp $(ADDON_ROOT)/site/src/api/package.json
 .PHONY: generate-server-sdk
 
 build-site:
