@@ -18,9 +18,6 @@ import (
 // SQLite is a Store backed by a single SQLite database file.
 type SQLite struct {
 	db *sql.DB
-
-	// applied is the versions of the migrations that Open just applied.
-	applied []int
 }
 
 var _ Store = (*SQLite)(nil)
@@ -49,50 +46,12 @@ func Open(ctx context.Context, path string) (*SQLite, error) {
 		return nil, fmt.Errorf("open database %q: %w", path, err)
 	}
 
-	applied, err := migrate(ctx, db)
-	if err != nil {
+	if err := migrate(ctx, db); err != nil {
 		db.Close()
 		return nil, err
 	}
 
-	return &SQLite{db: db, applied: applied}, nil
-}
-
-// AppliedMigrations returns the versions of the migrations that Open applied,
-// in order; empty when the database was already up to date.
-func (s *SQLite) AppliedMigrations() []int {
-	return s.applied
-}
-
-// UnmigratedLayouts lists the old switch layouts, as "<switch> (<layout>)",
-// that migration 0004 could not copy into switches_v2 because no device uuid
-// is known for them.
-func (s *SQLite) UnmigratedLayouts(ctx context.Context) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT l.switch_name || ' (' || l.version || ')' AS name
-		FROM layouts l
-		WHERE NOT EXISTS (SELECT 1 FROM switches_v2 v WHERE v.name = l.switch_name || ' (' || l.version || ')')
-		ORDER BY name`)
-	if err != nil {
-		return nil, err
-	}
-
-	var names []string
-
-	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
-			rows.Close()
-			return nil, err
-		}
-
-		names = append(names, name)
-	}
-
-	if err := closeRows(rows); err != nil {
-		return nil, err
-	}
-
-	return names, nil
+	return &SQLite{db: db}, nil
 }
 
 func (s *SQLite) Close() error {
