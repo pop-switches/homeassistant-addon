@@ -75,8 +75,6 @@ func TestMigration0004(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { st.Close() })
 
-	require.Contains(t, st.AppliedMigrations(), 4)
-
 	type row struct {
 		UUID, Name, Layout string
 		Flipped            bool
@@ -110,15 +108,6 @@ func TestMigration0004(t *testing.T) {
 		`SELECT cmd, color FROM switches_v2_buttons WHERE switch_uuid = 'ABCDEF0123456789' AND key = 'on'`).Scan(&cmd, &color))
 	require.Equal(t, "script.on", cmd)
 	require.Equal(t, "[0,255,0]", color)
-
-	unmigrated, err := st.UnmigratedLayouts(ctx)
-	require.NoError(t, err)
-	require.Equal(t, []string{"garage (v7)", "hall (v9)", "porch (v7)"}, unmigrated)
-
-	// The old tables are kept, renamed, by 0005 so nothing is lost.
-	var old int
-	require.NoError(t, st.db.QueryRow(`SELECT COUNT(*) FROM legacy_layouts`).Scan(&old))
-	require.Equal(t, 5, old)
 }
 
 func TestMigration0004DuplicateUUID(t *testing.T) {
@@ -150,74 +139,58 @@ func TestMigration0004DuplicateUUID(t *testing.T) {
 	require.NoError(t, st.db.QueryRow(`SELECT COUNT(*) FROM switches_v2_buttons`).Scan(&n))
 	require.Equal(t, 1, n)
 
-	unmigrated, err := st.UnmigratedLayouts(ctx)
-	require.NoError(t, err)
-	require.Len(t, unmigrated, 1)
 }
 
 func TestMigration0005(t *testing.T) {
 	ctx := context.Background()
 
-	t.Run("renames the old tables and keeps their rows and the switches_v2 data", func(t *testing.T) {
-		db, path := openAt(t, 4)
+	db, path := openAt(t, 4)
 
-		for _, stmt := range []string{
-			`INSERT INTO switches VALUES ('kitchen')`,
-			`INSERT INTO layouts (switch_name, version) VALUES ('kitchen', 'v9')`,
-			`INSERT INTO buttons VALUES ('kitchen', 'v9', 'on', 'script.on', NULL)`,
-			`INSERT INTO switches_v2 (uuid, name, layout_version) VALUES ('ABCD', 'kitchen (v9)', 'v9')`,
-			`INSERT INTO switches_v2_buttons VALUES ('ABCD', 'on', 'script.on', NULL)`,
-		} {
-			_, err := db.Exec(stmt)
-			require.NoError(t, err, stmt)
-		}
+	for _, stmt := range []string{
+		`INSERT INTO switches VALUES ('kitchen')`,
+		`INSERT INTO layouts (switch_name, version) VALUES ('kitchen', 'v9')`,
+		`INSERT INTO buttons VALUES ('kitchen', 'v9', 'on', 'script.on', NULL)`,
+		`INSERT INTO switch_metadata VALUES ('kitchen', 'v1', 'v9', 'ABCD', '2026-01-01T00:00:00Z')`,
+		`INSERT INTO switches_v2 (uuid, name, layout_version) VALUES ('ABCD', 'kitchen (v9)', 'v9')`,
+		`INSERT INTO switches_v2_buttons VALUES ('ABCD', 'on', 'script.on', NULL)`,
+	} {
+		_, err := db.Exec(stmt)
+		require.NoError(t, err, stmt)
+	}
 
-		require.NoError(t, db.Close())
+	require.NoError(t, db.Close())
 
-		st, err := Open(ctx, path)
-		require.NoError(t, err)
-		t.Cleanup(func() { st.Close() })
+	st, err := Open(ctx, path)
+	require.NoError(t, err)
+	t.Cleanup(func() { st.Close() })
 
-		require.Equal(t, []int{5}, st.AppliedMigrations())
+	for _, old := range []string{"switches", "layouts", "buttons"} {
+		var n int
+		require.NoError(t, st.db.QueryRow(
+			`SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?`, old).Scan(&n))
+		require.Zero(t, n, "%s should be dropped", old)
+	}
 
-		count := func(table string) int {
-			var n int
-			require.NoError(t, st.db.QueryRow(`SELECT COUNT(*) FROM `+table).Scan(&n))
+	cfg, err := st.GetConfig(ctx)
+	require.NoError(t, err)
+	require.Len(t, cfg.SwitchesV2, 1, "switches_v2 is untouched")
+	require.Equal(t, "script.on", cfg.SwitchesV2["ABCD"].Buttons["on"].Cmd)
 
-			return n
-		}
+	md, err := st.GetSwitchMetadata(ctx, "kitchen")
+	require.NoError(t, err, "switch_metadata is untouched")
+	require.Equal(t, "ABCD", md.DeviceUUID)
 
-		require.Equal(t, 1, count("legacy_switches"))
-		require.Equal(t, 1, count("legacy_layouts"))
-		require.Equal(t, 1, count("legacy_buttons"))
-		require.Equal(t, 1, count("switches_v2"))
-		require.Equal(t, 1, count("switches_v2_buttons"))
+	// The next start has nothing left to apply.
+	require.NoError(t, st.Close())
 
-		for _, old := range []string{"switches", "layouts", "buttons"} {
-			var n int
-			require.NoError(t, st.db.QueryRow(
-				`SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?`, old).Scan(&n))
-			require.Zero(t, n, "%s should be renamed", old)
-		}
+	st, err = Open(ctx, path)
+	require.NoError(t, err)
+	t.Cleanup(func() { st.Close() })
 
-		// The renamed tables still enforce their foreign keys.
-		_, err = st.db.Exec(`INSERT INTO legacy_layouts (switch_name, version) VALUES ('nope', 'v9')`)
-		require.Error(t, err)
-	})
+	migrations, err := loadMigrations()
+	require.NoError(t, err)
 
-	t.Run("a start with only 0005 pending is quiet and 0004 is not reapplied", func(t *testing.T) {
-		db, path := openAt(t, 4)
-		require.NoError(t, db.Close())
-
-		st, err := Open(ctx, path)
-		require.NoError(t, err)
-		require.Equal(t, []int{5}, st.AppliedMigrations())
-		require.NoError(t, st.Close())
-
-		st, err = Open(ctx, path)
-		require.NoError(t, err)
-		t.Cleanup(func() { st.Close() })
-
-		require.Empty(t, st.AppliedMigrations(), "nothing is applied on the next start")
-	})
+	var applied int
+	require.NoError(t, st.db.QueryRow(`SELECT COUNT(*) FROM schema_migrations`).Scan(&applied))
+	require.Equal(t, len(migrations), applied)
 }

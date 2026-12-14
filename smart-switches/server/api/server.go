@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"slices"
 	"sync"
 	"time"
 
@@ -60,19 +59,6 @@ func (s *server) onStart() {
 	}
 
 	s.store = db
-
-	// Migration 0004 copied the old switches into switches_v2. Report once,
-	// when it has just run, which ones it could not copy.
-	if slices.Contains(db.AppliedMigrations(), 4) {
-		unmigrated, err := db.UnmigratedLayouts(ctx)
-		if err != nil {
-			fmt.Printf("Failed to check migrated switches: %v\n", err.Error())
-		}
-
-		for _, name := range unmigrated {
-			fmt.Printf("Not migrated to switches_v2 (no device uuid known): %s\n", name)
-		}
-	}
 
 	s.executables, err = s.ha.ListExecutables()
 
