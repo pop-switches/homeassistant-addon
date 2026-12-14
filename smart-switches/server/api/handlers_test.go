@@ -126,7 +126,6 @@ func TestPostPress(t *testing.T) {
 	}
 
 	withUUID := map[string]string{"switch": "living-room", "layout": "v9", "key": "on", "uuid": "e6614103e7a5a437"}
-	withoutUUID := map[string]string{"switch": "living-room", "layout": "v9", "key": "on"}
 
 	t.Run("routes by uuid", func(t *testing.T) {
 		h := newServerHarness(t)
@@ -139,37 +138,32 @@ func TestPostPress(t *testing.T) {
 		assert.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
 	})
 
-	t.Run("uuid wins over name and layout", func(t *testing.T) {
-		// GetCommandByName is not expected; the mock fails the test if called.
+	t.Run("ignores the switch name and layout", func(t *testing.T) {
 		h := newServerHarness(t)
 		h.MockStore.EXPECT().GetCommandByUUID(mock.Anything, mock.Anything, "on").
-			Return(nil, store.ErrSwitchNotFound).Once()
-
-		resp := post(t, h, withUUID)
-
-		assert.Equal(t, http.StatusNotFound, resp.Code)
-	})
-
-	t.Run("without a uuid falls back to name and layout", func(t *testing.T) {
-		h := newServerHarness(t)
-		h.MockStore.EXPECT().GetCommandByName(mock.Anything, "living-room", model.V9, "on").
 			Return(&model.Command{Cmd: "script.on"}, nil).Once()
 		h.MockHA.EXPECT().Execute("script.on").Return(okResponse("ok"), nil).Once()
 
-		resp := post(t, h, withoutUUID)
+		resp := post(t, h, map[string]string{"switch": "renamed", "layout": "v3", "key": "on", "uuid": "E6614103E7A5A437"})
 
 		assert.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
 	})
 
-	t.Run("a blank uuid counts as missing", func(t *testing.T) {
+	// The store mock fails the test if it is called, so these never reach it.
+	t.Run("rejects a missing uuid", func(t *testing.T) {
 		h := newServerHarness(t)
-		h.MockStore.EXPECT().GetCommandByName(mock.Anything, "living-room", model.V9, "on").
-			Return(&model.Command{Cmd: "script.on"}, nil).Once()
-		h.MockHA.EXPECT().Execute("script.on").Return(okResponse("ok"), nil).Once()
+
+		resp := post(t, h, map[string]string{"switch": "living-room", "layout": "v9", "key": "on"})
+
+		assert.Equal(t, http.StatusUnprocessableEntity, resp.Code, resp.Body.String())
+	})
+
+	t.Run("rejects a blank uuid", func(t *testing.T) {
+		h := newServerHarness(t)
 
 		resp := post(t, h, map[string]string{"switch": "living-room", "layout": "v9", "key": "on", "uuid": "  "})
 
-		assert.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
+		assert.Equal(t, http.StatusUnprocessableEntity, resp.Code, resp.Body.String())
 	})
 
 	errs := map[string]struct {
@@ -182,20 +176,12 @@ func TestPostPress(t *testing.T) {
 	}
 
 	for name, tc := range errs {
-		t.Run("by uuid: "+name, func(t *testing.T) {
+		t.Run(name, func(t *testing.T) {
 			h := newServerHarness(t)
 			h.MockStore.EXPECT().GetCommandByUUID(mock.Anything, mock.Anything, mock.Anything).
 				Return(nil, tc.storeErr).Once()
 
 			assert.Equal(t, tc.wantCode, post(t, h, withUUID).Code)
-		})
-
-		t.Run("by name: "+name, func(t *testing.T) {
-			h := newServerHarness(t)
-			h.MockStore.EXPECT().GetCommandByName(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
-				Return(nil, tc.storeErr).Once()
-
-			assert.Equal(t, tc.wantCode, post(t, h, withoutUUID).Code)
 		})
 	}
 

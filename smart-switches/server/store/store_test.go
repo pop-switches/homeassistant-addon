@@ -238,43 +238,6 @@ func (s *SQLiteSuite) TestGetCommandByUUID() {
 	}
 }
 
-func (s *SQLiteSuite) TestGetCommandByName() {
-	s.seed()
-
-	s.Run("found by the migrated name", func() {
-		cmd, err := s.store.GetCommandByName(s.ctx, "living-room", model.V9, "on")
-
-		s.Require().NoError(err)
-		s.Equal("script.on", cmd.Cmd)
-	})
-
-	s.Run("is case-insensitive", func() {
-		_, err := s.store.GetCommandByName(s.ctx, "Living-Room", model.V9, "on")
-
-		s.NoError(err)
-	})
-
-	tests := map[string]struct {
-		switchName string
-		version    model.LayoutVersion
-		key        string
-		wantErr    error
-	}{
-		"no switch":      {switchName: "nope", version: model.V9, key: "on", wantErr: ErrSwitchNotFound},
-		"other layout":   {switchName: "living-room", version: model.V3, key: "on", wantErr: ErrSwitchNotFound},
-		"renamed switch": {switchName: "Hall", version: model.V6, key: "on", wantErr: ErrSwitchNotFound},
-		"no button":      {switchName: "living-room", version: model.V9, key: "99", wantErr: ErrCommandNotFound},
-	}
-
-	for name, tc := range tests {
-		s.Run(name, func() {
-			_, err := s.store.GetCommandByName(s.ctx, tc.switchName, tc.version, tc.key)
-
-			s.ErrorIs(err, tc.wantErr)
-		})
-	}
-}
-
 func (s *SQLiteSuite) TestSwitchMetadata() {
 	t1 := time.Date(2026, 12, 9, 12, 0, 0, 123456789, time.UTC)
 	report := model.SwitchMetadata{
