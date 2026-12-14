@@ -311,25 +311,6 @@ func (s *SQLite) GetCommandByUUID(ctx context.Context, uuid, key string) (*model
 	return &command, nil
 }
 
-func (s *SQLite) GetCommandByName(ctx context.Context, switchName string, version model.LayoutVersion, key string) (*model.Command, error) {
-	var uuid string
-
-	// Migrated switches are named "<switch> (<layout>)"; the column compares
-	// case-insensitively.
-	name := fmt.Sprintf("%s (%s)", switchName, string(version))
-
-	err := s.db.QueryRowContext(ctx, `SELECT uuid FROM switches_v2 WHERE name = ?`, name).Scan(&uuid)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, fmt.Errorf("%w: %q", ErrSwitchNotFound, name)
-	}
-
-	if err != nil {
-		return nil, err
-	}
-
-	return s.GetCommandByUUID(ctx, uuid, key)
-}
-
 func (s *SQLite) UpsertSwitchMetadata(ctx context.Context, md model.SwitchMetadata) error {
 	_, err := s.db.ExecContext(ctx, `INSERT INTO switch_metadata
 		(switch_name, firmware_version, layout, device_uuid, last_seen)
