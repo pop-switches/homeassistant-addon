@@ -58,6 +58,6 @@ Conventions for the GitHub Actions workflows in this directory.
   merge commit. `release` owns `smart-switches/config.yml`'s `version:` and
   `smart-switches/CHANGELOG.md`; never edit them in PRs.
 - `next-version.yml` and `version-update.yml` take `merge-sha` (the commit being
-  promoted). `pr.yml` passes the PR head to preview a promotion as a dry run.
+  promoted); versions are counted from that `main` commit.
 - Pushes to `release` run no workflow. The bump is part of the promotion commit, so
   there's nothing left to do after it.
