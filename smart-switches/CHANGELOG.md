@@ -1,3 +1,3 @@
-# v0.0.138
- * [`1149db4`](https://github.com/pop-switches/homeassistant-addon/commit/1149db4) Compute release versions against main to fix version jumps (#68)
+# v0.0.139
+ * [`288f3d7`](https://github.com/pop-switches/homeassistant-addon/commit/288f3d7) Edit switches in a modal (#69)
 

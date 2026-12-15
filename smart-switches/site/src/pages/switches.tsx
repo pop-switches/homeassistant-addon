@@ -3,8 +3,7 @@ import { navigate } from "gatsby"
 import type { PageProps } from "gatsby"
 import { Text } from "@radix-ui/themes"
 
-import { homePath, switchPath } from "../components/page-shell"
-import SwitchView from "../components/views/switch-view"
+import { homePath } from "../components/page-shell"
 import NotFound from "../components/blocks/not-found"
 import PageShell from "../components/page-shell"
 import { useConfig } from "../components/config-context"
@@ -39,7 +38,7 @@ const LegacyRedirect: React.FC<{ switchName: string, layout: string }> = ({ swit
   const target = findByLegacyName(config, switchName, layout)
 
   React.useEffect(() => {
-    if (target) navigate(switchPath(target.uuid), { replace: true })
+    if (target) navigate(`${homePath()}?switch=${encodeURIComponent(target.uuid)}`, { replace: true })
   }, [target])
 
   if (target) return null
@@ -47,6 +46,16 @@ const LegacyRedirect: React.FC<{ switchName: string, layout: string }> = ({ swit
   if (error) return <PageShell title="Switch" backTo={homePath()} backLabel="Back to switches"><Text size="2" color="red">Failed to load: {error}</Text></PageShell>
 
   return <NotFoundPage />
+}
+
+// Switches have no page of their own any more: they open in a dialog on the home page, so
+// /switches/<uuid> links (bookmarks, old links) forward there.
+const SwitchRedirect: React.FC<{ uuid: string }> = ({ uuid }) => {
+  React.useEffect(() => {
+    navigate(`${homePath()}?switch=${encodeURIComponent(uuid)}`, { replace: true })
+  }, [uuid])
+
+  return null
 }
 
 // Client-only route (see gatsby-node.js) covering /switches/*
@@ -62,7 +71,7 @@ const SwitchesRoute: React.FC<PageProps> = ({ location }) => {
   if (redirect) return null
 
   if (segments.length === 1) {
-    return <SwitchView uuid={segments[0]} />
+    return <SwitchRedirect uuid={segments[0]} />
   }
 
   if (segments.length === 3 && segments[1] === "layouts") {

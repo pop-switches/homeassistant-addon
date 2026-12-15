@@ -1,5 +1,4 @@
 import * as React from "react"
-import { Link as GatsbyLink, navigate } from "gatsby"
 import { DropdownMenu, IconButton as RadixIconButton, Table } from "@radix-ui/themes"
 import { ChevronDownIcon, ChevronUpIcon, DotsVerticalIcon } from "@radix-ui/react-icons"
 
@@ -10,14 +9,15 @@ import PopswitchIcon from "../popswitch-icon"
 
 export type SwitchesV2TableProps = {
   groups: SwitchGroup[]
+  onOpen: (uuid: string) => void
   onDelete: (uuid: string, name: string) => void
 }
 
 const COLUMNS = 4
 
 // Switches grouped under collapsible area header rows, like Home Assistant's grouped data
-// tables. Clicking a row opens the switch editor; actions live in the trailing menu.
-const SwitchesV2Table: React.FC<SwitchesV2TableProps> = ({ groups, onDelete }) => {
+// tables. Clicking a row opens the switch dialog; actions live in the trailing menu.
+const SwitchesV2Table: React.FC<SwitchesV2TableProps> = ({ groups, onOpen, onDelete }) => {
   const [collapsed, setCollapsed] = React.useState<Set<string>>(new Set())
 
   const toggle = (key: string) =>
@@ -62,16 +62,25 @@ const SwitchesV2Table: React.FC<SwitchesV2TableProps> = ({ groups, onDelete }) =
             return (
               <Table.Row
                 key={row.uuid}
-                onClick={() => navigate(to)}
+                onClick={() => onOpen(row.uuid)}
                 style={{ cursor: "pointer" }}
                 className="row-clickable"
               >
                 <Table.RowHeaderCell>
                   <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
                     <PopswitchIcon size={24} style={{ color: "var(--accent-9)" }} />
-                    <GatsbyLink to={to} onClick={e => e.stopPropagation()} style={{ color: "inherit", textDecoration: "none" }}>
+                    <a
+                      href={to}
+                      onClick={e => {
+                        // Plain clicks open the dialog; modified clicks keep the link behaviour
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+                        e.preventDefault()
+                        e.stopPropagation()
+                        onOpen(row.uuid)
+                      }}
+                      style={{ color: "inherit", textDecoration: "none" }}>
                       {row.name}
-                    </GatsbyLink>
+                    </a>
                   </div>
                 </Table.RowHeaderCell>
                 <Table.Cell>{row.layoutVersion}</Table.Cell>

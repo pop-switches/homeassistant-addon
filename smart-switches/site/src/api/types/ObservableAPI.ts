@@ -9,6 +9,7 @@ import { Config } from '../models/Config';
 import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
+import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
@@ -91,6 +92,38 @@ export class ObservableDefaultApi {
      */
     public getLayoutDefinitions(_options?: ConfigurationOptions): Observable<{ [key: string]: LayoutDefinition; }> {
         return this.getLayoutDefinitionsWithHttpInfo(_options).pipe(map((apiResponse: HttpInfo<{ [key: string]: LayoutDefinition; }>) => apiResponse.data));
+    }
+
+    /**
+     * Get the latest metadata reported by a switch
+     * @param uuid Unique id of the device, case-insensitive
+     */
+    public getSwitchMetadataWithHttpInfo(uuid: string, _options?: ConfigurationOptions): Observable<HttpInfo<GetSwitchMetadataResponseBody>> {
+        const _config = mergeConfiguration(this.configuration, _options);
+
+        const requestContextPromise = this.requestFactory.getSwitchMetadata(uuid, _config);
+        // build promise chain
+        let middlewarePreObservable = from<RequestContext>(requestContextPromise);
+        for (const middleware of _config.middleware) {
+            middlewarePreObservable = middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => middleware.pre(ctx)));
+        }
+
+        return middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => _config.httpApi.send(ctx))).
+            pipe(mergeMap((response: ResponseContext) => {
+                let middlewarePostObservable = of(response);
+                for (const middleware of _config.middleware.reverse()) {
+                    middlewarePostObservable = middlewarePostObservable.pipe(mergeMap((rsp: ResponseContext) => middleware.post(rsp)));
+                }
+                return middlewarePostObservable.pipe(map((rsp: ResponseContext) => this.responseProcessor.getSwitchMetadataWithHttpInfo(rsp)));
+            }));
+    }
+
+    /**
+     * Get the latest metadata reported by a switch
+     * @param uuid Unique id of the device, case-insensitive
+     */
+    public getSwitchMetadata(uuid: string, _options?: ConfigurationOptions): Observable<GetSwitchMetadataResponseBody> {
+        return this.getSwitchMetadataWithHttpInfo(uuid, _options).pipe(map((apiResponse: HttpInfo<GetSwitchMetadataResponseBody>) => apiResponse.data));
     }
 
     /**

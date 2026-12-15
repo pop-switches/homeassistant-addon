@@ -6,6 +6,7 @@ Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**getConfig**](DefaultApi.md#getConfig) | **GET** /api/config | 
 [**getLayoutDefinitions**](DefaultApi.md#getLayoutDefinitions) | **GET** /api/layout-definitions | Get available layout definitions
+[**getSwitchMetadata**](DefaultApi.md#getSwitchMetadata) | **GET** /api/switches-v2/{uuid}/metadata | Get the latest metadata reported by a switch
 [**getSwitchV2**](DefaultApi.md#getSwitchV2) | **GET** /api/switches-v2/{uuid} | 
 [**listAreas**](DefaultApi.md#listAreas) | **GET** /api/areas | List the areas configured in Home Assistant
 [**listExecutables**](DefaultApi.md#listExecutables) | **GET** /api/executables | 
@@ -105,6 +106,61 @@ No authorization required
 |-------------|-------------|------------------|
 **200** | OK |  -  |
 **0** | Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
+
+# **getSwitchMetadata**
+> GetSwitchMetadataResponseBody getSwitchMetadata()
+
+
+### Example
+
+
+```typescript
+import { createConfiguration, DefaultApi } from '';
+import type { DefaultApiGetSwitchMetadataRequest } from '';
+
+const configuration = createConfiguration();
+const apiInstance = new DefaultApi(configuration);
+
+const request: DefaultApiGetSwitchMetadataRequest = {
+    // Unique id of the device, case-insensitive
+  uuid: "E6614103E7A5A437",
+};
+
+const data = await apiInstance.getSwitchMetadata(request);
+console.log('API called successfully. Returned data:', data);
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **uuid** | [**string**] | Unique id of the device, case-insensitive | defaults to undefined
+
+
+### Return type
+
+**GetSwitchMetadataResponseBody**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+**404** | Not Found |  -  |
+**422** | Unprocessable Entity |  -  |
+**500** | Internal Server Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
 

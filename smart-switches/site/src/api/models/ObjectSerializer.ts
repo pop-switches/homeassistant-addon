@@ -4,6 +4,7 @@ export * from '../models/Config';
 export * from '../models/ErrorDetail';
 export * from '../models/ErrorModel';
 export * from '../models/Executable';
+export * from '../models/GetSwitchMetadataResponseBody';
 export * from '../models/LayoutDefinition';
 export * from '../models/ListAreasResponseBody';
 export * from '../models/ListExecutablesResponseBody';
@@ -18,6 +19,7 @@ import { Config } from '../models/Config';
 import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
+import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
@@ -48,6 +50,7 @@ let typeMap: {[index: string]: any} = {
     "ErrorDetail": ErrorDetail,
     "ErrorModel": ErrorModel,
     "Executable": Executable,
+    "GetSwitchMetadataResponseBody": GetSwitchMetadataResponseBody,
     "LayoutDefinition": LayoutDefinition,
     "ListAreasResponseBody": ListAreasResponseBody,
     "ListExecutablesResponseBody": ListExecutablesResponseBody,
