@@ -8,6 +8,7 @@ import { Config } from '../models/Config';
 import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
+import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
@@ -23,6 +24,16 @@ export interface DefaultApiGetConfigRequest {
 }
 
 export interface DefaultApiGetLayoutDefinitionsRequest {
+}
+
+export interface DefaultApiGetSwitchMetadataRequest {
+    /**
+     * Unique id of the device, case-insensitive
+     * Defaults to: undefined
+     * @type string
+     * @memberof DefaultApigetSwitchMetadata
+     */
+    uuid: string
 }
 
 export interface DefaultApiGetSwitchV2Request {
@@ -108,6 +119,22 @@ export class ObjectDefaultApi {
      */
     public getLayoutDefinitions(param: DefaultApiGetLayoutDefinitionsRequest = {}, options?: ConfigurationOptions): Promise<{ [key: string]: LayoutDefinition; }> {
         return this.api.getLayoutDefinitions( options).toPromise();
+    }
+
+    /**
+     * Get the latest metadata reported by a switch
+     * @param param the request object
+     */
+    public getSwitchMetadataWithHttpInfo(param: DefaultApiGetSwitchMetadataRequest, options?: ConfigurationOptions): Promise<HttpInfo<GetSwitchMetadataResponseBody>> {
+        return this.api.getSwitchMetadataWithHttpInfo(param.uuid,  options).toPromise();
+    }
+
+    /**
+     * Get the latest metadata reported by a switch
+     * @param param the request object
+     */
+    public getSwitchMetadata(param: DefaultApiGetSwitchMetadataRequest, options?: ConfigurationOptions): Promise<GetSwitchMetadataResponseBody> {
+        return this.api.getSwitchMetadata(param.uuid,  options).toPromise();
     }
 
     /**

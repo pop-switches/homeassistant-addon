@@ -8,6 +8,7 @@ import { Config } from '../models/Config';
 import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
+import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
@@ -62,6 +63,26 @@ export class PromiseDefaultApi {
     public getLayoutDefinitions(_options?: PromiseConfigurationOptions): Promise<{ [key: string]: LayoutDefinition; }> {
         const observableOptions = wrapOptions(_options);
         const result = this.api.getLayoutDefinitions(observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * Get the latest metadata reported by a switch
+     * @param uuid Unique id of the device, case-insensitive
+     */
+    public getSwitchMetadataWithHttpInfo(uuid: string, _options?: PromiseConfigurationOptions): Promise<HttpInfo<GetSwitchMetadataResponseBody>> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.getSwitchMetadataWithHttpInfo(uuid, observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * Get the latest metadata reported by a switch
+     * @param uuid Unique id of the device, case-insensitive
+     */
+    public getSwitchMetadata(uuid: string, _options?: PromiseConfigurationOptions): Promise<GetSwitchMetadataResponseBody> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.getSwitchMetadata(uuid, observableOptions);
         return result.toPromise();
     }
 

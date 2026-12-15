@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/stretchr/testify/assert"
@@ -113,6 +114,50 @@ func TestGetSwitchV2(t *testing.T) {
 				assert.Equal(t, testUUID, got.UUID)
 				assert.Equal(t, model.V9, got.LayoutVersion)
 				assert.Equal(t, "script.on", got.Buttons["on"].Cmd)
+			}
+		})
+	}
+}
+
+func TestGetSwitchMetadata(t *testing.T) {
+	sw := testConfig().SwitchesV2[testUUID]
+	seen := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+
+	tests := map[string]struct {
+		switchErr error
+		md        *model.SwitchMetadata
+		mdErr     error
+		wantCode  int
+	}{
+		"found":          {md: &model.SwitchMetadata{FirmwareVersion: "v1.2.3", DeviceUUID: testUUID, LastSeen: seen}, wantCode: http.StatusOK},
+		"no device id":   {md: &model.SwitchMetadata{FirmwareVersion: "v1.2.3", LastSeen: seen}, wantCode: http.StatusOK},
+		"other device":   {md: &model.SwitchMetadata{FirmwareVersion: "v1.2.3", DeviceUUID: "AAAA", LastSeen: seen}, wantCode: http.StatusNotFound},
+		"never reported": {mdErr: store.ErrMetadataNotFound, wantCode: http.StatusNotFound},
+		"unknown uuid":   {switchErr: store.ErrSwitchNotFound, wantCode: http.StatusNotFound},
+		"store failure":  {mdErr: errors.New("boom"), wantCode: http.StatusInternalServerError},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			h := newServerHarness(t)
+			h.RegisterGetSwitchMetadata(h.API)
+
+			if tc.switchErr != nil {
+				h.MockStore.EXPECT().GetSwitch(mock.Anything, testUUID).Return(nil, tc.switchErr).Once()
+			} else {
+				h.MockStore.EXPECT().GetSwitch(mock.Anything, testUUID).Return(&sw, nil).Once()
+				h.MockStore.EXPECT().GetSwitchMetadata(mock.Anything, sw.Name).Return(tc.md, tc.mdErr).Once()
+			}
+
+			resp := h.API.Get("/api/switches-v2/" + testUUID + "/metadata")
+
+			require.Equal(t, tc.wantCode, resp.Code, resp.Body.String())
+
+			if tc.wantCode == http.StatusOK {
+				var got GetSwitchMetadataResponseBody
+				require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &got))
+				assert.Equal(t, "v1.2.3", got.Version)
+				assert.True(t, seen.Equal(got.LastSeen))
 			}
 		})
 	}
