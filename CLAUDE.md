@@ -51,6 +51,10 @@ make run-site           # Run frontend dev server (port 7128)
 
 **The built site is not committed**: `site/public/` is ignored and built by the image (see `smart-switches/Dockerfile`). Use `make build-site` to build it locally. The OpenAPI spec (`server/spec/`) and TypeScript client (`site/src/api/`) are still generated and committed.
 
+## UI screenshots
+
+To screenshot UI changes for review without Docker, follow [smart-switches/local/screenshots/README.md](smart-switches/local/screenshots/README.md) (mock API + seed data + Playwright script).
+
 ## Pull requests
 
 All pull requests must target the `main` branch.
