@@ -1,3 +1,3 @@
-# v0.0.137
- * [`035798b`](https://github.com/pop-switches/homeassistant-addon/commit/035798b) Split Docker build into install and build layers (#67)
+# v0.0.138
+ * [`1149db4`](https://github.com/pop-switches/homeassistant-addon/commit/1149db4) Compute release versions against main to fix version jumps (#68)
 
