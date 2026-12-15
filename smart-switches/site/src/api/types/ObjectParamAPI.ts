@@ -15,6 +15,7 @@ import { PingResponseBody } from '../models/PingResponseBody';
 import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
 import { SwitchV2 } from '../models/SwitchV2';
+import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 
 import { ObservableDefaultApi } from "./ObservableAPI";
 import { DefaultApiRequestFactory, DefaultApiResponseProcessor} from "../apis/DefaultApi";
@@ -23,6 +24,16 @@ export interface DefaultApiGetConfigRequest {
 }
 
 export interface DefaultApiGetLayoutDefinitionsRequest {
+}
+
+export interface DefaultApiGetSwitchMetadataRequest {
+    /**
+     * Unique id of the device, case-insensitive
+     * Defaults to: undefined
+     * @type string
+     * @memberof DefaultApigetSwitchMetadata
+     */
+    uuid: string
 }
 
 export interface DefaultApiGetSwitchV2Request {
@@ -108,6 +119,20 @@ export class ObjectDefaultApi {
      */
     public getLayoutDefinitions(param: DefaultApiGetLayoutDefinitionsRequest = {}, options?: ConfigurationOptions): Promise<{ [key: string]: LayoutDefinition; }> {
         return this.api.getLayoutDefinitions( options).toPromise();
+    }
+
+    /**
+     * @param param the request object
+     */
+    public getSwitchMetadataWithHttpInfo(param: DefaultApiGetSwitchMetadataRequest, options?: ConfigurationOptions): Promise<HttpInfo<GetSwitchMetadataResponseBody>> {
+        return this.api.getSwitchMetadataWithHttpInfo(param.uuid,  options).toPromise();
+    }
+
+    /**
+     * @param param the request object
+     */
+    public getSwitchMetadata(param: DefaultApiGetSwitchMetadataRequest, options?: ConfigurationOptions): Promise<GetSwitchMetadataResponseBody> {
+        return this.api.getSwitchMetadata(param.uuid,  options).toPromise();
     }
 
     /**

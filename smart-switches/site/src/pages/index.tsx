@@ -1,23 +1,26 @@
 import * as React from "react"
-import { navigate } from "gatsby"
 import type { HeadFC, PageProps } from "gatsby"
 import { Button, Text } from "@radix-ui/themes"
 import { PlusIcon } from "@radix-ui/react-icons"
 
-import PageShell, { switchPath } from "../components/page-shell"
+import PageShell from "../components/page-shell"
 import AddonInfoLink from "../components/blocks/addon-info-link"
 import SwitchesV2Table from "../components/blocks/switches-v2-table"
 import NewSwitchModal from "../components/modals/new-switch"
+import SwitchModal from "../components/modals/switch-modal"
 import ConfirmModal from "../components/modals/confirm"
 import { useConfig } from "../components/config-context"
 import { useSnackbar } from "../components/snackbar"
 import { useAreas } from "../hooks/useAreas"
-import { groupSwitchesV2 } from "../lib/switches-v2"
+import { groupSwitchesV2, normalizeUuid } from "../lib/switches-v2"
 
 // What the delete confirmation is for
 type DeleteTarget = { uuid: string, name: string }
 
-const IndexPage: React.FC<PageProps> = () => {
+// The switch whose dialog is open, and whether it opens straight into edit mode
+type OpenSwitch = { uuid: string, edit: boolean }
+
+const IndexPage: React.FC<PageProps> = ({ location }) => {
   const { config, loading, error, saveConfig } = useConfig()
   const snackbar = useSnackbar()
 
@@ -29,6 +32,11 @@ const IndexPage: React.FC<PageProps> = () => {
   })
 
   const [showNew, setShowNew] = React.useState(false)
+  // ?switch=<uuid> opens that switch's dialog (what old /switches/<uuid> links redirect to)
+  const [open, setOpen] = React.useState<OpenSwitch | undefined>(() => {
+    const uuid = new URLSearchParams(location.search).get("switch")
+    return uuid ? { uuid: normalizeUuid(uuid), edit: false } : undefined
+  })
   const [toDelete, setToDelete] = React.useState<DeleteTarget | undefined>(undefined)
 
   const groups = React.useMemo(() => groupSwitchesV2(config, nameOf), [config, nameOf])
@@ -58,6 +66,7 @@ const IndexPage: React.FC<PageProps> = () => {
     content = (
       <SwitchesV2Table
         groups={groups}
+        onOpen={uuid => setOpen({ uuid, edit: false })}
         onDelete={(uuid, name) => setToDelete({ uuid, name })}
       />
     )
@@ -93,6 +102,13 @@ const IndexPage: React.FC<PageProps> = () => {
         onCancel={() => setToDelete(undefined)}
       />
 
+      <SwitchModal
+        uuid={open && config?.switchesV2[open.uuid] ? open.uuid : undefined}
+        startEditing={open?.edit}
+        areas={areas}
+        onClose={() => setOpen(undefined)}
+      />
+
       <NewSwitchModal
         show={showNew}
         onHide={() => setShowNew(false)}
@@ -105,7 +121,8 @@ const IndexPage: React.FC<PageProps> = () => {
               [uuid]: { uuid, name, layoutVersion, buttons: {}, flipped: false },
             },
           })
-          navigate(switchPath(uuid))
+          // Straight into edit mode so the new switch can be set up
+          setOpen({ uuid, edit: true })
         }}
       />
     </PageShell>
