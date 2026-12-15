@@ -8,6 +8,7 @@ import { Config } from '../models/Config';
 import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
+import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
@@ -15,7 +16,6 @@ import { PingResponseBody } from '../models/PingResponseBody';
 import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
 import { SwitchV2 } from '../models/SwitchV2';
-import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 import { ObservableDefaultApi } from './ObservableAPI';
 
 import { DefaultApiRequestFactory, DefaultApiResponseProcessor} from "../apis/DefaultApi";
@@ -67,6 +67,26 @@ export class PromiseDefaultApi {
     }
 
     /**
+     * Get the latest metadata reported by a switch
+     * @param uuid Unique id of the device, case-insensitive
+     */
+    public getSwitchMetadataWithHttpInfo(uuid: string, _options?: PromiseConfigurationOptions): Promise<HttpInfo<GetSwitchMetadataResponseBody>> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.getSwitchMetadataWithHttpInfo(uuid, observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * Get the latest metadata reported by a switch
+     * @param uuid Unique id of the device, case-insensitive
+     */
+    public getSwitchMetadata(uuid: string, _options?: PromiseConfigurationOptions): Promise<GetSwitchMetadataResponseBody> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.getSwitchMetadata(uuid, observableOptions);
+        return result.toPromise();
+    }
+
+    /**
      * @param uuid Unique id of the device, case-insensitive
      */
     public getSwitchV2WithHttpInfo(uuid: string, _options?: PromiseConfigurationOptions): Promise<HttpInfo<SwitchV2>> {
@@ -78,27 +98,9 @@ export class PromiseDefaultApi {
     /**
      * @param uuid Unique id of the device, case-insensitive
      */
-    public getSwitchMetadataWithHttpInfo(uuid: string, _options?: PromiseConfigurationOptions): Promise<HttpInfo<GetSwitchMetadataResponseBody>> {
-        const observableOptions = wrapOptions(_options);
-        const result = this.api.getSwitchMetadataWithHttpInfo(uuid, observableOptions);
-        return result.toPromise();
-    }
-
-    /**
-     * @param uuid Unique id of the device, case-insensitive
-     */
     public getSwitchV2(uuid: string, _options?: PromiseConfigurationOptions): Promise<SwitchV2> {
         const observableOptions = wrapOptions(_options);
         const result = this.api.getSwitchV2(uuid, observableOptions);
-        return result.toPromise();
-    }
-
-    /**
-     * @param uuid Unique id of the device, case-insensitive
-     */
-    public getSwitchMetadata(uuid: string, _options?: PromiseConfigurationOptions): Promise<GetSwitchMetadataResponseBody> {
-        const observableOptions = wrapOptions(_options);
-        const result = this.api.getSwitchMetadata(uuid, observableOptions);
         return result.toPromise();
     }
 

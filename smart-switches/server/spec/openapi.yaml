@@ -588,4 +588,4 @@ paths:
       summary: Get the latest metadata reported by a switch
 servers:
   - description: Site
-    url: ''
+    url: ""

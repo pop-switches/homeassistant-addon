@@ -10,6 +10,7 @@ import {SecurityAuthentication} from '../auth/auth';
 
 import { Config } from '../models/Config';
 import { ErrorModel } from '../models/ErrorModel';
+import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
@@ -17,7 +18,6 @@ import { PingResponseBody } from '../models/PingResponseBody';
 import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
 import { SwitchV2 } from '../models/SwitchV2';
-import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 
 /**
  * no description
@@ -71,19 +71,20 @@ export class DefaultApiRequestFactory extends BaseAPIRequestFactory {
     }
 
     /**
+     * Get the latest metadata reported by a switch
      * @param uuid Unique id of the device, case-insensitive
      */
-    public async getSwitchV2(uuid: string, _options?: Configuration): Promise<RequestContext> {
+    public async getSwitchMetadata(uuid: string, _options?: Configuration): Promise<RequestContext> {
         let _config = _options || this.configuration;
 
         // verify required parameter 'uuid' is not null or undefined
         if (uuid === null || uuid === undefined) {
-            throw new RequiredError("DefaultApi", "getSwitchV2", "uuid");
+            throw new RequiredError("DefaultApi", "getSwitchMetadata", "uuid");
         }
 
 
         // Path Params
-        const localVarPath = '/api/switches-v2/{uuid}'
+        const localVarPath = '/api/switches-v2/{uuid}/metadata'
             .replace('{uuid}', encodeURIComponent(String(uuid)));
 
         // Make Request Context
@@ -103,17 +104,17 @@ export class DefaultApiRequestFactory extends BaseAPIRequestFactory {
     /**
      * @param uuid Unique id of the device, case-insensitive
      */
-    public async getSwitchMetadata(uuid: string, _options?: Configuration): Promise<RequestContext> {
+    public async getSwitchV2(uuid: string, _options?: Configuration): Promise<RequestContext> {
         let _config = _options || this.configuration;
 
         // verify required parameter 'uuid' is not null or undefined
         if (uuid === null || uuid === undefined) {
-            throw new RequiredError("DefaultApi", "getSwitchMetadata", "uuid");
+            throw new RequiredError("DefaultApi", "getSwitchV2", "uuid");
         }
 
 
         // Path Params
-        const localVarPath = '/api/switches-v2/{uuid}/metadata'
+        const localVarPath = '/api/switches-v2/{uuid}'
             .replace('{uuid}', encodeURIComponent(String(uuid)));
 
         // Make Request Context
@@ -400,56 +401,6 @@ export class DefaultApiResponseProcessor {
      * Unwraps the actual response sent by the server from the response context and deserializes the response content
      * to the expected objects
      *
-     * @params response Response returned by the server for a request to getSwitchV2
-     * @throws ApiException if the response code was not in [200, 299]
-     */
-     public async getSwitchV2WithHttpInfo(response: ResponseContext): Promise<HttpInfo<SwitchV2 >> {
-        const contentType = ObjectSerializer.normalizeMediaType(response.headers["content-type"]);
-        if (isCodeInRange("200", response.httpStatusCode)) {
-            const body: SwitchV2 = ObjectSerializer.deserialize(
-                ObjectSerializer.parse(await response.body.text(), contentType),
-                "SwitchV2", ""
-            ) as SwitchV2;
-            return new HttpInfo(response.httpStatusCode, response.headers, response.body, body);
-        }
-        if (isCodeInRange("404", response.httpStatusCode)) {
-            const body: ErrorModel = ObjectSerializer.deserialize(
-                ObjectSerializer.parse(await response.body.text(), contentType),
-                "ErrorModel", ""
-            ) as ErrorModel;
-            throw new ApiException<ErrorModel>(response.httpStatusCode, "Not Found", body, response.headers);
-        }
-        if (isCodeInRange("422", response.httpStatusCode)) {
-            const body: ErrorModel = ObjectSerializer.deserialize(
-                ObjectSerializer.parse(await response.body.text(), contentType),
-                "ErrorModel", ""
-            ) as ErrorModel;
-            throw new ApiException<ErrorModel>(response.httpStatusCode, "Unprocessable Entity", body, response.headers);
-        }
-        if (isCodeInRange("500", response.httpStatusCode)) {
-            const body: ErrorModel = ObjectSerializer.deserialize(
-                ObjectSerializer.parse(await response.body.text(), contentType),
-                "ErrorModel", ""
-            ) as ErrorModel;
-            throw new ApiException<ErrorModel>(response.httpStatusCode, "Internal Server Error", body, response.headers);
-        }
-
-        // Work around for missing responses in specification, e.g. for petstore.yaml
-        if (response.httpStatusCode >= 200 && response.httpStatusCode <= 299) {
-            const body: SwitchV2 = ObjectSerializer.deserialize(
-                ObjectSerializer.parse(await response.body.text(), contentType),
-                "SwitchV2", ""
-            ) as SwitchV2;
-            return new HttpInfo(response.httpStatusCode, response.headers, response.body, body);
-        }
-
-        throw new ApiException<string | Blob | undefined>(response.httpStatusCode, "Unknown API Status Code!", await response.getBodyAsAny(), response.headers);
-    }
-
-    /**
-     * Unwraps the actual response sent by the server from the response context and deserializes the response content
-     * to the expected objects
-     *
      * @params response Response returned by the server for a request to getSwitchMetadata
      * @throws ApiException if the response code was not in [200, 299]
      */
@@ -490,6 +441,56 @@ export class DefaultApiResponseProcessor {
                 ObjectSerializer.parse(await response.body.text(), contentType),
                 "GetSwitchMetadataResponseBody", ""
             ) as GetSwitchMetadataResponseBody;
+            return new HttpInfo(response.httpStatusCode, response.headers, response.body, body);
+        }
+
+        throw new ApiException<string | Blob | undefined>(response.httpStatusCode, "Unknown API Status Code!", await response.getBodyAsAny(), response.headers);
+    }
+
+    /**
+     * Unwraps the actual response sent by the server from the response context and deserializes the response content
+     * to the expected objects
+     *
+     * @params response Response returned by the server for a request to getSwitchV2
+     * @throws ApiException if the response code was not in [200, 299]
+     */
+     public async getSwitchV2WithHttpInfo(response: ResponseContext): Promise<HttpInfo<SwitchV2 >> {
+        const contentType = ObjectSerializer.normalizeMediaType(response.headers["content-type"]);
+        if (isCodeInRange("200", response.httpStatusCode)) {
+            const body: SwitchV2 = ObjectSerializer.deserialize(
+                ObjectSerializer.parse(await response.body.text(), contentType),
+                "SwitchV2", ""
+            ) as SwitchV2;
+            return new HttpInfo(response.httpStatusCode, response.headers, response.body, body);
+        }
+        if (isCodeInRange("404", response.httpStatusCode)) {
+            const body: ErrorModel = ObjectSerializer.deserialize(
+                ObjectSerializer.parse(await response.body.text(), contentType),
+                "ErrorModel", ""
+            ) as ErrorModel;
+            throw new ApiException<ErrorModel>(response.httpStatusCode, "Not Found", body, response.headers);
+        }
+        if (isCodeInRange("422", response.httpStatusCode)) {
+            const body: ErrorModel = ObjectSerializer.deserialize(
+                ObjectSerializer.parse(await response.body.text(), contentType),
+                "ErrorModel", ""
+            ) as ErrorModel;
+            throw new ApiException<ErrorModel>(response.httpStatusCode, "Unprocessable Entity", body, response.headers);
+        }
+        if (isCodeInRange("500", response.httpStatusCode)) {
+            const body: ErrorModel = ObjectSerializer.deserialize(
+                ObjectSerializer.parse(await response.body.text(), contentType),
+                "ErrorModel", ""
+            ) as ErrorModel;
+            throw new ApiException<ErrorModel>(response.httpStatusCode, "Internal Server Error", body, response.headers);
+        }
+
+        // Work around for missing responses in specification, e.g. for petstore.yaml
+        if (response.httpStatusCode >= 200 && response.httpStatusCode <= 299) {
+            const body: SwitchV2 = ObjectSerializer.deserialize(
+                ObjectSerializer.parse(await response.body.text(), contentType),
+                "SwitchV2", ""
+            ) as SwitchV2;
             return new HttpInfo(response.httpStatusCode, response.headers, response.body, body);
         }
 

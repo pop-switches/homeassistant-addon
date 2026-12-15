@@ -8,6 +8,7 @@ import { Config } from '../models/Config';
 import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
+import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
@@ -15,7 +16,6 @@ import { PingResponseBody } from '../models/PingResponseBody';
 import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
 import { SwitchV2 } from '../models/SwitchV2';
-import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 
 import { ObservableDefaultApi } from "./ObservableAPI";
 import { DefaultApiRequestFactory, DefaultApiResponseProcessor} from "../apis/DefaultApi";
@@ -122,6 +122,7 @@ export class ObjectDefaultApi {
     }
 
     /**
+     * Get the latest metadata reported by a switch
      * @param param the request object
      */
     public getSwitchMetadataWithHttpInfo(param: DefaultApiGetSwitchMetadataRequest, options?: ConfigurationOptions): Promise<HttpInfo<GetSwitchMetadataResponseBody>> {
@@ -129,6 +130,7 @@ export class ObjectDefaultApi {
     }
 
     /**
+     * Get the latest metadata reported by a switch
      * @param param the request object
      */
     public getSwitchMetadata(param: DefaultApiGetSwitchMetadataRequest, options?: ConfigurationOptions): Promise<GetSwitchMetadataResponseBody> {
