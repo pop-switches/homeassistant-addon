@@ -20,8 +20,8 @@ if git rev-parse -q --verify MERGE_HEAD > /dev/null; then
     git log HEAD..MERGE_HEAD --format=' * %h %s' | format_log
     echo ""
 
-    git log HEAD...v1.0.5 --format=' * %h %s' | format_log
+    git log HEAD...v0.0.5 --format=' * %h %s' | format_log
     exit 0
 fi
 
-git log HEAD~1...v1.0.5 --format=' * %h %s' | format_log
+git log HEAD~1...v0.0.5 --format=' * %h %s' | format_log
