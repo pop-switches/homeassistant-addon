@@ -16,8 +16,6 @@ on:
         value: ${{ contains(fromJson(jobs.detect-changes.outputs.changes), 'site')}}
       workflows:
         value: ${{ contains(fromJson(jobs.detect-changes.outputs.changes), 'workflows' )}}
-      version-update:
-        value: ${{ contains(fromJson(jobs.detect-changes.outputs.changes), 'version-update' )}}
 
 permissions:
   contents: read
@@ -68,6 +66,3 @@ jobs:
               - 'smart-switches/site/**'
             workflows:
               - '.github/workflows/**'
-            version-update:
-              - '.github/workflows/version-update.yml'
-              - '.github/workflows/next-version.yml'
