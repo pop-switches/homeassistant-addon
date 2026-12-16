@@ -8,7 +8,7 @@ Consists of a frontend site, and backend server
 
 **Backend:**
 ```bash
-make run-server  # Builds and runs server on :8124
+make run-server  # Builds and runs server (device port :8124, admin port :8125)
 ```
 
 **Frontend:**

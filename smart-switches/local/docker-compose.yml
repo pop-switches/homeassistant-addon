@@ -6,6 +6,8 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "8124:8124"
+      # Admin surface (UI and full API), bound to this machine only
+      - "127.0.0.1:8125:8125"
       - "2345:2345"
     volumes:
       - ./data:/data

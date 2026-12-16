@@ -7,7 +7,7 @@ const config: GatsbyConfig = {
   proxy: [
     {
       prefix: '/api',
-      url: 'http://localhost:8124'
+      url: 'http://localhost:8125'
     }
   ],
   siteMetadata: {

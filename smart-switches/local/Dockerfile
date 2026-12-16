@@ -18,5 +18,5 @@ RUN chmod a+x /run.sh
 WORKDIR /data
 
 # Expose application and debugger ports
-EXPOSE 8124 2345
+EXPOSE 8124 8125 2345
 CMD [ "/run.sh" ]
