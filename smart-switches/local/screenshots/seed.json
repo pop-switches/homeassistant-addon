@@ -1,0 +1,21 @@
+{
+  "switchesV2": {
+    "E6614103E7A5A437": {
+      "uuid": "E6614103E7A5A437",
+      "name": "Living room",
+      "layoutVersion": "v9",
+      "flipped": false,
+      "buttons": {
+        "on": { "cmd": "scene.bright", "color": [255, 180, 60] },
+        "off": { "cmd": "scene.movie_time", "color": [0, 0, 255] }
+      }
+    },
+    "A1B2C3D4E5F60718": {
+      "uuid": "A1B2C3D4E5F60718",
+      "name": "Bedroom",
+      "layoutVersion": "v4",
+      "flipped": false,
+      "buttons": {}
+    }
+  }
+}
