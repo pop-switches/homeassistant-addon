@@ -68,6 +68,22 @@ wait_for_port() {
     return 1
 }
 
+# Fail fast if something else already holds a port. Otherwise wait_for_port
+# would see the other process and report our (failed) child as up.
+port_in_use() {
+    (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null
+}
+busy=0
+for entry in "mockha:${MOCKHA_PORT}" "server:${SERVER_PORT}" "site:${SITE_PORT}"; do
+    if port_in_use "${entry#*:}"; then
+        echo "Port ${entry#*:} (${entry%%:*}) is already in use. Stop whatever is using it (e.g. a leftover docker compose stack: 'docker ps'), or set MOCKHA_PORT / SERVER_PORT / SITE_PORT." >&2
+        busy=1
+    fi
+done
+if [[ "${busy}" == 1 ]]; then
+    exit 1
+fi
+
 cd "${ROOT}/mockha"
 start mockha go run . --port="${MOCKHA_PORT}"
 MOCKHA_PID="${LAST_PID}"
