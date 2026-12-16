@@ -1,5 +1,7 @@
 import * as React from "react"
-import { IconButton, Tooltip } from "@radix-ui/themes"
+import Tooltip from "@mui/material/Tooltip"
+
+import IconButton from "../inputs/icon-button"
 
 import { useAddonInfoUrl } from "../../hooks/useAddonInfoUrl"
 
@@ -19,11 +21,9 @@ const AddonInfoLink: React.FC = () => {
   if (!href) return null
 
   return (
-    <Tooltip content={LABEL}>
-      <IconButton variant="ghost" color="gray" size="3" aria-label={LABEL} asChild>
-        {/* target=_top: leave the ingress iframe and navigate Home Assistant itself */}
-        <a href={href} target="_top"><PuzzleIcon /></a>
-      </IconButton>
+    <Tooltip title={LABEL}>
+      {/* target=_top: leave the ingress iframe and navigate Home Assistant itself */}
+      <IconButton aria-label={LABEL} component="a" href={href} target="_top"><PuzzleIcon /></IconButton>
     </Tooltip>
   )
 }

@@ -1,6 +1,8 @@
 import * as React from "react"
-import { Flex, Select, Text } from "@radix-ui/themes"
-import { ExclamationTriangleIcon } from "@radix-ui/react-icons"
+import ListItemIcon from "@mui/material/ListItemIcon"
+import MenuItem from "@mui/material/MenuItem"
+import Select from "@mui/material/Select"
+import WarningAmberIcon from "@mui/icons-material/WarningAmber"
 
 import { Area } from "../../api"
 
@@ -11,12 +13,8 @@ export type AreaPickerProps = {
   onChange: (areaId: string | undefined) => Promise<void> | void
 }
 
-// Radix Select doesn't allow empty item values, so "no area" gets a sentinel
+// "No area" gets a sentinel so it can be a regular menu item (and the Select's value is never empty)
 const NONE = "__none__"
-
-const Warning: React.FC = () => (
-  <ExclamationTriangleIcon color="var(--amber-11)" aria-label="Area no longer exists" />
-)
 
 // Dropdown for assigning a switch to a Home Assistant area. If the current value isn't in `areas`
 // it is shown (with a warning) alongside the real areas; once another area is chosen the saved
@@ -25,30 +23,27 @@ const AreaPicker: React.FC<AreaPickerProps> = ({ areas, value, onChange }) => {
   const missing = !!value && areas !== undefined && !areas.some(a => a.areaId === value)
 
   return (
-    <Flex align="center" gap="2">
-      <Select.Root
-        size="2"
-        value={value || NONE}
-        disabled={areas === undefined && !value}
-        onValueChange={next => onChange(next === NONE ? undefined : next)}
-      >
-        <Select.Trigger placeholder="No area" aria-label="Area" />
-        <Select.Content>
-          <Select.Item value={NONE}>No area</Select.Item>
-          {missing && (
-            <Select.Item value={value}>
-              <Flex align="center" gap="2">
-                <Warning />
-                {value}
-              </Flex>
-            </Select.Item>
-          )}
-          {(areas ?? []).map(area => (
-            <Select.Item key={area.areaId} value={area.areaId}>{area.name}</Select.Item>
-          ))}
-        </Select.Content>
-      </Select.Root>
-    </Flex>
+    <Select
+      size="small"
+      value={value || NONE}
+      disabled={areas === undefined && !value}
+      onChange={event => onChange(event.target.value === NONE ? undefined : event.target.value)}
+      inputProps={{ "aria-label": "Area" }}
+      sx={{ minWidth: 180 }}
+    >
+      <MenuItem value={NONE}>No area</MenuItem>
+      {missing && (
+        <MenuItem value={value}>
+          <ListItemIcon sx={{ minWidth: 28 }}>
+            <WarningAmberIcon fontSize="small" color="warning" titleAccess="Area no longer exists" />
+          </ListItemIcon>
+          {value}
+        </MenuItem>
+      )}
+      {(areas ?? []).map(area => (
+        <MenuItem key={area.areaId} value={area.areaId}>{area.name}</MenuItem>
+      ))}
+    </Select>
   )
 }
 

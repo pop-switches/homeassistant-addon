@@ -42,8 +42,8 @@ const SwitchLayout: React.FC<SwitchLayoutProps> = ({ version, buttons, selected,
         width: "fit-content",
         boxSizing: "border-box",
         background: "#fff",
-        border: "1px solid var(--gray-a6)",
-        borderRadius: "var(--radius-4)",
+        border: "1px solid var(--mui-palette-divider)",
+        borderRadius: "calc(var(--mui-shape-borderRadius) * 1.5)",
       }}
     >
       {geometry.cells.map(cell => (

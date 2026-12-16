@@ -1,4 +1,9 @@
-import { AlertDialog, Button, Flex } from "@radix-ui/themes"
+import Button from "@mui/material/Button"
+import Dialog from "@mui/material/Dialog"
+import DialogActions from "@mui/material/DialogActions"
+import DialogContent from "@mui/material/DialogContent"
+import DialogContentText from "@mui/material/DialogContentText"
+import DialogTitle from "@mui/material/DialogTitle"
 import React from "react"
 
 export type ConfirmProps = {
@@ -33,36 +38,31 @@ const ConfirmModal: React.FC<ConfirmProps> = props => {
     }
 
     return (
-        <AlertDialog.Root
+        <Dialog
             open={props.open}
-            onOpenChange={open => {
-                if (!open && !loading) {
-                    props.onCancel()
-                }
-            }}
+            maxWidth="xs"
+            fullWidth
+            role="alertdialog"
+            onClose={() => { if (!loading) props.onCancel() }}
         >
-            <AlertDialog.Content maxWidth="450px">
-                <AlertDialog.Title>{props.title}</AlertDialog.Title>
-                <AlertDialog.Description size="2">
-                    {props.body}
-                </AlertDialog.Description>
-                <Flex gap="3" mt="4" justify="end">
-                    <AlertDialog.Cancel>
-                        <Button variant="soft" color="gray" disabled={loading}>
-                            Cancel
-                        </Button>
-                    </AlertDialog.Cancel>
-                    {/* Plain Button (not AlertDialog.Action) so the dialog stays open while loading */}
-                    <Button
-                        color={props.okColor === 'error' ? 'red' : undefined}
-                        loading={loading}
-                        onClick={onOk}
-                    >
-                        {props.okText ?? 'OK'}
-                    </Button>
-                </Flex>
-            </AlertDialog.Content>
-        </AlertDialog.Root>
+            <DialogTitle>{props.title}</DialogTitle>
+            <DialogContent>
+                <DialogContentText>{props.body}</DialogContentText>
+            </DialogContent>
+            <DialogActions>
+                <Button color="inherit" disabled={loading} onClick={props.onCancel}>
+                    Cancel
+                </Button>
+                <Button
+                    variant="contained"
+                    color={props.okColor === 'error' ? 'error' : 'primary'}
+                    loading={loading}
+                    onClick={onOk}
+                >
+                    {props.okText ?? 'OK'}
+                </Button>
+            </DialogActions>
+        </Dialog>
     )
 }
 

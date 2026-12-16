@@ -1,7 +1,8 @@
 import * as React from "react"
 import { Link as GatsbyLink } from "gatsby"
-import { Box, Flex, Heading } from "@radix-ui/themes"
-import { ArrowLeftIcon } from "@radix-ui/react-icons"
+import Box from "@mui/material/Box"
+import Typography from "@mui/material/Typography"
+import ArrowBackIcon from "@mui/icons-material/ArrowBack"
 
 import IconButton from "./inputs/icon-button"
 
@@ -13,7 +14,7 @@ export const switchPath = (uuid: string) => `/switches/${encodeURIComponent(uuid
 
 // Match the title of Home Assistant's top app bar (--ha-font-size-xl / --ha-font-weight-normal,
 // copied from HA by static/ha-theme.js). Fallbacks are HA's own values (20px / 400).
-const navTitleStyle: React.CSSProperties = {
+const navTitleStyle = {
   fontSize: "var(--ha-font-size-xl, 20px)",
   fontWeight: "var(--ha-font-weight-normal, 400)",
   lineHeight: "var(--ha-line-height-condensed, 1.2)",
@@ -40,46 +41,60 @@ const PageShell: React.FC<PageShellProps> = ({ title, backTo, backLabel = "Back"
   React.useEffect(() => setMounted(true), [])
 
   return (
-  <main style={{ minHeight: "100vh", color: "var(--gray-12)", background: "var(--color-background)" }}>
-    <Flex
-      align="center"
-      gap="2"
-      style={{
+  <Box component="main" sx={{ minHeight: "100vh", color: "text.primary", bgcolor: "background.default" }}>
+    <Box
+      sx={{
         position: "sticky",
         top: 0,
         zIndex: 10,
+        display: "flex",
+        alignItems: "center",
+        gap: 1,
         // Match HA's top app bar (.menu): fallbacks are HA's own values (56px / 4px / no inset).
         boxSizing: "border-box",
         height: "calc(var(--header-height, 56px) + var(--safe-area-inset-top, 0px))",
         paddingTop: "var(--safe-area-inset-top, 0px)",
-        background: "var(--color-panel-solid)",
-        borderBottom: "1px solid var(--gray-a6)",
+        bgcolor: "background.paper",
+        borderBottom: 1,
+        borderColor: "divider",
       }}
     >
       {mounted && backTo && (
         <IconButton
           aria-label={backLabel}
-          style={{
-            // Inset from the edge like HA's app bar (spacing + device notch)
-            marginInlineStart: "calc(var(--ha-space-1, 4px) + var(--safe-area-inset-left, 0px))",
-          }}
-          asChild
+          component={GatsbyLink}
+          to={backTo}
+          // Inset from the edge like HA's app bar (spacing + device notch)
+          sx={{ marginInlineStart: "calc(var(--ha-space-1, 4px) + var(--safe-area-inset-left, 0px))" }}
         >
-          <GatsbyLink to={backTo}><ArrowLeftIcon width="20" height="20" /></GatsbyLink>
+          <ArrowBackIcon />
         </IconButton>
       )}
-      <Heading as="h1" style={{ ...navTitleStyle, marginInlineStart: backTo ? "var(--ha-space-6, 24px)" : "calc(var(--ha-space-4, 16px) + var(--safe-area-inset-left, 0px))", flex: 1, minWidth: 0 }} truncate>{title}</Heading>
+      <Typography
+        variant="h1"
+        noWrap
+        sx={{
+          ...navTitleStyle,
+          marginInlineStart: backTo ? "var(--ha-space-6, 24px)" : "calc(var(--ha-space-4, 16px) + var(--safe-area-inset-left, 0px))",
+          flex: 1,
+          minWidth: 0,
+        }}
+      >
+        {title}
+      </Typography>
       {actions}
-    </Flex>
+    </Box>
     <Box
-      px={fullWidth ? "0" : "4"}
-      pt={fullWidth ? "0" : "5"}
-      pb="9"
-      style={fullWidth ? undefined : { maxWidth: 900, margin: "0 auto" }}
+      sx={{
+        px: fullWidth ? 0 : 2,
+        pt: fullWidth ? 0 : 3,
+        pb: 9,
+        ...(fullWidth ? {} : { maxWidth: 900, margin: "0 auto" }),
+      }}
     >
       {children}
     </Box>
-  </main>
+  </Box>
   )
 }
 

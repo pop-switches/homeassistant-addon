@@ -1,6 +1,14 @@
 import * as React from "react"
-import { DropdownMenu, IconButton as RadixIconButton, Table } from "@radix-ui/themes"
-import { ChevronDownIcon, ChevronUpIcon, DotsVerticalIcon } from "@radix-ui/react-icons"
+import Menu from "@mui/material/Menu"
+import MenuItem from "@mui/material/MenuItem"
+import Table from "@mui/material/Table"
+import TableBody from "@mui/material/TableBody"
+import TableCell from "@mui/material/TableCell"
+import TableHead from "@mui/material/TableHead"
+import TableRow from "@mui/material/TableRow"
+import ExpandLessIcon from "@mui/icons-material/ExpandLess"
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore"
+import MoreVertIcon from "@mui/icons-material/MoreVert"
 
 import type { SwitchGroup } from "../../lib/switches-v2"
 import { switchPath } from "../page-shell"
@@ -20,6 +28,9 @@ const COLUMNS = 4
 const SwitchesV2Table: React.FC<SwitchesV2TableProps> = ({ groups, onOpen, onDelete }) => {
   const [collapsed, setCollapsed] = React.useState<Set<string>>(new Set())
 
+  // The row whose actions menu is open, and the button it is anchored to
+  const [menu, setMenu] = React.useState<{ anchor: HTMLElement, uuid: string, name: string } | undefined>(undefined)
+
   const toggle = (key: string) =>
     setCollapsed(prev => {
       const next = new Set(prev)
@@ -28,47 +39,48 @@ const SwitchesV2Table: React.FC<SwitchesV2TableProps> = ({ groups, onOpen, onDel
     })
 
   return (
-  <Table.Root variant="ghost" className="config-table">
-    <Table.Header>
-      <Table.Row>
-        <Table.ColumnHeaderCell>Switch</Table.ColumnHeaderCell>
-        <Table.ColumnHeaderCell>Layout</Table.ColumnHeaderCell>
-        <Table.ColumnHeaderCell className="hide-narrow">Buttons configured</Table.ColumnHeaderCell>
-        <Table.ColumnHeaderCell style={{ width: 56 }}><span className="sr-only">Actions</span></Table.ColumnHeaderCell>
-      </Table.Row>
-    </Table.Header>
-    <Table.Body>
+  <>
+  <Table className="config-table">
+    <TableHead>
+      <TableRow>
+        <TableCell>Switch</TableCell>
+        <TableCell>Layout</TableCell>
+        <TableCell className="hide-narrow">Buttons configured</TableCell>
+        <TableCell sx={{ width: 56 }}><span className="sr-only">Actions</span></TableCell>
+      </TableRow>
+    </TableHead>
+    <TableBody>
       {groups.map(group => {
         const id = group.key || "__none__"
         const open = !collapsed.has(id)
         return (
         <React.Fragment key={id}>
-          <Table.Row className="config-group-header" onClick={() => toggle(id)} style={{ cursor: "pointer" }}>
-            <Table.Cell colSpan={COLUMNS}>
+          <TableRow className="config-group-header" onClick={() => toggle(id)} sx={{ cursor: "pointer" }}>
+            <TableCell colSpan={COLUMNS}>
               <div className="config-group-toggle">
                 <IconButton
                   aria-label={`${open ? "Collapse" : "Expand"} ${group.title}`}
                   aria-expanded={open}
                   onClick={e => { e.stopPropagation(); toggle(id) }}
                 >
-                  {open ? <ChevronUpIcon /> : <ChevronDownIcon />}
+                  {open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
                 </IconButton>
                 {group.title}
               </div>
-            </Table.Cell>
-          </Table.Row>
+            </TableCell>
+          </TableRow>
           {open && group.rows.map(row => {
             const to = switchPath(row.uuid)
             return (
-              <Table.Row
+              <TableRow
                 key={row.uuid}
+                hover
                 onClick={() => onOpen(row.uuid)}
-                style={{ cursor: "pointer" }}
-                className="row-clickable"
+                sx={{ cursor: "pointer" }}
               >
-                <Table.RowHeaderCell>
-                  <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
-                    <PopswitchIcon size={24} style={{ color: "var(--accent-9)" }} />
+                <TableCell component="th" scope="row">
+                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    <PopswitchIcon size={24} style={{ color: "var(--mui-palette-primary-main)" }} />
                     <a
                       href={to}
                       onClick={e => {
@@ -82,31 +94,44 @@ const SwitchesV2Table: React.FC<SwitchesV2TableProps> = ({ groups, onOpen, onDel
                       {row.name}
                     </a>
                   </div>
-                </Table.RowHeaderCell>
-                <Table.Cell>{row.layoutVersion}</Table.Cell>
-                <Table.Cell className="hide-narrow">{row.buttons}</Table.Cell>
-                <Table.Cell onClick={e => e.stopPropagation()} style={{ verticalAlign: "middle" }}>
-                  <DropdownMenu.Root>
-                    <DropdownMenu.Trigger>
-                      <RadixIconButton variant="ghost" color="gray" aria-label={`Actions for ${row.name}`}>
-                        <DotsVerticalIcon />
-                      </RadixIconButton>
-                    </DropdownMenu.Trigger>
-                    <DropdownMenu.Content align="end">
-                      <DropdownMenu.Item color="red" onSelect={() => onDelete(row.uuid, row.name)}>
-                        Delete switch
-                      </DropdownMenu.Item>
-                    </DropdownMenu.Content>
-                  </DropdownMenu.Root>
-                </Table.Cell>
-              </Table.Row>
+                </TableCell>
+                <TableCell>{row.layoutVersion}</TableCell>
+                <TableCell className="hide-narrow">{row.buttons}</TableCell>
+                <TableCell onClick={e => e.stopPropagation()}>
+                  <IconButton
+                    aria-label={`Actions for ${row.name}`}
+                    aria-haspopup="menu"
+                    onClick={e => setMenu({ anchor: e.currentTarget, uuid: row.uuid, name: row.name })}
+                  >
+                    <MoreVertIcon />
+                  </IconButton>
+                </TableCell>
+              </TableRow>
             )
           })}
         </React.Fragment>
         )
       })}
-    </Table.Body>
-  </Table.Root>
+    </TableBody>
+  </Table>
+  <Menu
+    open={menu !== undefined}
+    anchorEl={menu?.anchor}
+    onClose={() => setMenu(undefined)}
+    anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+    transformOrigin={{ vertical: "top", horizontal: "right" }}
+  >
+    <MenuItem
+      sx={{ color: "error.main" }}
+      onClick={() => {
+        if (menu) onDelete(menu.uuid, menu.name)
+        setMenu(undefined)
+      }}
+    >
+      Delete switch
+    </MenuItem>
+  </Menu>
+  </>
   )
 }
 

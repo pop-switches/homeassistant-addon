@@ -1,5 +1,16 @@
 import React from "react"
-import { Button, Dialog, Flex, Select, Text, TextField } from "@radix-ui/themes"
+import Button from "@mui/material/Button"
+import Dialog from "@mui/material/Dialog"
+import DialogActions from "@mui/material/DialogActions"
+import DialogContent from "@mui/material/DialogContent"
+import DialogTitle from "@mui/material/DialogTitle"
+import FormControl from "@mui/material/FormControl"
+import FormHelperText from "@mui/material/FormHelperText"
+import InputLabel from "@mui/material/InputLabel"
+import MenuItem from "@mui/material/MenuItem"
+import Select from "@mui/material/Select"
+import Stack from "@mui/material/Stack"
+import TextField from "@mui/material/TextField"
 import { z } from "zod"
 
 import type { Config } from "../../api"
@@ -82,66 +93,54 @@ const NewSwitchModal: React.FC<NewSwitchModalProps> = ({ show, onHide, switches,
   }
 
   return (
-    <Dialog.Root open={!!show} onOpenChange={open => { if (!open) onHide?.() }}>
-      <Dialog.Content maxWidth="400px">
-        <form onSubmit={handleSubmit} noValidate>
-          <Dialog.Title>Add switch</Dialog.Title>
-          <Flex direction="column" gap="3">
-            <Flex direction="column" gap="1">
-              <Text as="label" size="2" weight="medium" htmlFor="new-switch-name">Name</Text>
-              <TextField.Root
-                id="new-switch-name"
-                autoFocus
-                placeholder="Living room"
-                value={name}
-                color={errors.name ? "red" : undefined}
-                aria-invalid={!!errors.name}
-                onChange={event => setName(event.target.value)}
-              />
-              {errors.name && <Text size="1" color="red">{errors.name}</Text>}
-            </Flex>
-            <Flex direction="column" gap="1">
-              <Text as="label" size="2" weight="medium" htmlFor="new-switch-uuid">Device id</Text>
-              <TextField.Root
-                id="new-switch-uuid"
-                placeholder="E6614103E7A5A437"
-                value={uuid}
-                color={errors.uuid ? "red" : undefined}
-                aria-invalid={!!errors.uuid}
-                onChange={event => setUuid(event.target.value)}
-              />
-              {errors.uuid
-                ? <Text size="1" color="red">{errors.uuid}</Text>
-                : <Text size="1" color="gray">The id the switch sends with every button press</Text>}
-            </Flex>
-            <Flex direction="column" gap="1">
-              <Text as="label" size="2" weight="medium" id="new-switch-layout-label">Layout</Text>
-              <Select.Root value={layout} onValueChange={setLayout}>
-                <Select.Trigger
-                  placeholder="Choose a layout"
-                  aria-labelledby="new-switch-layout-label"
-                  color={errors.layout ? "red" : undefined}
-                />
-                <Select.Content>
-                  {LayoutNames.map(key => (
-                    <Select.Item key={key} value={key}>
-                      {key}{LayoutDescriptions[key] ? ` – ${LayoutDescriptions[key]}` : ""}
-                    </Select.Item>
-                  ))}
-                </Select.Content>
-              </Select.Root>
-              {errors.layout && <Text size="1" color="red">{errors.layout}</Text>}
-            </Flex>
-          </Flex>
-          <Flex gap="3" mt="4" justify="end">
-            <Dialog.Close>
-              <Button type="button" variant="soft" color="gray">Cancel</Button>
-            </Dialog.Close>
-            <Button type="submit" loading={submitting}>Save</Button>
-          </Flex>
-        </form>
-      </Dialog.Content>
-    </Dialog.Root>
+    <Dialog open={!!show} onClose={() => onHide?.()} maxWidth="xs" fullWidth>
+      <form onSubmit={handleSubmit} noValidate>
+        <DialogTitle>Add switch</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            <TextField
+              id="new-switch-name"
+              label="Name"
+              autoFocus
+              placeholder="Living room"
+              value={name}
+              error={!!errors.name}
+              helperText={errors.name}
+              onChange={event => setName(event.target.value)}
+            />
+            <TextField
+              id="new-switch-uuid"
+              label="Device id"
+              placeholder="E6614103E7A5A437"
+              value={uuid}
+              error={!!errors.uuid}
+              helperText={errors.uuid ?? "The id the switch sends with every button press"}
+              onChange={event => setUuid(event.target.value)}
+            />
+            <FormControl error={!!errors.layout}>
+              <InputLabel id="new-switch-layout-label">Layout</InputLabel>
+              <Select
+                labelId="new-switch-layout-label"
+                label="Layout"
+                value={layout}
+                onChange={event => setLayout(event.target.value)}
+              >
+                {LayoutNames.map(key => (
+                  <MenuItem key={key} value={key}>
+                    {key}{LayoutDescriptions[key] ? ` – ${LayoutDescriptions[key]}` : ""}
+                  </MenuItem>
+                ))}
+              </Select>
+              {errors.layout && <FormHelperText>{errors.layout}</FormHelperText>}
+            </FormControl>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button type="button" color="inherit" onClick={() => onHide?.()}>Cancel</Button>
+          <Button type="submit" variant="contained" loading={submitting}>Save</Button>
+        </DialogActions>
+      </form>
+    </Dialog>
   )
 }
 
