@@ -49,19 +49,14 @@ func (s *server) getSwitchMetadata(ctx context.Context, req *GetSwitchMetadataRe
 		return nil, err
 	}
 
-	// Reports are stored by the name configured on the switch
-	md, err := s.store.GetSwitchMetadata(ctx, sw.Name)
+	// Reports are stored by device uuid, independent of the configured name
+	md, err := s.store.GetSwitchMetadata(ctx, config.NormalizeUUID(sw.UUID))
 	if errors.Is(err, store.ErrMetadataNotFound) {
 		return nil, huma.Error404NotFound(fmt.Sprintf("No metadata reported by switch %q", sw.Name))
 	}
 
 	if err != nil {
 		return nil, err
-	}
-
-	// A report that names a different device belongs to another switch with the same name
-	if md.DeviceUUID != "" && md.DeviceUUID != config.NormalizeUUID(sw.UUID) {
-		return nil, huma.Error404NotFound(fmt.Sprintf("No metadata reported by switch %q", sw.Name))
 	}
 
 	return &GetSwitchMetadataResponse{Body: GetSwitchMetadataResponseBody{

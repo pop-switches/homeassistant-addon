@@ -271,30 +271,30 @@ func (s *SQLite) GetCommandByUUID(ctx context.Context, uuid, key string) (*model
 }
 
 func (s *SQLite) UpsertSwitchMetadata(ctx context.Context, md model.SwitchMetadata) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO switch_metadata
-		(switch_name, firmware_version, layout, device_uuid, last_seen)
+	_, err := s.db.ExecContext(ctx, `INSERT INTO device_metadata
+		(device_uuid, switch_name, firmware_version, layout, last_seen)
 		VALUES (?, ?, ?, ?, ?)
-		ON CONFLICT (switch_name) DO UPDATE SET
+		ON CONFLICT (device_uuid) DO UPDATE SET
+			switch_name      = excluded.switch_name,
 			firmware_version = excluded.firmware_version,
 			layout           = excluded.layout,
-			device_uuid      = excluded.device_uuid,
 			last_seen        = excluded.last_seen`,
-		md.SwitchName, md.FirmwareVersion, md.Layout, md.DeviceUUID,
+		md.DeviceUUID, md.SwitchName, md.FirmwareVersion, md.Layout,
 		md.LastSeen.UTC().Format(time.RFC3339Nano))
 
 	return err
 }
 
-func (s *SQLite) GetSwitchMetadata(ctx context.Context, switchName string) (*model.SwitchMetadata, error) {
-	md := model.SwitchMetadata{SwitchName: switchName}
+func (s *SQLite) GetSwitchMetadata(ctx context.Context, deviceUUID string) (*model.SwitchMetadata, error) {
+	md := model.SwitchMetadata{DeviceUUID: deviceUUID}
 
 	var lastSeen string
 
 	err := s.db.QueryRowContext(ctx,
-		`SELECT firmware_version, layout, device_uuid, last_seen FROM switch_metadata WHERE switch_name = ?`,
-		switchName).Scan(&md.FirmwareVersion, &md.Layout, &md.DeviceUUID, &lastSeen)
+		`SELECT switch_name, firmware_version, layout, last_seen FROM device_metadata WHERE device_uuid = ?`,
+		deviceUUID).Scan(&md.SwitchName, &md.FirmwareVersion, &md.Layout, &lastSeen)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, fmt.Errorf("%w: %q", ErrMetadataNotFound, switchName)
+		return nil, fmt.Errorf("%w: %q", ErrMetadataNotFound, deviceUUID)
 	}
 
 	if err != nil {
