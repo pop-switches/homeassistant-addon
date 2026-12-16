@@ -26,9 +26,9 @@ export class PostMetadataRequestBody {
     */
     '_switch': string;
     /**
-    * Unique id of the device, to tell apart two devices with the same name
+    * Unique id of the device; metadata is stored and looked up by it
     */
-    'uuid'?: string;
+    'uuid': string;
     /**
     * Firmware version the switch is running
     */

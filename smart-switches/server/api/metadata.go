@@ -20,7 +20,7 @@ type PostMetadataRequestBody struct {
 	Switch  string `json:"switch" minLength:"1" example:"living-room" doc:"Name of the switch reporting, as configured on the switch"`
 	Version string `json:"version" minLength:"1" example:"v1.2.3" doc:"Firmware version the switch is running"`
 	Layout  string `json:"layout,omitempty" example:"v4" doc:"Layout key of the switch"`
-	UUID    string `json:"uuid,omitempty" example:"e6614103e7a5a437" doc:"Unique id of the device, to tell apart two devices with the same name"`
+	UUID    string `json:"uuid" minLength:"1" example:"e6614103e7a5a437" doc:"Unique id of the device; metadata is stored and looked up by it"`
 }
 
 type PostMetadataResponse struct{}
@@ -33,7 +33,7 @@ func (s *server) RegisterPostMetadata(api huma.API) {
 		DefaultStatus: http.StatusOK,
 		Summary:       "Report switch metadata",
 		Description: "Records the latest metadata reported by a switch. The server stamps the time of the report. " +
-			"The switch does not need to exist in the config.",
+			"Metadata is stored per device uuid. The switch does not need to exist in the config.",
 		Errors: []int{
 			http.StatusUnprocessableEntity,
 			http.StatusInternalServerError,
@@ -44,9 +44,14 @@ func (s *server) RegisterPostMetadata(api huma.API) {
 func (s *server) postMetadata(ctx context.Context, req *PostMetadataRequest) (*PostMetadataResponse, error) {
 	name := strings.TrimSpace(req.Body.Switch)
 	version := strings.TrimSpace(req.Body.Version)
+	uuid := config.NormalizeUUID(req.Body.UUID)
 
 	if name == "" {
 		return nil, huma.Error422UnprocessableEntity("switch must not be empty")
+	}
+
+	if uuid == "" {
+		return nil, huma.Error422UnprocessableEntity("uuid must not be empty")
 	}
 
 	if version == "" {
@@ -57,7 +62,7 @@ func (s *server) postMetadata(ctx context.Context, req *PostMetadataRequest) (*P
 		SwitchName:      name,
 		FirmwareVersion: version,
 		Layout:          strings.TrimSpace(req.Body.Layout),
-		DeviceUUID:      config.NormalizeUUID(req.Body.UUID),
+		DeviceUUID:      uuid,
 		LastSeen:        s.clock(),
 	})
 	if err != nil {

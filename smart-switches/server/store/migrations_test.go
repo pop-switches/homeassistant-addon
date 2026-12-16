@@ -176,8 +176,8 @@ func TestMigration0005(t *testing.T) {
 	require.Len(t, cfg.SwitchesV2, 1, "switches_v2 is untouched")
 	require.Equal(t, "script.on", cfg.SwitchesV2["ABCD"].Buttons["on"].Cmd)
 
-	md, err := st.GetSwitchMetadata(ctx, "kitchen")
-	require.NoError(t, err, "switch_metadata is untouched")
+	md, err := st.GetSwitchMetadata(ctx, "ABCD")
+	require.NoError(t, err, "metadata is carried through 0006")
 	require.Equal(t, "ABCD", md.DeviceUUID)
 
 	// The next start has nothing left to apply.
@@ -193,4 +193,48 @@ func TestMigration0005(t *testing.T) {
 	var applied int
 	require.NoError(t, st.db.QueryRow(`SELECT COUNT(*) FROM schema_migrations`).Scan(&applied))
 	require.Equal(t, len(migrations), applied)
+}
+
+func TestMigration0006(t *testing.T) {
+	ctx := context.Background()
+
+	db, path := openAt(t, 5)
+
+	for _, stmt := range []string{
+		// has a uuid -> migrated, uuid normalized
+		`INSERT INTO switch_metadata VALUES ('kitchen', 'v1', 'v9', 'abcd0123', '2026-01-01T00:00:00Z')`,
+		// no uuid -> cannot be attributed to a device, dropped
+		`INSERT INTO switch_metadata VALUES ('porch', 'v1', 'v7', '', '2026-01-01T00:00:00Z')`,
+		// a renamed device reported under two names -> most recent report wins
+		`INSERT INTO switch_metadata VALUES ('old-name', 'v1', 'v4', 'FFFF', '2026-01-01T00:00:00Z')`,
+		`INSERT INTO switch_metadata VALUES ('new-name', 'v2', 'v4', 'ffff', '2026-01-02T00:00:00Z')`,
+	} {
+		_, err := db.Exec(stmt)
+		require.NoError(t, err, stmt)
+	}
+
+	require.NoError(t, db.Close())
+
+	st, err := Open(ctx, path)
+	require.NoError(t, err)
+	t.Cleanup(func() { st.Close() })
+
+	var n int
+	require.NoError(t, st.db.QueryRow(
+		`SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'switch_metadata'`).Scan(&n))
+	require.Zero(t, n, "switch_metadata should be dropped")
+
+	require.NoError(t, st.db.QueryRow(`SELECT COUNT(*) FROM device_metadata`).Scan(&n))
+	require.Equal(t, 2, n)
+
+	md, err := st.GetSwitchMetadata(ctx, "ABCD0123")
+	require.NoError(t, err)
+	require.Equal(t, "kitchen", md.SwitchName)
+	require.Equal(t, "v1", md.FirmwareVersion)
+	require.Equal(t, "v9", md.Layout)
+
+	md, err = st.GetSwitchMetadata(ctx, "FFFF")
+	require.NoError(t, err)
+	require.Equal(t, "new-name", md.SwitchName)
+	require.Equal(t, "v2", md.FirmwareVersion)
 }
