@@ -215,7 +215,7 @@ export class ObservableDefaultApi {
     }
 
     /**
-     * Records the latest metadata reported by a switch. The server stamps the time of the report. The switch does not need to exist in the config.
+     * Records the latest metadata reported by a switch. The server stamps the time of the report. Metadata is stored per device uuid. The switch does not need to exist in the config.
      * Report switch metadata
      * @param PostMetadataRequestBody
      */
@@ -240,7 +240,7 @@ export class ObservableDefaultApi {
     }
 
     /**
-     * Records the latest metadata reported by a switch. The server stamps the time of the report. The switch does not need to exist in the config.
+     * Records the latest metadata reported by a switch. The server stamps the time of the report. Metadata is stored per device uuid. The switch does not need to exist in the config.
      * Report switch metadata
      * @param PostMetadataRequestBody
      */

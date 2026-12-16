@@ -35,13 +35,13 @@ type Store interface {
 	// respective entity does not exist. The uuid is case-insensitive.
 	GetCommandByUUID(ctx context.Context, uuid, key string) (*model.Command, error)
 
-	// UpsertSwitchMetadata stores md as the latest report for md.SwitchName,
-	// replacing any previous one. The switch need not exist in the config.
+	// UpsertSwitchMetadata stores md as the latest report for md.DeviceUUID,
+	// replacing any previous one. The device need not exist in the config.
 	UpsertSwitchMetadata(ctx context.Context, md model.SwitchMetadata) error
 
-	// GetSwitchMetadata returns ErrMetadataNotFound when the switch has never
-	// reported.
-	GetSwitchMetadata(ctx context.Context, switchName string) (*model.SwitchMetadata, error)
+	// GetSwitchMetadata returns ErrMetadataNotFound when the device has never
+	// reported. The uuid must be normalized (see config.NormalizeUUID).
+	GetSwitchMetadata(ctx context.Context, deviceUUID string) (*model.SwitchMetadata, error)
 
 	Close() error
 }

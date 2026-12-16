@@ -43,15 +43,16 @@ func TestPostMetadata(t *testing.T) {
 		assert.Equal(t, http.StatusOK, code)
 	})
 
-	t.Run("layout and uuid are optional", func(t *testing.T) {
+	t.Run("layout is optional", func(t *testing.T) {
 		h := newServerHarness(t)
 		h.MockStore.EXPECT().UpsertSwitchMetadata(mock.Anything, model.SwitchMetadata{
 			SwitchName:      "living-room",
 			FirmwareVersion: "v1.2.3",
+			DeviceUUID:      "E6614103E7A5A437",
 			LastSeen:        now,
 		}).Return(nil).Once()
 
-		code := post(t, h, map[string]string{"switch": "living-room", "version": "v1.2.3"})
+		code := post(t, h, map[string]string{"switch": "living-room", "version": "v1.2.3", "uuid": "E6614103E7A5A437"})
 
 		assert.Equal(t, http.StatusOK, code)
 	})
@@ -63,7 +64,7 @@ func TestPostMetadata(t *testing.T) {
 			return md.SwitchName == "brand-new"
 		})).Return(nil).Once()
 
-		code := post(t, h, map[string]string{"switch": "brand-new", "version": "v0.0.1"})
+		code := post(t, h, map[string]string{"switch": "brand-new", "version": "v0.0.1", "uuid": "AB12"})
 
 		assert.Equal(t, http.StatusOK, code)
 	})
@@ -74,18 +75,21 @@ func TestPostMetadata(t *testing.T) {
 			return md.FirmwareVersion == "v1.2.3"
 		})).Return(nil).Once()
 
-		code := post(t, h, map[string]string{"switch": "living-room", "version": " v1.2.3\n"})
+		code := post(t, h, map[string]string{"switch": "living-room", "version": " v1.2.3\n", "uuid": "AB12"})
 
 		assert.Equal(t, http.StatusOK, code)
 	})
 
 	invalid := map[string]map[string]string{
-		"empty switch":       {"switch": "", "version": "v1.2.3"},
-		"empty version":      {"switch": "living-room", "version": ""},
-		"blank switch":       {"switch": "  ", "version": "v1.2.3"},
-		"blank version":      {"switch": "living-room", "version": " \n"},
-		"missing switch":     {"version": "v1.2.3"},
-		"missing version":    {"switch": "living-room"},
+		"empty switch":       {"switch": "", "version": "v1.2.3", "uuid": "AB12"},
+		"empty version":      {"switch": "living-room", "version": "", "uuid": "AB12"},
+		"blank switch":       {"switch": "  ", "version": "v1.2.3", "uuid": "AB12"},
+		"blank version":      {"switch": "living-room", "version": " \n", "uuid": "AB12"},
+		"missing switch":     {"version": "v1.2.3", "uuid": "AB12"},
+		"missing version":    {"switch": "living-room", "uuid": "AB12"},
+		"missing uuid":       {"switch": "living-room", "version": "v1.2.3"},
+		"empty uuid":         {"switch": "living-room", "version": "v1.2.3", "uuid": ""},
+		"blank uuid":         {"switch": "living-room", "version": "v1.2.3", "uuid": "  "},
 		"missing everything": {},
 	}
 
@@ -101,7 +105,7 @@ func TestPostMetadata(t *testing.T) {
 		h := newServerHarness(t)
 		h.MockStore.EXPECT().UpsertSwitchMetadata(mock.Anything, mock.Anything).Return(errors.New("boom")).Once()
 
-		code := post(t, h, map[string]string{"switch": "living-room", "version": "v1.2.3"})
+		code := post(t, h, map[string]string{"switch": "living-room", "version": "v1.2.3", "uuid": "AB12"})
 
 		assert.Equal(t, http.StatusInternalServerError, code)
 	})
@@ -117,7 +121,7 @@ func TestPostMetadata(t *testing.T) {
 		before := time.Now()
 		h.RegisterPostMetadata(h.API)
 		resp := h.API.Post("/api/metadata", "Content-Type: application/json",
-			jsonBody(t, map[string]string{"switch": "living-room", "version": "v1.2.3"}))
+			jsonBody(t, map[string]string{"switch": "living-room", "version": "v1.2.3", "uuid": "AB12"}))
 		require.Equal(t, http.StatusOK, resp.Code)
 
 		assert.False(t, got.LastSeen.Before(before.UTC().Truncate(time.Second)))

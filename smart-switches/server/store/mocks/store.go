@@ -297,8 +297,8 @@ func (_c *MockStore_GetSwitch_Call) RunAndReturn(run func(ctx context.Context, u
 }
 
 // GetSwitchMetadata provides a mock function for the type MockStore
-func (_mock *MockStore) GetSwitchMetadata(ctx context.Context, switchName string) (*model.SwitchMetadata, error) {
-	ret := _mock.Called(ctx, switchName)
+func (_mock *MockStore) GetSwitchMetadata(ctx context.Context, deviceUUID string) (*model.SwitchMetadata, error) {
+	ret := _mock.Called(ctx, deviceUUID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetSwitchMetadata")
@@ -307,17 +307,17 @@ func (_mock *MockStore) GetSwitchMetadata(ctx context.Context, switchName string
 	var r0 *model.SwitchMetadata
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*model.SwitchMetadata, error)); ok {
-		return returnFunc(ctx, switchName)
+		return returnFunc(ctx, deviceUUID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *model.SwitchMetadata); ok {
-		r0 = returnFunc(ctx, switchName)
+		r0 = returnFunc(ctx, deviceUUID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*model.SwitchMetadata)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
-		r1 = returnFunc(ctx, switchName)
+		r1 = returnFunc(ctx, deviceUUID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -331,12 +331,12 @@ type MockStore_GetSwitchMetadata_Call struct {
 
 // GetSwitchMetadata is a helper method to define mock.On call
 //   - ctx context.Context
-//   - switchName string
-func (_e *MockStore_Expecter) GetSwitchMetadata(ctx any, switchName any) *MockStore_GetSwitchMetadata_Call {
-	return &MockStore_GetSwitchMetadata_Call{Call: _e.mock.On("GetSwitchMetadata", ctx, switchName)}
+//   - deviceUUID string
+func (_e *MockStore_Expecter) GetSwitchMetadata(ctx any, deviceUUID any) *MockStore_GetSwitchMetadata_Call {
+	return &MockStore_GetSwitchMetadata_Call{Call: _e.mock.On("GetSwitchMetadata", ctx, deviceUUID)}
 }
 
-func (_c *MockStore_GetSwitchMetadata_Call) Run(run func(ctx context.Context, switchName string)) *MockStore_GetSwitchMetadata_Call {
+func (_c *MockStore_GetSwitchMetadata_Call) Run(run func(ctx context.Context, deviceUUID string)) *MockStore_GetSwitchMetadata_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -359,7 +359,7 @@ func (_c *MockStore_GetSwitchMetadata_Call) Return(switchMetadata *model.SwitchM
 	return _c
 }
 
-func (_c *MockStore_GetSwitchMetadata_Call) RunAndReturn(run func(ctx context.Context, switchName string) (*model.SwitchMetadata, error)) *MockStore_GetSwitchMetadata_Call {
+func (_c *MockStore_GetSwitchMetadata_Call) RunAndReturn(run func(ctx context.Context, deviceUUID string) (*model.SwitchMetadata, error)) *MockStore_GetSwitchMetadata_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -130,8 +130,6 @@ func TestGetSwitchMetadata(t *testing.T) {
 		wantCode  int
 	}{
 		"found":          {md: &model.SwitchMetadata{FirmwareVersion: "v1.2.3", DeviceUUID: testUUID, LastSeen: seen}, wantCode: http.StatusOK},
-		"no device id":   {md: &model.SwitchMetadata{FirmwareVersion: "v1.2.3", LastSeen: seen}, wantCode: http.StatusOK},
-		"other device":   {md: &model.SwitchMetadata{FirmwareVersion: "v1.2.3", DeviceUUID: "AAAA", LastSeen: seen}, wantCode: http.StatusNotFound},
 		"never reported": {mdErr: store.ErrMetadataNotFound, wantCode: http.StatusNotFound},
 		"unknown uuid":   {switchErr: store.ErrSwitchNotFound, wantCode: http.StatusNotFound},
 		"store failure":  {mdErr: errors.New("boom"), wantCode: http.StatusInternalServerError},
@@ -146,7 +144,7 @@ func TestGetSwitchMetadata(t *testing.T) {
 				h.MockStore.EXPECT().GetSwitch(mock.Anything, testUUID).Return(nil, tc.switchErr).Once()
 			} else {
 				h.MockStore.EXPECT().GetSwitch(mock.Anything, testUUID).Return(&sw, nil).Once()
-				h.MockStore.EXPECT().GetSwitchMetadata(mock.Anything, sw.Name).Return(tc.md, tc.mdErr).Once()
+				h.MockStore.EXPECT().GetSwitchMetadata(mock.Anything, config.NormalizeUUID(sw.UUID)).Return(tc.md, tc.mdErr).Once()
 			}
 
 			resp := h.API.Get("/api/switches-v2/" + testUUID + "/metadata")
