@@ -92,7 +92,9 @@ func SiteMiddleware(local bool) func(next http.Handler) http.Handler {
 					return
 				}
 
-				maps.Copy(res.Header, w.Header())
+				maps.Copy(w.Header(), res.Header)
+				w.Header().Del("Content-Length")
+				w.Header().Del("Transfer-Encoding")
 				w.WriteHeader(res.StatusCode)
 				w.Write(responseBody)
 				return
