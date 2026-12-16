@@ -1,6 +1,5 @@
 import React from 'react';
-import { PlayIcon } from '@radix-ui/react-icons';
-import { Flex, IconButton, Switch, Text } from '@radix-ui/themes';
+import { Flex, Switch, Tabs, Text } from '@radix-ui/themes';
 import ColorPicker from '../inputs/color-picker';
 import ButtonIcon from '../inputs/button-icon';
 import ExecutablePicker from '../inputs/executable-picker';
@@ -44,6 +43,7 @@ export type LayoutEditorProps = {
 const LayoutEditor: React.FC<LayoutEditorProps> = props => {
     // Hooks run before the early returns below
     const [selected, setSelected] = React.useState<string | undefined>(undefined)
+    const [tab, setTab] = React.useState('basic')
 
     React.useEffect(() => {
       if (!selected) return
@@ -160,23 +160,6 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
             return onUpdate()
           }}
         />
-        <IconButton size="2" variant="ghost" aria-label="Press"
-          disabled={!command?.cmd}
-          onClick={() => {
-            props.api
-              .press({
-                _switch: currentSwitch.name,
-                layout: layoutVersion,
-                key,
-                uuid: currentSwitch.uuid,
-              })
-              .catch(err => {
-                console.error(err)
-              })
-          }}
-        >
-          <PlayIcon />
-        </IconButton>
       </Flex>)
     }
 
@@ -221,10 +204,18 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
               )}</>
               : <></>
             }
-            <Text size="1" color="gray" weight="bold" style={styles.caption}>Basic buttons</Text>
-            {basicButtons.map(name => commandRow(name, <ButtonIcon name={name} />))}
-            <Text size="1" color="gray" weight="bold" style={styles.caption}>Long press</Text>
-            {basicButtons.map(name => commandRow(`${name}-long`, <ButtonIcon name={name} />))}
+            <Tabs.Root value={tab} onValueChange={setTab}>
+              <Tabs.List>
+                <Tabs.Trigger value="basic">Basic</Tabs.Trigger>
+                <Tabs.Trigger value="long">Long press</Tabs.Trigger>
+              </Tabs.List>
+              <Tabs.Content value="basic">
+                {basicButtons.map(name => commandRow(name, <ButtonIcon name={name} />))}
+              </Tabs.Content>
+              <Tabs.Content value="long">
+                {basicButtons.map(name => commandRow(`${name}-long`, <ButtonIcon name={name} />))}
+              </Tabs.Content>
+            </Tabs.Root>
             <div style={{ display: 'flex', flexGrow: 2, }}/>
           </div>
         </div>
