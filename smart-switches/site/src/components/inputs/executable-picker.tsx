@@ -98,7 +98,7 @@ const ExecutablePicker: React.FC<ExecuablePickerProps> = (props) => {
                 <Button
                     variant="outline"
                     color="gray"
-                    style={{ width: 220, justifyContent: 'space-between', fontWeight: 'normal' }}
+                    style={{ flex: '1 1 220px', minWidth: 0, justifyContent: 'space-between', fontWeight: 'normal' }}
                 >
                     <Text truncate color={selected ? undefined : 'gray'}>
                         {selected ? labelFor(selected) : 'none'}
