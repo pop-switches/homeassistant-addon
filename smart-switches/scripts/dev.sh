@@ -22,6 +22,9 @@ mkdir -p "${DATA_DIR}" "${ROOT}/.dev"
 LOG_DIR="${ROOT}/.dev"
 
 PIDS=()
+LAST_PID=
+MOCKHA_PID=
+SITE_PID=
 
 cleanup() {
     trap - EXIT INT TERM
@@ -43,7 +46,8 @@ start() {
     local name="$1"; shift
     echo "Starting ${name} (log: .dev/${name}.log)"
     "$@" > "${LOG_DIR}/${name}.log" 2>&1 &
-    PIDS+=("$!")
+    LAST_PID=$!
+    PIDS+=("${LAST_PID}")
 }
 
 wait_for_port() {
@@ -66,10 +70,12 @@ wait_for_port() {
 
 cd "${ROOT}/mockha"
 start mockha go run . --port="${MOCKHA_PORT}"
-wait_for_port mockha "${MOCKHA_PORT}" "${PIDS[-1]}"
+MOCKHA_PID="${LAST_PID}"
+wait_for_port mockha "${MOCKHA_PORT}" "${MOCKHA_PID}"
 
 cd "${ROOT}/site"
 start site npm run develop -- --host 127.0.0.1 -p "${SITE_PORT}"
+SITE_PID="${LAST_PID}"
 
 cd "${ROOT}/server"
 LOCAL=true \
@@ -79,12 +85,18 @@ PORT="${SERVER_PORT}" \
 SWITCHES_DB="${DATA_DIR}/smart-switches.db" \
 DEV_SITE_URL="http://127.0.0.1:${SITE_PORT}" \
     start server go run .
-wait_for_port server "${SERVER_PORT}" "${PIDS[-1]}"
-wait_for_port site "${SITE_PORT}" "${PIDS[-2]}" 300
+wait_for_port server "${SERVER_PORT}" "${LAST_PID}"
+wait_for_port site "${SITE_PORT}" "${SITE_PID}" 300
 
 echo
 echo "Ready: http://127.0.0.1:${SERVER_PORT}  (Ctrl-C to stop)"
 
-# Exit as soon as any child dies, then the trap stops the rest.
-wait -n
+# Exit as soon as any child dies, then the trap stops the rest. (Polls instead
+# of `wait -n` so it works with macOS's bash 3.2.)
+while true; do
+    for pid in "${PIDS[@]}"; do
+        kill -0 "${pid}" 2>/dev/null || break 2
+    done
+    sleep 1
+done
 echo "A dev process exited; shutting down." >&2
