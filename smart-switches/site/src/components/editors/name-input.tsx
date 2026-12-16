@@ -1,5 +1,5 @@
 import * as React from "react"
-import { TextField } from "@radix-ui/themes"
+import TextField from "@mui/material/TextField"
 
 export type NameInputProps = {
   value: string
@@ -28,11 +28,10 @@ const NameInput: React.FC<NameInputProps> = ({ value, onCommit }) => {
   }
 
   return (
-    <TextField.Root
-      size="2"
-      aria-label="Name"
+    <TextField
+      size="small"
       value={draft}
-      maxLength={50}
+      slotProps={{ htmlInput: { "aria-label": "Name", maxLength: 50 } }}
       onChange={event => setDraft(event.target.value)}
       onBlur={commit}
       onKeyDown={event => {

@@ -1,7 +1,11 @@
 import * as React from "react"
 import { ListExecutablesResponseBody, Executable, DefaultApi } from "../../api"
-import { Button, Flex, Popover, Text, TextField } from "@radix-ui/themes"
-import { ChevronDownIcon } from "@radix-ui/react-icons"
+import Button from "@mui/material/Button"
+import Popover from "@mui/material/Popover"
+import Stack from "@mui/material/Stack"
+import TextField from "@mui/material/TextField"
+import Typography from "@mui/material/Typography"
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore"
 import { monospace } from "../../styles"
 import useForceRefresh from "../../hooks/useForceRefresh"
 
@@ -16,7 +20,8 @@ const ExecutablePicker: React.FC<ExecuablePickerProps> = (props) => {
     let [fetchingExecutables, setFetchingExecutables] = React.useState(false)
     let forceRefresh = useForceRefresh()
 
-    const [open, setOpen] = React.useState(false)
+    const [anchor, setAnchor] = React.useState<HTMLElement | null>(null)
+    const open = anchor !== null
     const [query, setQuery] = React.useState("")
     const [highlighted, setHighlighted] = React.useState(0)
     const listRef = React.useRef<HTMLDivElement>(null)
@@ -53,20 +58,17 @@ const ExecutablePicker: React.FC<ExecuablePickerProps> = (props) => {
     const pick = (entityId: string | null) => {
         console.log('executable picker changed to:', entityId)
 
-        setOpen(false)
+        setAnchor(null)
 
         if (props.onPick && executables) {
             props.onPick(entityId ? executables[entityId] : undefined)
         }
     }
 
-    const onOpenChange = (next: boolean) => {
-        setOpen(next)
-
-        if (next) {
-            setQuery("")
-            setHighlighted(0)
-        }
+    const openPicker = (target: HTMLElement) => {
+        setAnchor(target)
+        setQuery("")
+        setHighlighted(0)
     }
 
     // Keep the highlighted option visible while navigating with the keyboard
@@ -93,23 +95,36 @@ const ExecutablePicker: React.FC<ExecuablePickerProps> = (props) => {
     }
 
     return (
-        <Popover.Root open={open} onOpenChange={onOpenChange}>
-            <Popover.Trigger>
-                <Button
-                    variant="outline"
-                    color="gray"
-                    style={{ flex: '1 1 220px', minWidth: 0, justifyContent: 'space-between', fontWeight: 'normal' }}
-                >
-                    <Text truncate color={selected ? undefined : 'gray'}>
-                        {selected ? labelFor(selected) : 'none'}
-                    </Text>
-                    <ChevronDownIcon />
-                </Button>
-            </Popover.Trigger>
-            <Popover.Content size="1" align="start" style={{ width: 300, padding: 8 }}>
-                <Flex direction="column" gap="2">
-                    <TextField.Root
+        <>
+            <Button
+                variant="outlined"
+                color="inherit"
+                onClick={event => openPicker(event.currentTarget)}
+                endIcon={<ExpandMoreIcon />}
+                sx={{
+                    flex: '1 1 220px',
+                    minWidth: 0,
+                    justifyContent: 'space-between',
+                    fontWeight: 'normal',
+                    borderColor: 'divider',
+                    '& .MuiButton-endIcon': { flexShrink: 0 },
+                }}
+            >
+                <Typography noWrap component="span" color={selected ? undefined : 'text.secondary'} sx={{ font: 'inherit' }}>
+                    {selected ? labelFor(selected) : 'none'}
+                </Typography>
+            </Button>
+            <Popover
+                open={open}
+                anchorEl={anchor}
+                onClose={() => setAnchor(null)}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+                slotProps={{ paper: { sx: { width: 300, p: 1 } } }}
+            >
+                <Stack spacing={1}>
+                    <TextField
                         autoFocus
+                        size="small"
                         placeholder="Search…"
                         value={query}
                         onChange={event => {
@@ -117,9 +132,14 @@ const ExecutablePicker: React.FC<ExecuablePickerProps> = (props) => {
                             setHighlighted(0)
                         }}
                         onKeyDown={onKeyDown}
-                        role="combobox"
-                        aria-expanded
-                        aria-controls="executable-options"
+                        slotProps={{
+                            htmlInput: {
+                                role: 'combobox',
+                                'aria-expanded': true,
+                                'aria-controls': 'executable-options',
+                                'aria-label': 'Search',
+                            },
+                        }}
                     />
                     <div
                         id="executable-options"
@@ -129,17 +149,16 @@ const ExecutablePicker: React.FC<ExecuablePickerProps> = (props) => {
                     >
                         {selected && (
                             <Button
-                                variant="ghost"
-                                color="gray"
-                                size="1"
+                                size="small"
+                                color="inherit"
                                 onClick={() => pick(null)}
-                                style={{ margin: '0 0 4px' }}
+                                sx={{ mb: 0.5 }}
                             >
                                 Clear selection
                             </Button>
                         )}
                         {filtered.length === 0 && (
-                            <Text size="2" color="gray" as="div" style={{ padding: 8 }}>No matches</Text>
+                            <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>No matches</Typography>
                         )}
                         {filtered.map((entityId, index) => (
                             <div
@@ -151,26 +170,24 @@ const ExecutablePicker: React.FC<ExecuablePickerProps> = (props) => {
                                 onMouseMove={() => setHighlighted(index)}
                                 style={{
                                     padding: '6px 8px',
-                                    borderRadius: 'var(--radius-2)',
+                                    borderRadius: 'var(--mui-shape-borderRadius)',
                                     cursor: 'pointer',
-                                    background: index === highlighted ? 'var(--accent-a4)' : 'transparent',
+                                    background: index === highlighted ? 'var(--mui-palette-action-selected)' : 'transparent',
                                     fontWeight: entityId === selected ? 'bold' : undefined,
                                 }}
                             >
-                                <Flex direction="column">
-                                    <Text size="1" color="gray" style={{ ...monospace, fontStyle: 'italic' }}>
-                                        {entityId}
-                                    </Text>
-                                    <Text size="2">
-                                        {(executables ?? {})[entityId]?.friendlyName}
-                                    </Text>
-                                </Flex>
+                                <Typography variant="caption" color="text.secondary" component="div" sx={{ ...monospace, fontStyle: 'italic' }}>
+                                    {entityId}
+                                </Typography>
+                                <Typography variant="body2" sx={{ fontWeight: 'inherit' }}>
+                                    {(executables ?? {})[entityId]?.friendlyName}
+                                </Typography>
                             </div>
                         ))}
                     </div>
-                </Flex>
-            </Popover.Content>
-        </Popover.Root>
+                </Stack>
+            </Popover>
+        </>
     )
 }
 

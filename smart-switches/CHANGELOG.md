@@ -1,3 +1,3 @@
-# v0.0.144
- * [`093b24a`](https://github.com/pop-switches/homeassistant-addon/commit/093b24a) Add make dev to run the stack locally without Docker (#75)
+# v0.0.146
+ * [`79afc63`](https://github.com/pop-switches/homeassistant-addon/commit/79afc63) Migrate site from Radix UI to Material UI (#79)
 

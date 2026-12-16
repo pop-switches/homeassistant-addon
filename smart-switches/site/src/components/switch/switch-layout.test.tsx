@@ -66,5 +66,5 @@ test("only the selected button has an outline", () => {
 test("icons stay gray whatever the button's color", () => {
   const markup = renderToStaticMarkup(<SwitchLayout version="v9" buttons={{ "1": { color: [9, 9, 9] } }} />)
   assert.ok(!markup.includes("rgb("))
-  assert.equal(markup.split("color:var(--gray-11)").length - 1, 10)
+  assert.equal(markup.split("color:var(--mui-palette-text-secondary)").length - 1, 10)
 })
