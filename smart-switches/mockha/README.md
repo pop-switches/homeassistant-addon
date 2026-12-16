@@ -41,7 +41,7 @@ cd local
 docker compose up
 ```
 
-This will start both the mock Home Assistant API (on port 8123) and your smart-switches server (on port 8124) with the correct environment variables already set.
+This will start both the mock Home Assistant API (on port 8123) and your smart-switches server (device port 8124, admin port 8125) with the correct environment variables already set.
 
 ### Configuration
 

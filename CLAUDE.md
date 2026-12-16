@@ -4,14 +4,15 @@ Web UI for configuring smart switches. **Go backend** + **React frontend**.
 
 ## Architecture
 
-- **Backend**: [smart-switches/server/](smart-switches/server/) - Go server (port 8124) with Huma v2 + OpenAPI
+- **Backend**: [smart-switches/server/](smart-switches/server/) - Go server (device port 8124, admin port 8125) with Huma v2 + OpenAPI
   - Receives button press events from firmware at `/api/press`
+  - Serves the same router on two ports (see [surface.go](smart-switches/server/api/surface.go)): the **device port 8124** is published to the LAN and only serves the routes in `deviceRoutes` (`POST /api/press`, `POST /api/metadata`); the **admin port 8125** serves everything (UI and full API) and is the ingress port. Never publish 8125 in `config.yml`. New routes are admin-only until added to `deviceRoutes`.
   - Executes HA scripts/scenes via Supervisor API
   - Config stored in `/data/switches_v2.json`
 
 - **Frontend**: [smart-switches/site/](smart-switches/site/) - Gatsby + Radix Themes (theme follows Home Assistant via `static/ha-theme.js`)
   - TypeScript client auto-generated from OpenAPI spec
-  - Dev server: port 7128, production: port 8124
+  - Dev server: port 7128, production: served by the server on the admin port 8125 (through ingress)
 
 ## Design
 
@@ -42,8 +43,8 @@ Base new branches for changes off `main`. If any change manually touches `versio
 ```bash
 make tidy-server        # Tidy Go modules (run after go.mod changes!)
 make build-server       # Build Go backend
-make dev                # Run mock HA + server + site natively, no Docker (open :8124; Ctrl-C stops all)
-make run-server         # Run backend in Docker (port 8124)
+make dev                # Run mock HA + server + site natively, no Docker (open :8125; Ctrl-C stops all)
+make run-server         # Run backend in Docker (device port 8124, admin port 8125)
 make generate-server-sdk # Regenerate TypeScript client
 make run-site           # Run frontend dev server (port 7128)
 ```

@@ -18,7 +18,7 @@ never receives image files.
 ## 1. Capture
 
 - Start the stack with `make dev` (see `CLAUDE.md`). It serves the site at
-  `http://127.0.0.1:8124` with mock Home Assistant data. Stop it when done.
+  `http://127.0.0.1:8125` with mock Home Assistant data. Stop it when done.
 - Capture with Playwright (`require('playwright')`, Chromium is preinstalled), at
   `deviceScaleFactor: 2` and about 1280x900. Write to `/tmp/pr-screenshots/`, not the repo.
 - Decide what to show:

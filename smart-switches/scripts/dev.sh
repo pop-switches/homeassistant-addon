@@ -3,10 +3,11 @@
 # and the Gatsby dev server. Ctrl-C (or any exit) stops all three.
 #
 #   mockha  http://127.0.0.1:8123
-#   server  http://127.0.0.1:8124   (open this one; it proxies the site)
+#   server  http://127.0.0.1:8125   (admin port, open this one; it proxies the site)
+#           http://127.0.0.1:8124   (device port, only the routes switches call)
 #   site    http://127.0.0.1:7128
 #
-# Optional env: DATA_DIR (default local/data), MOCKHA_PORT, SERVER_PORT, SITE_PORT.
+# Optional env: DATA_DIR (default local/data), MOCKHA_PORT, SERVER_PORT (device), ADMIN_PORT, SITE_PORT.
 
 set -euo pipefail
 
@@ -15,6 +16,7 @@ ROOT="${SCRIPT_DIR}/.."
 
 MOCKHA_PORT="${MOCKHA_PORT:-8123}"
 SERVER_PORT="${SERVER_PORT:-8124}"
+ADMIN_PORT="${ADMIN_PORT:-8125}"
 SITE_PORT="${SITE_PORT:-7128}"
 DATA_DIR="${DATA_DIR:-${ROOT}/local/data}"
 
@@ -74,9 +76,9 @@ port_in_use() {
     (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null
 }
 busy=0
-for entry in "mockha:${MOCKHA_PORT}" "server:${SERVER_PORT}" "site:${SITE_PORT}"; do
+for entry in "mockha:${MOCKHA_PORT}" "server:${SERVER_PORT}" "admin:${ADMIN_PORT}" "site:${SITE_PORT}"; do
     if port_in_use "${entry#*:}"; then
-        echo "Port ${entry#*:} (${entry%%:*}) is already in use. Stop whatever is using it (e.g. a leftover docker compose stack: 'docker ps'), or set MOCKHA_PORT / SERVER_PORT / SITE_PORT." >&2
+        echo "Port ${entry#*:} (${entry%%:*}) is already in use. Stop whatever is using it (e.g. a leftover docker compose stack: 'docker ps'), or set MOCKHA_PORT / SERVER_PORT / ADMIN_PORT / SITE_PORT." >&2
         busy=1
     fi
 done
@@ -98,14 +100,16 @@ LOCAL=true \
 SUPERVISOR_HOST="127.0.0.1:${MOCKHA_PORT}" \
 SUPERVISOR_TOKEN=mock-token-12345 \
 PORT="${SERVER_PORT}" \
+ADMIN_PORT="${ADMIN_PORT}" \
 SWITCHES_DB="${DATA_DIR}/smart-switches.db" \
 DEV_SITE_URL="http://127.0.0.1:${SITE_PORT}" \
     start server go run .
 wait_for_port server "${SERVER_PORT}" "${LAST_PID}"
+wait_for_port admin "${ADMIN_PORT}" "${LAST_PID}"
 wait_for_port site "${SITE_PORT}" "${SITE_PID}" 300
 
 echo
-echo "Ready: http://127.0.0.1:${SERVER_PORT}  (Ctrl-C to stop)"
+echo "Ready: http://127.0.0.1:${ADMIN_PORT}  (Ctrl-C to stop)"
 
 # Exit as soon as any child dies, then the trap stops the rest. (Polls instead
 # of `wait -n` so it works with macOS's bash 3.2.)

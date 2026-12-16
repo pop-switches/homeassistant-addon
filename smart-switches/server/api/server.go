@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"sync"
@@ -25,9 +26,13 @@ const (
 	envSupervisorToken = "SUPERVISOR_TOKEN"
 	envLocal           = "LOCAL"
 	envPort            = "PORT"
+	envAdminPort       = "ADMIN_PORT"
 	envDatabaseFile    = "SWITCHES_DB"
 
-	defaultServerPort   = "8124"
+	// Port published to the LAN, serving only the device routes (see surface.go)
+	defaultServerPort = "8124"
+	// Port used for Home Assistant ingress, serving everything. Never publish it.
+	defaultAdminPort    = "8125"
 	defaultDatabaseFile = "/data/smart-switches.db"
 )
 
@@ -73,10 +78,45 @@ func (s *server) onStart() {
 		fmt.Printf("Add-on info: %v\n", addonInfo)
 	}
 
-	port := util.GetEnv(envPort, defaultServerPort)
+	devicePort := util.GetEnv(envPort, defaultServerPort)
+	adminPort := util.GetEnv(envAdminPort, defaultAdminPort)
 
-	fmt.Printf("Starting server on port %v...\n", port)
-	http.ListenAndServe(fmt.Sprintf(":%s", port), s.router)
+	if devicePort == adminPort {
+		fmt.Printf("%s and %s must differ, both are %s\n", envPort, envAdminPort, devicePort)
+		os.Exit(1)
+	}
+
+	listeners := []struct {
+		name string
+		srv  *http.Server
+	}{
+		{string(surfaceDevice), s.listener(":"+devicePort, surfaceDevice)},
+		{string(surfaceAdmin), s.listener(":"+adminPort, surfaceAdmin)},
+	}
+
+	errs := make(chan error, len(listeners))
+
+	for _, l := range listeners {
+		fmt.Printf("Starting %s listener on %s...\n", l.name, l.srv.Addr)
+
+		go func() { errs <- l.srv.ListenAndServe() }()
+	}
+
+	// Either listener stopping is fatal: serving only half of the API is worse than crashing
+	fmt.Printf("Server stopped: %v\n", <-errs)
+	os.Exit(1)
+}
+
+// listener returns an HTTP server for addr that serves the shared router and tags every
+// request with the given surface.
+func (s *server) listener(addr string, sf surface) *http.Server {
+	return &http.Server{
+		Addr:    addr,
+		Handler: s.router,
+		BaseContext: func(net.Listener) context.Context {
+			return withSurface(context.Background(), sf)
+		},
+	}
 }
 
 func NewServer() humacli.CLI {
@@ -94,6 +134,8 @@ func NewServer() humacli.CLI {
 		// Create a new router & API.
 		s.router = chi.NewMux()
 
+		// First, so the UI, the API docs and every operation are covered
+		s.router.Use(RestrictSurface)
 		s.router.Use(AllowCORS)
 		s.router.Use(SiteMiddleware(os.Getenv(envLocal) == "true"))
 

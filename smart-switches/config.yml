@@ -23,9 +23,11 @@ panel_title: "Smart Switches"
 panel_icon: "mdi:light-switch"
 panel_admin: false
 ingress: true
-ingress_port: 8124
+# The admin port serves the UI and the whole API. It is NOT published below, so it is only
+# reachable through ingress (see server/api/surface.go).
+ingress_port: 8125
 #
-# Direct network configuration
+# Direct network configuration: only the device port is published to the LAN. It serves
+# just the routes that switches call (POST /api/press and POST /api/metadata).
 ports:
   8124/tcp: 8124
-webui: http://[HOST]:[PORT:8124]
