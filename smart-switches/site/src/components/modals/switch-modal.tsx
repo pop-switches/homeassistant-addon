@@ -115,7 +115,7 @@ const SwitchModal: React.FC<SwitchModalProps> = ({ uuid, startEditing, areas, on
   return (
     <Dialog.Root open={!!uuid} onOpenChange={open => { if (!open && !saving) onClose() }}>
       <Dialog.Content
-        maxWidth={editing ? "900px" : "440px"}
+        maxWidth={editing ? "720px" : "440px"}
         aria-describedby={undefined}
         // Don't throw away edits with a stray click outside; Esc, Cancel and Save still work
         onInteractOutside={event => { if (editing) event.preventDefault() }}

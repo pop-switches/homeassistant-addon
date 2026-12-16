@@ -110,7 +110,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
       Object.entries(currentSwitch.buttons).filter(([, command]) => command?.cmd),
     )
 
-    const row = (key: string, title: React.ReactNode, accessory: React.ReactNode) => (
+    const row = (key: string, title: React.ReactNode, accessory: React.ReactNode, fill = false) => (
       <div
         key={key}
         id={rowDomId(key)}
@@ -118,8 +118,8 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
           ? { ...styles.editorRow, background: 'var(--accent-a3)', borderRadius: 'var(--radius-3)' }
           : styles.editorRow}
       >
-        {title}
-        <div style={{ display: 'flex', height: 0, flexGrow: 2, }} />
+        {fill ? <div style={{ flexShrink: 0, minWidth: 64 }}>{title}</div> : title}
+        {fill ? null : <div style={{ display: 'flex', height: 0, flexGrow: 2, }} />}
         {accessory}
       </div>
     )
@@ -132,8 +132,8 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
       const g = Math.round(command?.color?.[1] ?? DEFAULT_COMMAND.color[1])
       const b = Math.round(command?.color?.[2] ?? DEFAULT_COMMAND.color[2])
 
-      return row(key, title, <Flex align='center' gap='2'>
-        <ColorPicker
+      return row(key, title, <Flex align='center' gap='2' style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ flexShrink: 0, display: 'flex' }}><ColorPicker
           value={{ r, g, b }}
           disabled={!command}
           onChange={({ r, g, b }) => {
@@ -142,7 +142,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
 
             return onUpdate()
           }}
-        />
+        /></div>
         <ExecutablePicker
           value={command?.cmd}
           api={props.api}
@@ -160,7 +160,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
             return onUpdate()
           }}
         />
-      </Flex>)
+      </Flex>, true)
     }
 
     return (
@@ -173,7 +173,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
               onSelect={setSelected}
             />
           )}
-          <div style={{ display: 'flex', flexDirection: 'column', width: 400, maxWidth: '100%' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 400px', minWidth: 0, maxWidth: '100%' }}>
             <Text size="1" color="gray" weight="bold" style={styles.caption}>Switch</Text>
             {row('name', 'Name', <NameInput
               value={currentSwitch.name}
