@@ -1,3 +1,3 @@
-# v0.0.142
- * [`af89b91`](https://github.com/pop-switches/homeassistant-addon/commit/af89b91) Narrow the edit switch modal (#73)
+# v0.0.144
+ * [`093b24a`](https://github.com/pop-switches/homeassistant-addon/commit/093b24a) Add make dev to run the stack locally without Docker (#75)
 
