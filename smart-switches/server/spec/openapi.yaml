@@ -244,9 +244,10 @@ components:
           minLength: 1
           type: string
         uuid:
-          description: Unique id of the device, to tell apart two devices with the same name
+          description: Unique id of the device; metadata is stored and looked up by it
           examples:
             - e6614103e7a5a437
+          minLength: 1
           type: string
         version:
           description: Firmware version the switch is running
@@ -257,6 +258,7 @@ components:
       required:
         - switch
         - version
+        - uuid
       type: object
     PostPressRequestBody:
       additionalProperties: false
@@ -427,7 +429,7 @@ paths:
       summary: Get available layout definitions
   /api/metadata:
     post:
-      description: Records the latest metadata reported by a switch. The server stamps the time of the report. The switch does not need to exist in the config.
+      description: Records the latest metadata reported by a switch. The server stamps the time of the report. Metadata is stored per device uuid. The switch does not need to exist in the config.
       operationId: metadata
       requestBody:
         content:

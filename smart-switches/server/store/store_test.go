@@ -244,62 +244,71 @@ func (s *SQLiteSuite) TestSwitchMetadata() {
 		SwitchName:      "living-room",
 		FirmwareVersion: "v1.2.3",
 		Layout:          "v4",
-		DeviceUUID:      "e6614103e7a5a437",
+		DeviceUUID:      "E6614103E7A5A437",
 		LastSeen:        t1,
 	}
 
 	s.Run("round trips", func() {
 		s.Require().NoError(s.store.UpsertSwitchMetadata(s.ctx, report))
 
-		got, err := s.store.GetSwitchMetadata(s.ctx, "living-room")
+		got, err := s.store.GetSwitchMetadata(s.ctx, report.DeviceUUID)
 		s.Require().NoError(err)
+		s.Equal(report.SwitchName, got.SwitchName)
 		s.Equal(report.FirmwareVersion, got.FirmwareVersion)
 		s.Equal(report.Layout, got.Layout)
 		s.Equal(report.DeviceUUID, got.DeviceUUID)
 		s.True(t1.Equal(got.LastSeen), "got %s", got.LastSeen)
 	})
 
-	s.Run("unknown switch", func() {
-		_, err := s.store.GetSwitchMetadata(s.ctx, "nope")
+	s.Run("unknown device", func() {
+		_, err := s.store.GetSwitchMetadata(s.ctx, "NOPE")
 
 		s.ErrorIs(err, ErrMetadataNotFound)
 	})
 
-	s.Run("keeps only the latest report", func() {
+	s.Run("is not found by switch name", func() {
+		s.Require().NoError(s.store.UpsertSwitchMetadata(s.ctx, report))
+
+		_, err := s.store.GetSwitchMetadata(s.ctx, "living-room")
+
+		s.ErrorIs(err, ErrMetadataNotFound)
+	})
+
+	s.Run("keeps only the latest report, even if the name changes", func() {
 		s.Require().NoError(s.store.UpsertSwitchMetadata(s.ctx, report))
 
 		t2 := t1.Add(time.Minute)
 		s.Require().NoError(s.store.UpsertSwitchMetadata(s.ctx, model.SwitchMetadata{
-			SwitchName: "living-room", FirmwareVersion: "v1.3.0", LastSeen: t2,
+			SwitchName: "lounge", DeviceUUID: report.DeviceUUID, FirmwareVersion: "v1.3.0", LastSeen: t2,
 		}))
 
-		got, err := s.store.GetSwitchMetadata(s.ctx, "living-room")
+		got, err := s.store.GetSwitchMetadata(s.ctx, report.DeviceUUID)
 		s.Require().NoError(err)
+		s.Equal("lounge", got.SwitchName)
 		s.Equal("v1.3.0", got.FirmwareVersion)
 		s.Empty(got.Layout)
-		s.Empty(got.DeviceUUID)
 		s.True(t2.Equal(got.LastSeen))
 
 		var n int
-		s.Require().NoError(s.store.db.QueryRow(`SELECT COUNT(*) FROM switch_metadata`).Scan(&n))
+		s.Require().NoError(s.store.db.QueryRow(`SELECT COUNT(*) FROM device_metadata`).Scan(&n))
 		s.Equal(1, n)
 	})
 
-	s.Run("switches are independent", func() {
+	s.Run("devices with the same name are independent", func() {
 		other := report
-		other.SwitchName = "bedroom"
+		other.DeviceUUID = "AAAA000000000000"
 		other.FirmwareVersion = "v0.9.0"
 
 		s.Require().NoError(s.store.UpsertSwitchMetadata(s.ctx, report))
 		s.Require().NoError(s.store.UpsertSwitchMetadata(s.ctx, other))
 
-		got, err := s.store.GetSwitchMetadata(s.ctx, "living-room")
+		got, err := s.store.GetSwitchMetadata(s.ctx, report.DeviceUUID)
 		s.Require().NoError(err)
 		s.Equal("v1.2.3", got.FirmwareVersion)
-	})
 
-	s.Run("accepts a switch that is not in the config", func() {
-		s.Require().NoError(s.store.UpsertSwitchMetadata(s.ctx, report))
+		got, err = s.store.GetSwitchMetadata(s.ctx, other.DeviceUUID)
+		s.Require().NoError(err)
+		s.Equal("v0.9.0", got.FirmwareVersion)
 	})
 
 	s.Run("survives ReplaceConfig", func() {
@@ -309,7 +318,7 @@ func (s *SQLiteSuite) TestSwitchMetadata() {
 		// Saving the config from the UI deletes every row in switches_v2.
 		s.Require().NoError(s.store.ReplaceConfig(s.ctx, config.NewDefaultConfig()))
 
-		got, err := s.store.GetSwitchMetadata(s.ctx, "living-room")
+		got, err := s.store.GetSwitchMetadata(s.ctx, report.DeviceUUID)
 		s.Require().NoError(err)
 		s.Equal("v1.2.3", got.FirmwareVersion)
 	})
@@ -319,7 +328,7 @@ func (s *SQLiteSuite) TestSwitchMetadata() {
 		s.store.Close()
 		s.store = s.open()
 
-		got, err := s.store.GetSwitchMetadata(s.ctx, "living-room")
+		got, err := s.store.GetSwitchMetadata(s.ctx, report.DeviceUUID)
 		s.Require().NoError(err)
 		s.Equal("v1.2.3", got.FirmwareVersion)
 	})
