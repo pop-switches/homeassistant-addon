@@ -1,7 +1,8 @@
 import * as React from "react"
 import type { HeadFC, PageProps } from "gatsby"
-import { Button, Text } from "@radix-ui/themes"
-import { PlusIcon } from "@radix-ui/react-icons"
+import Fab from "@mui/material/Fab"
+import Typography from "@mui/material/Typography"
+import AddIcon from "@mui/icons-material/Add"
 
 import PageShell from "../components/page-shell"
 import AddonInfoLink from "../components/blocks/addon-info-link"
@@ -57,11 +58,11 @@ const IndexPage: React.FC<PageProps> = ({ location }) => {
 
   let content: React.ReactNode
   if (loading || (areas === undefined && !areasFailed && !error)) {
-    content = <Text size="2" color="gray">Loading…</Text>
+    content = <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>Loading…</Typography>
   } else if (error) {
-    content = <Text size="2" color="red">Failed to load: {error}</Text>
+    content = <Typography variant="body2" color="error" sx={{ p: 2 }}>Failed to load: {error}</Typography>
   } else if (groups.length === 0) {
-    content = <Text size="2" color="gray" style={{ display: "block", padding: "var(--space-5) var(--space-4)" }}>Add a switch to get started</Text>
+    content = <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 3 }}>Add a switch to get started</Typography>
   } else {
     content = (
       <SwitchesV2Table
@@ -76,14 +77,14 @@ const IndexPage: React.FC<PageProps> = ({ location }) => {
     <PageShell title="Switches" actions={<AddonInfoLink />} fullWidth={groups.length > 0 && !loading && !error}>
       {content}
 
-      <Button
-        size="4"
-        radius="full"
+      <Fab
+        variant="extended"
+        color="primary"
         onClick={() => setShowNew(true)}
-        style={{ position: "fixed", right: 24, bottom: 24, boxShadow: "var(--shadow-5)" }}
+        sx={{ position: "fixed", right: 24, bottom: 24 }}
       >
-        <PlusIcon /> Add switch
-      </Button>
+        <AddIcon sx={{ mr: 1 }} /> Add switch
+      </Fab>
 
       <ConfirmModal
         title="Confirm deletion"

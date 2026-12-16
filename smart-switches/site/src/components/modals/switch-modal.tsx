@@ -1,5 +1,11 @@
 import * as React from "react"
-import { Button, Dialog, Flex, Text } from "@radix-ui/themes"
+import Box from "@mui/material/Box"
+import Button from "@mui/material/Button"
+import Dialog from "@mui/material/Dialog"
+import DialogActions from "@mui/material/DialogActions"
+import DialogContent from "@mui/material/DialogContent"
+import DialogTitle from "@mui/material/DialogTitle"
+import Typography from "@mui/material/Typography"
 
 import type { Area, Config, SwitchV2 } from "../../api"
 import LayoutEditor from "../editors/layout"
@@ -25,10 +31,10 @@ const cloneSwitch = (sw: SwitchV2): SwitchV2 => ({
 })
 
 const MetaRow: React.FC<{ label: string, children: React.ReactNode }> = ({ label, children }) => (
-  <Flex justify="between" gap="4" py="2" style={{ borderBottom: "1px solid var(--gray-a4)" }}>
-    <Text size="2" color="gray">{label}</Text>
-    <Text size="2" style={{ textAlign: "right", wordBreak: "break-all" }}>{children}</Text>
-  </Flex>
+  <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, py: 1, borderBottom: 1, borderColor: "divider" }}>
+    <Typography variant="body2" color="text.secondary">{label}</Typography>
+    <Typography variant="body2" sx={{ textAlign: "right", wordBreak: "break-all" }}>{children}</Typography>
+  </Box>
 )
 
 // Shows a switch read-only, with an Edit button that turns the same dialog into an editor.
@@ -113,60 +119,62 @@ const SwitchModal: React.FC<SwitchModalProps> = ({ uuid, startEditing, areas, on
       : version.state === "none" ? "Not reported yet" : "Unknown"
 
   return (
-    <Dialog.Root open={!!uuid} onOpenChange={open => { if (!open && !saving) onClose() }}>
-      <Dialog.Content
-        maxWidth={editing ? "720px" : "440px"}
-        aria-describedby={undefined}
-        // Don't throw away edits with a stray click outside; Esc, Cancel and Save still work
-        onInteractOutside={event => { if (editing) event.preventDefault() }}
-        onEscapeKeyDown={event => {
-          if (editing) {
-            event.preventDefault()
-            if (!saving) cancel()
-          }
-        }}
-      >
-        <Dialog.Title>{(editing ? draft?.name : sw?.name) || "Switch"}</Dialog.Title>
+    <Dialog
+      open={!!uuid}
+      fullWidth
+      maxWidth={false}
+      slotProps={{ paper: { sx: { maxWidth: editing ? 720 : 440 } } }}
+      aria-labelledby="switch-modal-title"
+      onClose={(_, reason) => {
+        if (saving) return
+        // Don't throw away edits with a stray click outside; the Cancel button and Save still work
+        if (editing) {
+          if (reason === "escapeKeyDown") cancel()
+          return
+        }
+        onClose()
+      }}
+    >
+      <DialogTitle id="switch-modal-title">{(editing ? draft?.name : sw?.name) || "Switch"}</DialogTitle>
 
-        {sw && !editing && (
-          <>
-            <div>
-              <MetaRow label="Name">{sw.name}</MetaRow>
-              <MetaRow label="Area">{areaName ?? (sw.areaId ? "Unknown area" : "No area")}</MetaRow>
-              <MetaRow label="Device id">{sw.uuid}</MetaRow>
-              <MetaRow label="Layout">{sw.layoutVersion}</MetaRow>
-              <MetaRow label="Software version">{versionText}</MetaRow>
-              <MetaRow label="Buttons configured">{configured}</MetaRow>
-            </div>
-            <Flex gap="3" mt="4" justify="end">
-              <Button variant="soft" color="gray" onClick={onClose}>Close</Button>
-              <Button onClick={startEdit}>Edit</Button>
-            </Flex>
-          </>
-        )}
+      {sw && !editing && (
+        <>
+          <DialogContent>
+            <MetaRow label="Name">{sw.name}</MetaRow>
+            <MetaRow label="Area">{areaName ?? (sw.areaId ? "Unknown area" : "No area")}</MetaRow>
+            <MetaRow label="Device id">{sw.uuid}</MetaRow>
+            <MetaRow label="Layout">{sw.layoutVersion}</MetaRow>
+            <MetaRow label="Software version">{versionText}</MetaRow>
+            <MetaRow label="Buttons configured">{configured}</MetaRow>
+          </DialogContent>
+          <DialogActions>
+            <Button color="inherit" onClick={onClose}>Close</Button>
+            <Button variant="contained" onClick={startEdit}>Edit</Button>
+          </DialogActions>
+        </>
+      )}
 
-        {draft && draftConfig && (
-          <>
-            <div style={{ maxHeight: "70vh", overflowY: "auto", marginTop: "var(--space-3)" }}>
-              <LayoutEditor
-                api={api}
-                areas={areas}
-                config={draftConfig}
-                currentUuid={draft.uuid}
-                onUpdate={async latest => {
-                  const next = latest.switchesV2[draft.uuid]
-                  if (next) setDraft(cloneSwitch(next))
-                }}
-              />
-            </div>
-            <Flex gap="3" mt="4" justify="end">
-              <Button variant="soft" color="gray" disabled={saving} onClick={cancel}>Cancel</Button>
-              <Button loading={saving} onClick={save}>Save</Button>
-            </Flex>
-          </>
-        )}
-      </Dialog.Content>
-    </Dialog.Root>
+      {draft && draftConfig && (
+        <>
+          <DialogContent>
+            <LayoutEditor
+              api={api}
+              areas={areas}
+              config={draftConfig}
+              currentUuid={draft.uuid}
+              onUpdate={async latest => {
+                const next = latest.switchesV2[draft.uuid]
+                if (next) setDraft(cloneSwitch(next))
+              }}
+            />
+          </DialogContent>
+          <DialogActions>
+            <Button color="inherit" disabled={saving} onClick={cancel}>Cancel</Button>
+            <Button variant="contained" loading={saving} onClick={save}>Save</Button>
+          </DialogActions>
+        </>
+      )}
+    </Dialog>
   )
 }
 

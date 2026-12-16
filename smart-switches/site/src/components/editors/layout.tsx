@@ -1,5 +1,9 @@
 import React from 'react';
-import { Flex, Switch, Tabs, Text } from '@radix-ui/themes';
+import Stack from '@mui/material/Stack';
+import Switch from '@mui/material/Switch';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
+import Typography from '@mui/material/Typography';
 import ColorPicker from '../inputs/color-picker';
 import ButtonIcon from '../inputs/button-icon';
 import ExecutablePicker from '../inputs/executable-picker';
@@ -115,7 +119,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
         key={key}
         id={rowDomId(key)}
         style={key === selected
-          ? { ...styles.editorRow, background: 'var(--accent-a3)', borderRadius: 'var(--radius-3)' }
+          ? { ...styles.editorRow, background: 'color-mix(in srgb, var(--mui-palette-primary-main) 12%, transparent)', borderRadius: 'var(--mui-shape-borderRadius)' }
           : styles.editorRow}
       >
         {fill ? <div style={{ flexShrink: 0, minWidth: 64 }}>{title}</div> : title}
@@ -132,7 +136,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
       const g = Math.round(command?.color?.[1] ?? DEFAULT_COMMAND.color[1])
       const b = Math.round(command?.color?.[2] ?? DEFAULT_COMMAND.color[2])
 
-      return row(key, title, <Flex align='center' gap='2' style={{ flex: 1, minWidth: 0 }}>
+      return row(key, title, <Stack direction='row' spacing={1} sx={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
         <div style={{ flexShrink: 0, display: 'flex' }}><ColorPicker
           value={{ r, g, b }}
           disabled={!command}
@@ -160,7 +164,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
             return onUpdate()
           }}
         />
-      </Flex>, true)
+      </Stack>, true)
     }
 
     return (
@@ -174,13 +178,13 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
             />
           )}
           <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 400px', minWidth: 0, maxWidth: '100%' }}>
-            <Text size="1" color="gray" weight="bold" style={styles.caption}>Switch</Text>
+            <Typography variant="caption" component="div" color="text.secondary" style={{ ...styles.caption, fontWeight: 'bold' }}>Switch</Typography>
             {row('name', 'Name', <NameInput
               value={currentSwitch.name}
               onCommit={name => onUpdate({ ...currentSwitch, name })}
             />)}
-            {row('layout', 'Layout', <Text size="2" color="gray">{layoutVersion}</Text>)}
-            {row('uuid', 'Device id', <Text size="2" color="gray">{currentSwitch.uuid}</Text>)}
+            {row('layout', 'Layout', <Typography variant="body2" color="text.secondary">{layoutVersion}</Typography>)}
+            {row('uuid', 'Device id', <Typography variant="body2" color="text.secondary">{currentSwitch.uuid}</Typography>)}
             {row('area', 'Area', <AreaPicker
               areas={props.areas}
               value={currentSwitch.areaId}
@@ -194,7 +198,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
               {
                 row('flipped', 'Flipped?', <Switch
                   checked={canFlip ? currentSwitch.flipped : false}
-                  onCheckedChange={checked => {
+                  onChange={(_, checked) => {
                     if (canFlip) {
                       currentSwitch.flipped = checked
                       return onUpdate()
@@ -204,18 +208,13 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
               )}</>
               : <></>
             }
-            <Tabs.Root value={tab} onValueChange={setTab}>
-              <Tabs.List>
-                <Tabs.Trigger value="basic">Basic</Tabs.Trigger>
-                <Tabs.Trigger value="long">Long press</Tabs.Trigger>
-              </Tabs.List>
-              <Tabs.Content value="basic">
-                {basicButtons.map(name => commandRow(name, <ButtonIcon name={name} />))}
-              </Tabs.Content>
-              <Tabs.Content value="long">
-                {basicButtons.map(name => commandRow(`${name}-long`, <ButtonIcon name={name} />))}
-              </Tabs.Content>
-            </Tabs.Root>
+            <Tabs value={tab} onChange={(_, next) => setTab(next)}>
+              <Tab value="basic" label="Basic" />
+              <Tab value="long" label="Long press" />
+            </Tabs>
+            {tab === 'basic'
+              ? basicButtons.map(name => commandRow(name, <ButtonIcon name={name} />))
+              : basicButtons.map(name => commandRow(`${name}-long`, <ButtonIcon name={name} />))}
             <div style={{ display: 'flex', flexGrow: 2, }}/>
           </div>
         </div>

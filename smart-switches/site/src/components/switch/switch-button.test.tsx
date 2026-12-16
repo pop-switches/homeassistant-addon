@@ -28,13 +28,13 @@ test("an unconfigured button is faded", () => {
 })
 
 test("a selected button has an outline and is pressed", () => {
-  assert.ok(html({ selected: true }).includes("outline:2px solid var(--accent-9)"))
+  assert.ok(html({ selected: true }).includes("outline:2px solid var(--mui-palette-primary-main)"))
   assert.ok(html({ selected: true, onClick: () => {} }).includes('aria-pressed="true"'))
 })
 
 test("the icon is always gray", () => {
-  assert.ok(html().includes("color:var(--gray-11)"))
-  assert.ok(html({ configured: false }).includes("color:var(--gray-11)"))
+  assert.ok(html().includes("color:var(--mui-palette-text-secondary)"))
+  assert.ok(html({ configured: false }).includes("color:var(--mui-palette-text-secondary)"))
 })
 
 test("the button shows its name as a ButtonIcon instead of a circle", () => {

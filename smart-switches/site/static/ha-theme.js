@@ -117,12 +117,17 @@
       }
     }
 
-    // Radix Themes picks light/dark from a class on <html>; `ha-themed` tells
-    // ha-theme.css that HA's variables were copied (so it can derive accent tints).
+    // The UI picks light/dark from a class on <html> (see components/root.tsx); `ha-themed`
+    // tells ha-theme.css that HA's variables were copied.
     var scheme = dark ? "dark" : "light"
     root.classList.toggle("dark", dark)
     root.classList.toggle("light", !dark)
     root.classList.toggle("ha-themed", themed)
+
+    // "r g b" of the primary color, which Material UI needs for translucent states (hover etc.)
+    var rgb = parseColor(values["--primary-color"] || "")
+    if (rgb) root.style.setProperty("--ha-primary-color-channel", rgb.join(" "))
+    else root.style.removeProperty("--ha-primary-color-channel")
     if (root.style.colorScheme !== scheme) root.style.colorScheme = scheme
   }
 

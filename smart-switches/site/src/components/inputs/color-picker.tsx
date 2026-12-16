@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Popover } from "@radix-ui/themes"
+import Popover from "@mui/material/Popover"
 import { RgbColorPicker } from "react-colorful"
 
 export type Rgb = { r: number, g: number, b: number }
@@ -11,7 +11,8 @@ export type ColorPickerProps = {
 }
 
 const ColorPicker: React.FC<ColorPickerProps> = props => {
-  const [open, setOpen] = React.useState(false)
+  const [anchor, setAnchor] = React.useState<HTMLElement | null>(null)
+  const open = anchor !== null
   const [draft, setDraft] = React.useState<Rgb>(props.value)
 
   const { r, g, b } = props.value
@@ -23,38 +24,43 @@ const ColorPicker: React.FC<ColorPickerProps> = props => {
     }
   }, [r, g, b, open])
 
-  const onOpenChange = (next: boolean) => {
-    setOpen(next)
+  const close = () => {
+    setAnchor(null)
 
     // Persist once on close rather than on every drag event
-    if (!next && (draft.r !== r || draft.g !== g || draft.b !== b)) {
+    if (draft.r !== r || draft.g !== g || draft.b !== b) {
       props.onChange(draft)
     }
   }
 
   return (
-    <Popover.Root open={open} onOpenChange={onOpenChange}>
-      <Popover.Trigger>
-        <button
-          type="button"
-          aria-label="Pick color"
-          disabled={props.disabled}
-          style={{
-            width: 32,
-            height: 32,
-            padding: 0,
-            cursor: props.disabled ? 'not-allowed' : 'pointer',
-            opacity: props.disabled ? 0.45 : 1,
-            borderRadius: 'var(--radius-2)',
-            border: '1px solid var(--gray-a7)',
-            backgroundColor: `rgb(${r},${g},${b})`,
-          }}
-        />
-      </Popover.Trigger>
-      <Popover.Content size="1" align="start" style={{ width: 'auto' }}>
+    <>
+      <button
+        type="button"
+        aria-label="Pick color"
+        disabled={props.disabled}
+        onClick={event => setAnchor(event.currentTarget)}
+        style={{
+          width: 32,
+          height: 32,
+          padding: 0,
+          cursor: props.disabled ? 'not-allowed' : 'pointer',
+          opacity: props.disabled ? 0.45 : 1,
+          borderRadius: 'var(--mui-shape-borderRadius)',
+          border: '1px solid var(--mui-palette-divider)',
+          backgroundColor: `rgb(${r},${g},${b})`,
+        }}
+      />
+      <Popover
+        open={open}
+        anchorEl={anchor}
+        onClose={close}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        slotProps={{ paper: { sx: { p: 1 } } }}
+      >
         <RgbColorPicker color={draft} onChange={setDraft} />
-      </Popover.Content>
-    </Popover.Root>
+      </Popover>
+    </>
   )
 }
 

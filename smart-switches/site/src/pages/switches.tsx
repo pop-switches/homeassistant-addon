@@ -1,7 +1,7 @@
 import * as React from "react"
 import { navigate } from "gatsby"
 import type { PageProps } from "gatsby"
-import { Text } from "@radix-ui/themes"
+import Typography from "@mui/material/Typography"
 
 import { homePath } from "../components/page-shell"
 import NotFound from "../components/blocks/not-found"
@@ -42,8 +42,8 @@ const LegacyRedirect: React.FC<{ switchName: string, layout: string }> = ({ swit
   }, [target])
 
   if (target) return null
-  if (loading) return <PageShell title="Switch" backTo={homePath()} backLabel="Back to switches"><Text size="2" color="gray">Loading…</Text></PageShell>
-  if (error) return <PageShell title="Switch" backTo={homePath()} backLabel="Back to switches"><Text size="2" color="red">Failed to load: {error}</Text></PageShell>
+  if (loading) return <PageShell title="Switch" backTo={homePath()} backLabel="Back to switches"><Typography variant="body2" color="text.secondary">Loading…</Typography></PageShell>
+  if (error) return <PageShell title="Switch" backTo={homePath()} backLabel="Back to switches"><Typography variant="body2" color="error">Failed to load: {error}</Typography></PageShell>
 
   return <NotFoundPage />
 }
