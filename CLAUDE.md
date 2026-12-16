@@ -52,6 +52,10 @@ make run-site           # Run frontend dev server (port 7128)
 
 **The built site is not committed**: `site/public/` is ignored and built by the image (see `smart-switches/Dockerfile`). Use `make build-site` to build it locally. The OpenAPI spec (`server/spec/`) and TypeScript client (`site/src/api/`) are still generated and committed.
 
+## UI changes and screenshots
+
+When a PR changes the UI, use the `pr-screenshots` skill ([.claude/skills/pr-screenshots/SKILL.md](.claude/skills/pr-screenshots/SKILL.md)) to put screenshots in the PR description. Run it again after any later push that changes how the UI looks, so the screenshots always match the latest code.
+
 ## Pull requests
 
 All pull requests must target the `main` branch.
