@@ -1,9 +1,14 @@
 ---
 name: pr-screenshots
-description: Use when a pull request changes the UI and its description needs screenshots. Captures them from the local stack and embeds them in the PR body without leaving image files on main.
+description: Use when a pull request changes the UI and its description needs screenshots, and again whenever you push a further change that affects how that UI looks. Captures them from the local stack and embeds them in the PR body without leaving image files on main.
 ---
 
 # Adding screenshots to a PR
+
+**Keep them current.** Screenshots in the PR body must match the PR's latest code. Run this
+skill when you first open a UI PR, and run it again (section 4) after any later push that
+changes what the UI looks like, before you report that push as done. Skip it only for
+pushes that cannot affect the rendered UI (tests, docs, server-only changes).
 
 GitHub only renders an image from a URL, and its web upload has no REST API. This skill
 gets a stable URL by committing the images to the PR branch, then removing them in the
@@ -45,11 +50,24 @@ Add a `## Screenshots` section with one markdown image per file. The URL form is
   Keep the attribution lines at the top of the body.
 - Check one URL with `curl -sI <url>`: expect `200` and `image/png`.
 
+## 4. Refresh after more changes
+
+When you keep iterating on the PR:
+
+1. Retake every screenshot the change affects, not only the one you touched last. Use the
+   same `<topic>` and file names so each image has one clear identity.
+2. Add a new commit pair (add, then remove) with the new files, and record the new `IMG_SHA`.
+   Reusing a file name is fine: URLs are pinned to a commit, so old SHAs keep working.
+3. In the PR body, **replace** the existing `## Screenshots` section with URLs that use the
+   new `IMG_SHA`. Do not append, and do not leave old screenshots in the body, because stale
+   images mislead reviewers. If a screenshot no longer applies, delete its line.
+4. Read the body back (`gh api repos/pop-switches/homeassistant-addon/pulls/<n> --jq .body`)
+   and check that every image URL uses a current `IMG_SHA`.
+
 ## Rules
 
 - Never leave image files in the final diff. The last commit on the branch must not
   contain `docs/pr-screenshots/`. Check with `git diff origin/main --stat`.
-- For more screenshots later, add a new add-commit and remove-commit pair, and append to the body.
 - If the PR has already merged, open a new PR instead of editing the old one.
 
 ## If `gh pr` works (outside the Claude Code sandbox)
