@@ -37,6 +37,11 @@ run-server: build-server
 		bash ../scripts/run-server.sh
 .PHONY: run-server
 
+# Run mockha, the server and the site natively (no Docker); Ctrl-C stops all
+dev:
+	@bash $(ADDON_ROOT)/scripts/dev.sh
+.PHONY: dev
+
 generate-server-spec:
 	@cd $(ADDON_ROOT)/server; \
 	rm -rf spec; \

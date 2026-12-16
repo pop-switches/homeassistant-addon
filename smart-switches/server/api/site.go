@@ -13,11 +13,19 @@ import (
 	"strings"
 
 	"github.com/gabriel-vasile/mimetype"
+
+	"github.com/pop-switches/homeassistant-addon/smart-switches/util"
 )
 
 const (
 	siteFolder = "/smartswitches/site/public"
-	apiPrefix  = "/api"
+
+	// In local mode, non-API requests are proxied to the Gatsby dev server.
+	// DEV_SITE_URL overrides where it is (e.g. http://127.0.0.1:7128 when the
+	// server runs outside Docker).
+	envDevSiteURL     = "DEV_SITE_URL"
+	defaultDevSiteURL = "http://host.docker.internal:7128"
+	apiPrefix         = "/api"
 
 	// The site is built with this as its path prefix (gatsby --prefix-paths).
 	// It is swapped for the real prefix when files are served: the Home Assistant
@@ -50,12 +58,13 @@ func SiteMiddleware(local bool) func(next http.Handler) http.Handler {
 			}
 
 			subpath := r.URL.Path
-			if subpath == "" || subpath == "/" {
+			// The Gatsby dev server serves "/" but 404s on "/index.html"
+			if !local && (subpath == "" || subpath == "/") {
 				subpath = "/index.html"
 			}
 
 			if local {
-				localSite := "http://host.docker.internal:7128"
+				localSite := util.GetEnv(envDevSiteURL, defaultDevSiteURL)
 
 				proxyRequest, err := http.NewRequest(
 					r.Method,
@@ -83,7 +92,9 @@ func SiteMiddleware(local bool) func(next http.Handler) http.Handler {
 					return
 				}
 
-				maps.Copy(res.Header, w.Header())
+				maps.Copy(w.Header(), res.Header)
+				w.Header().Del("Content-Length")
+				w.Header().Del("Transfer-Encoding")
 				w.WriteHeader(res.StatusCode)
 				w.Write(responseBody)
 				return

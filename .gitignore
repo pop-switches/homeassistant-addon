@@ -7,3 +7,4 @@ smart-switches/local/data
 
 # Built by the image build (see smart-switches/Dockerfile) or `make build-site`
 smart-switches/site/public
+smart-switches/.dev
