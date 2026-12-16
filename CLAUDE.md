@@ -42,7 +42,8 @@ Base new branches for changes off `main`. If any change manually touches `versio
 ```bash
 make tidy-server        # Tidy Go modules (run after go.mod changes!)
 make build-server       # Build Go backend
-make run-server         # Run backend (port 8124)
+make dev                # Run mock HA + server + site natively, no Docker (open :8124; Ctrl-C stops all)
+make run-server         # Run backend in Docker (port 8124)
 make generate-server-sdk # Regenerate TypeScript client
 make run-site           # Run frontend dev server (port 7128)
 ```
