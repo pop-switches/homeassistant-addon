@@ -16,7 +16,9 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/pop-switches/homeassistant-addon/smart-switches/api/middleware"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/firmware"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/homeassistant"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/options"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/store"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/util"
 )
@@ -26,9 +28,13 @@ const (
 	envLocal           = "LOCAL"
 	envPort            = "PORT"
 	envDatabaseFile    = "SWITCHES_DB"
+	envFirmwareDir     = "FIRMWARE_DIR"
+	envOptionsFile     = "ADDON_OPTIONS"
 
 	defaultServerPort   = "8124"
 	defaultDatabaseFile = "/data/smart-switches.db"
+	defaultFirmwareDir  = "/data/firmware"
+	defaultOptionsFile  = "/data/options.json"
 )
 
 type server struct {
@@ -42,6 +48,9 @@ type server struct {
 	executables  homeassistant.Executables
 
 	scripts []string
+
+	// releases knows the latest firmware releases (ARCH-005)
+	releases firmware.Source
 
 	// now overrides the clock in tests; nil means time.Now.
 	now func() time.Time
@@ -59,6 +68,20 @@ func (s *server) onStart() {
 	}
 
 	s.store = db
+
+	opts, err := options.Load(util.GetEnv(envOptionsFile, defaultOptionsFile))
+	if err != nil {
+		fmt.Printf("Failed to read add-on options: %v\n", err.Error())
+	}
+
+	checker := firmware.NewChecker(
+		util.GetEnv(envFirmwareDir, defaultFirmwareDir),
+		func() string { return opts.GitHubToken },
+	)
+	s.releases = checker
+
+	// Only detects new releases; nothing is installed without the user
+	go checker.Run(ctx, firmware.DefaultInterval)
 
 	s.executables, err = s.ha.ListExecutables()
 

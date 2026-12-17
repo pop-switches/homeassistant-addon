@@ -10,6 +10,8 @@ import { DeviceView } from '../models/DeviceView';
 import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
+import { FirmwareReleaseView } from '../models/FirmwareReleaseView';
+import { FirmwareReleasesResponseBody } from '../models/FirmwareReleasesResponseBody';
 import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
@@ -35,6 +37,38 @@ export class ObservableDefaultApi {
         this.configuration = configuration;
         this.requestFactory = requestFactory || new DefaultApiRequestFactory(configuration);
         this.responseProcessor = responseProcessor || new DefaultApiResponseProcessor();
+    }
+
+    /**
+     * Never installs anything. Failures are reported per repo in lastError.
+     * Check GitHub for new firmware releases now
+     */
+    public checkFirmwareWithHttpInfo(_options?: ConfigurationOptions): Observable<HttpInfo<FirmwareReleasesResponseBody>> {
+        const _config = mergeConfiguration(this.configuration, _options);
+
+        const requestContextPromise = this.requestFactory.checkFirmware(_config);
+        // build promise chain
+        let middlewarePreObservable = from<RequestContext>(requestContextPromise);
+        for (const middleware of _config.middleware) {
+            middlewarePreObservable = middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => middleware.pre(ctx)));
+        }
+
+        return middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => _config.httpApi.send(ctx))).
+            pipe(mergeMap((response: ResponseContext) => {
+                let middlewarePostObservable = of(response);
+                for (const middleware of _config.middleware.reverse()) {
+                    middlewarePostObservable = middlewarePostObservable.pipe(mergeMap((rsp: ResponseContext) => middleware.post(rsp)));
+                }
+                return middlewarePostObservable.pipe(map((rsp: ResponseContext) => this.responseProcessor.checkFirmwareWithHttpInfo(rsp)));
+            }));
+    }
+
+    /**
+     * Never installs anything. Failures are reported per repo in lastError.
+     * Check GitHub for new firmware releases now
+     */
+    public checkFirmware(_options?: ConfigurationOptions): Observable<FirmwareReleasesResponseBody> {
+        return this.checkFirmwareWithHttpInfo(_options).pipe(map((apiResponse: HttpInfo<FirmwareReleasesResponseBody>) => apiResponse.data));
     }
 
     /**
@@ -95,6 +129,36 @@ export class ObservableDefaultApi {
      */
     public getDevice(id: string, _options?: ConfigurationOptions): Observable<DeviceView> {
         return this.getDeviceWithHttpInfo(id, _options).pipe(map((apiResponse: HttpInfo<DeviceView>) => apiResponse.data));
+    }
+
+    /**
+     * Get the latest known release of each firmware repo
+     */
+    public getFirmwareReleasesWithHttpInfo(_options?: ConfigurationOptions): Observable<HttpInfo<FirmwareReleasesResponseBody>> {
+        const _config = mergeConfiguration(this.configuration, _options);
+
+        const requestContextPromise = this.requestFactory.getFirmwareReleases(_config);
+        // build promise chain
+        let middlewarePreObservable = from<RequestContext>(requestContextPromise);
+        for (const middleware of _config.middleware) {
+            middlewarePreObservable = middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => middleware.pre(ctx)));
+        }
+
+        return middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => _config.httpApi.send(ctx))).
+            pipe(mergeMap((response: ResponseContext) => {
+                let middlewarePostObservable = of(response);
+                for (const middleware of _config.middleware.reverse()) {
+                    middlewarePostObservable = middlewarePostObservable.pipe(mergeMap((rsp: ResponseContext) => middleware.post(rsp)));
+                }
+                return middlewarePostObservable.pipe(map((rsp: ResponseContext) => this.responseProcessor.getFirmwareReleasesWithHttpInfo(rsp)));
+            }));
+    }
+
+    /**
+     * Get the latest known release of each firmware repo
+     */
+    public getFirmwareReleases(_options?: ConfigurationOptions): Observable<FirmwareReleasesResponseBody> {
+        return this.getFirmwareReleasesWithHttpInfo(_options).pipe(map((apiResponse: HttpInfo<FirmwareReleasesResponseBody>) => apiResponse.data));
     }
 
     /**

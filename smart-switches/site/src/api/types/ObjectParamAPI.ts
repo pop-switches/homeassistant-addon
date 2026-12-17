@@ -9,6 +9,8 @@ import { DeviceView } from '../models/DeviceView';
 import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
+import { FirmwareReleaseView } from '../models/FirmwareReleaseView';
+import { FirmwareReleasesResponseBody } from '../models/FirmwareReleasesResponseBody';
 import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
@@ -23,6 +25,9 @@ import { SwitchV2 } from '../models/SwitchV2';
 import { ObservableDefaultApi } from "./ObservableAPI";
 import { DefaultApiRequestFactory, DefaultApiResponseProcessor} from "../apis/DefaultApi";
 
+export interface DefaultApiCheckFirmwareRequest {
+}
+
 export interface DefaultApiGetConfigRequest {
 }
 
@@ -34,6 +39,9 @@ export interface DefaultApiGetDeviceRequest {
      * @memberof DefaultApigetDevice
      */
     id: string
+}
+
+export interface DefaultApiGetFirmwareReleasesRequest {
 }
 
 export interface DefaultApiGetLayoutDefinitionsRequest {
@@ -115,6 +123,24 @@ export class ObjectDefaultApi {
     }
 
     /**
+     * Never installs anything. Failures are reported per repo in lastError.
+     * Check GitHub for new firmware releases now
+     * @param param the request object
+     */
+    public checkFirmwareWithHttpInfo(param: DefaultApiCheckFirmwareRequest = {}, options?: ConfigurationOptions): Promise<HttpInfo<FirmwareReleasesResponseBody>> {
+        return this.api.checkFirmwareWithHttpInfo( options).toPromise();
+    }
+
+    /**
+     * Never installs anything. Failures are reported per repo in lastError.
+     * Check GitHub for new firmware releases now
+     * @param param the request object
+     */
+    public checkFirmware(param: DefaultApiCheckFirmwareRequest = {}, options?: ConfigurationOptions): Promise<FirmwareReleasesResponseBody> {
+        return this.api.checkFirmware( options).toPromise();
+    }
+
+    /**
      * @param param the request object
      */
     public getConfigWithHttpInfo(param: DefaultApiGetConfigRequest = {}, options?: ConfigurationOptions): Promise<HttpInfo<Config>> {
@@ -142,6 +168,22 @@ export class ObjectDefaultApi {
      */
     public getDevice(param: DefaultApiGetDeviceRequest, options?: ConfigurationOptions): Promise<DeviceView> {
         return this.api.getDevice(param.id,  options).toPromise();
+    }
+
+    /**
+     * Get the latest known release of each firmware repo
+     * @param param the request object
+     */
+    public getFirmwareReleasesWithHttpInfo(param: DefaultApiGetFirmwareReleasesRequest = {}, options?: ConfigurationOptions): Promise<HttpInfo<FirmwareReleasesResponseBody>> {
+        return this.api.getFirmwareReleasesWithHttpInfo( options).toPromise();
+    }
+
+    /**
+     * Get the latest known release of each firmware repo
+     * @param param the request object
+     */
+    public getFirmwareReleases(param: DefaultApiGetFirmwareReleasesRequest = {}, options?: ConfigurationOptions): Promise<FirmwareReleasesResponseBody> {
+        return this.api.getFirmwareReleases( options).toPromise();
     }
 
     /**

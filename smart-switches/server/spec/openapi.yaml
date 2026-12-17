@@ -78,6 +78,9 @@ components:
         lastSeen:
           format: date-time
           type: string
+        latestVersion:
+          description: Latest release of the device's firmware repo, if known
+          type: string
         layout:
           type: string
         mac:
@@ -92,6 +95,11 @@ components:
           type: boolean
         otaCapable:
           type: boolean
+        repo:
+          description: Firmware repo for the device's layout
+          examples:
+            - firmware
+          type: string
         rssi:
           format: int64
           type: integer
@@ -100,6 +108,9 @@ components:
         switchUuid:
           description: The configured switch this device is; unset for an unclaimed device
           type: string
+        updateAvailable:
+          description: Unset when either version is unknown
+          type: boolean
         uptimeS:
           format: int64
           type: integer
@@ -117,6 +128,7 @@ components:
         - lastBootReason
         - lastSeen
         - online
+        - repo
       type: object
     ErrorDetail:
       additionalProperties: false
@@ -190,6 +202,56 @@ components:
         - domain
         - entityId
         - friendlyName
+      type: object
+    FirmwareReleaseView:
+      additionalProperties: false
+      properties:
+        checkedAt:
+          description: Last check, successful or not
+          format: date-time
+          type: string
+        lastError:
+          description: Error of the last check, if it failed
+          type: string
+        lastErrorAt:
+          format: date-time
+          type: string
+        publishedAt:
+          format: date-time
+          type: string
+        repo:
+          examples:
+            - firmware
+          type: string
+        url:
+          description: Release page on GitHub
+          type: string
+        version:
+          description: Latest release; unset until a check succeeds
+          examples:
+            - v1.3.0
+          type: string
+      required:
+        - repo
+      type: object
+    FirmwareReleasesResponseBody:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/api/schemas/FirmwareReleasesResponseBody.json
+          format: uri
+          readOnly: true
+          type: string
+        releases:
+          items:
+            $ref: '#/components/schemas/FirmwareReleaseView'
+          type:
+            - array
+            - "null"
+      required:
+        - releases
       type: object
     GetSwitchMetadataResponseBody:
       additionalProperties: false
@@ -654,6 +716,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorModel'
           description: Internal Server Error
+  /api/firmware/check:
+    post:
+      description: Never installs anything. Failures are reported per repo in lastError.
+      operationId: check-firmware
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FirmwareReleasesResponseBody'
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Error
+      summary: Check GitHub for new firmware releases now
+  /api/firmware/releases:
+    get:
+      operationId: get-firmware-releases
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FirmwareReleasesResponseBody'
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Error
+      summary: Get the latest known release of each firmware repo
   /api/layout-definitions:
     get:
       description: Returns the definitions of all supported layout versions, including which buttons they support

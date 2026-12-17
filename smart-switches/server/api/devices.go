@@ -13,7 +13,9 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/pop-switches/homeassistant-addon/smart-switches/config"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/firmware"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/model"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/semver"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/store"
 )
 
@@ -138,7 +140,11 @@ type DeviceView struct {
 	MicroPythonVersion *string   `json:"micropythonVersion,omitempty"`
 	LastSeen           time.Time `json:"lastSeen"`
 
-	Online bool `json:"online" doc:"False after 3 missed heartbeats"`
+	Online bool   `json:"online" doc:"False after 3 missed heartbeats"`
+	Repo   string `json:"repo" doc:"Firmware repo for the device's layout" example:"firmware"`
+
+	LatestVersion   *string `json:"latestVersion,omitempty" doc:"Latest release of the device's firmware repo, if known"`
+	UpdateAvailable *bool   `json:"updateAvailable,omitempty" doc:"Unset when either version is unknown"`
 
 	SwitchUUID *string `json:"switchUuid,omitempty" doc:"The configured switch this device is; unset for an unclaimed device"`
 	SwitchName *string `json:"switchName,omitempty"`
@@ -148,7 +154,7 @@ func (s *server) isOnline(d model.Device) bool {
 	return s.clock().Sub(d.LastSeen) <= OfflineAfter
 }
 
-// deviceView combines a device with its linked switch.
+// deviceView combines a device with its release and linked switch.
 func (s *server) deviceView(d model.Device, cfg *config.Config) DeviceView {
 	v := DeviceView{
 		DeviceID:           d.DeviceID,
@@ -165,6 +171,19 @@ func (s *server) deviceView(d model.Device, cfg *config.Config) DeviceView {
 		MicroPythonVersion: d.MicroPythonVersion,
 		LastSeen:           d.LastSeen,
 		Online:             s.isOnline(d),
+		Repo:               firmware.RepoForLayout(d.Layout),
+	}
+
+	if s.releases != nil {
+		if rel, ok := s.releases.Latest(v.Repo); ok {
+			latest := rel.Version
+			v.LatestVersion = &latest
+
+			if known(latest) && known(d.Version) {
+				available := semver.Newer(latest, d.Version)
+				v.UpdateAvailable = &available
+			}
+		}
 	}
 
 	if sw, ok := linkedSwitch(d, cfg); ok {
@@ -173,6 +192,11 @@ func (s *server) deviceView(d model.Device, cfg *config.Config) DeviceView {
 	}
 
 	return v
+}
+
+func known(version string) bool {
+	v, err := semver.Parse(version)
+	return err == nil && v.Known()
 }
 
 // linkedSwitch finds the configured switch a device is: by uuid, which is the

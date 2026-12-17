@@ -4,8 +4,10 @@ All URIs are relative to *http://localhost*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
+[**checkFirmware**](DefaultApi.md#checkFirmware) | **POST** /api/firmware/check | Check GitHub for new firmware releases now
 [**getConfig**](DefaultApi.md#getConfig) | **GET** /api/config | 
 [**getDevice**](DefaultApi.md#getDevice) | **GET** /api/devices/{id} | Get a device
+[**getFirmwareReleases**](DefaultApi.md#getFirmwareReleases) | **GET** /api/firmware/releases | Get the latest known release of each firmware repo
 [**getLayoutDefinitions**](DefaultApi.md#getLayoutDefinitions) | **GET** /api/layout-definitions | Get available layout definitions
 [**getSwitchMetadata**](DefaultApi.md#getSwitchMetadata) | **GET** /api/switches-v2/{uuid}/metadata | Get the latest metadata reported by a switch
 [**getSwitchV2**](DefaultApi.md#getSwitchV2) | **GET** /api/switches-v2/{uuid} | 
@@ -18,6 +20,53 @@ Method | HTTP request | Description
 [**press**](DefaultApi.md#press) | **POST** /api/press | 
 [**putConfig**](DefaultApi.md#putConfig) | **PUT** /api/config | 
 
+
+# **checkFirmware**
+> FirmwareReleasesResponseBody checkFirmware()
+
+Never installs anything. Failures are reported per repo in lastError.
+
+### Example
+
+
+```typescript
+import { createConfiguration, DefaultApi } from '';
+
+const configuration = createConfiguration();
+const apiInstance = new DefaultApi(configuration);
+
+const request = {};
+
+const data = await apiInstance.checkFirmware(request);
+console.log('API called successfully. Returned data:', data);
+```
+
+
+### Parameters
+This endpoint does not need any parameter.
+
+
+### Return type
+
+**FirmwareReleasesResponseBody**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+**0** | Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
 
 # **getConfig**
 > Config getConfig()
@@ -117,6 +166,52 @@ No authorization required
 **404** | Not Found |  -  |
 **422** | Unprocessable Entity |  -  |
 **500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
+
+# **getFirmwareReleases**
+> FirmwareReleasesResponseBody getFirmwareReleases()
+
+
+### Example
+
+
+```typescript
+import { createConfiguration, DefaultApi } from '';
+
+const configuration = createConfiguration();
+const apiInstance = new DefaultApi(configuration);
+
+const request = {};
+
+const data = await apiInstance.getFirmwareReleases(request);
+console.log('API called successfully. Returned data:', data);
+```
+
+
+### Parameters
+This endpoint does not need any parameter.
+
+
+### Return type
+
+**FirmwareReleasesResponseBody**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+**0** | Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
 

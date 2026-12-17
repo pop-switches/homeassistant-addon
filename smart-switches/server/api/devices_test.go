@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/pop-switches/homeassistant-addon/smart-switches/firmware"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/model"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/store"
 )
@@ -125,22 +126,34 @@ func TestListDevices(t *testing.T) {
 		return body.Devices
 	}
 
-	t.Run("derives online and the linked switch", func(t *testing.T) {
+	release := &firmware.Release{Repo: firmware.RepoCurrent, Version: "v1.3.0"}
+
+	t.Run("derives online, update available and the linked switch", func(t *testing.T) {
 		h := newServerHarness(t)
 		unclaimed := model.Device{DeviceID: "AAAA", Name: "garage", Layout: "v4", Version: "v0.0.0", LastSeen: heartbeatNow.Add(-OfflineAfter - time.Second)}
 		h.MockStore.EXPECT().ListDevices(mock.Anything).Return([]model.Device{storedDevice(heartbeatNow.Add(-time.Minute)), unclaimed}, nil)
 		h.MockStore.EXPECT().GetConfig(mock.Anything).Return(testConfig(), nil)
+		h.MockReleases.EXPECT().Latest(firmware.RepoCurrent).Return(release, true)
+		h.MockReleases.EXPECT().Latest(firmware.RepoLegacy).Return(nil, false)
 
 		devices := list(t, h)
 		require.Len(t, devices, 2)
 
 		d := devices[0]
 		assert.True(t, d.Online)
+		assert.Equal(t, firmware.RepoCurrent, d.Repo)
+		require.NotNil(t, d.LatestVersion)
+		assert.Equal(t, "v1.3.0", *d.LatestVersion)
+		require.NotNil(t, d.UpdateAvailable)
+		assert.True(t, *d.UpdateAvailable)
 		require.NotNil(t, d.SwitchName)
 		assert.Equal(t, "living-room (v9)", *d.SwitchName)
 
 		u := devices[1]
 		assert.False(t, u.Online)
+		assert.Equal(t, firmware.RepoLegacy, u.Repo)
+		assert.Nil(t, u.LatestVersion)
+		assert.Nil(t, u.UpdateAvailable)
 		assert.Nil(t, u.SwitchUUID, "unclaimed")
 	})
 
@@ -151,10 +164,22 @@ func TestListDevices(t *testing.T) {
 		d.Name = "LIVING-ROOM (V9)"
 		h.MockStore.EXPECT().ListDevices(mock.Anything).Return([]model.Device{d}, nil)
 		h.MockStore.EXPECT().GetConfig(mock.Anything).Return(testConfig(), nil)
+		h.MockReleases.EXPECT().Latest(mock.Anything).Return(nil, false)
 
 		devices := list(t, h)
 		require.NotNil(t, devices[0].SwitchUUID)
 		assert.Equal(t, testUUID, *devices[0].SwitchUUID)
+	})
+
+	t.Run("unknown installed version means no update offered", func(t *testing.T) {
+		h := newServerHarness(t)
+		d := storedDevice(heartbeatNow)
+		d.Version = "dev"
+		h.MockStore.EXPECT().ListDevices(mock.Anything).Return([]model.Device{d}, nil)
+		h.MockStore.EXPECT().GetConfig(mock.Anything).Return(testConfig(), nil)
+		h.MockReleases.EXPECT().Latest(firmware.RepoCurrent).Return(release, true)
+
+		assert.Nil(t, list(t, h)[0].UpdateAvailable)
 	})
 
 	t.Run("empty", func(t *testing.T) {
@@ -173,6 +198,7 @@ func TestGetDevice(t *testing.T) {
 		h.RegisterGetDevice(h.API)
 		h.MockStore.EXPECT().GetDevice(mock.Anything, testUUID).Return(new(storedDevice(heartbeatNow)), nil)
 		h.MockStore.EXPECT().GetConfig(mock.Anything).Return(testConfig(), nil)
+		h.MockReleases.EXPECT().Latest(mock.Anything).Return(nil, false)
 
 		resp := h.API.Get("/api/devices/e6614103e7a5a437")
 		assert.Equal(t, http.StatusOK, resp.Code)
@@ -184,5 +210,48 @@ func TestGetDevice(t *testing.T) {
 		h.MockStore.EXPECT().GetDevice(mock.Anything, "NOPE").Return(nil, store.ErrDeviceNotFound)
 
 		assert.Equal(t, http.StatusNotFound, h.API.Get("/api/devices/nope").Code)
+	})
+}
+
+func TestFirmwareReleases(t *testing.T) {
+	checked := heartbeatNow
+	statuses := []firmware.Status{
+		{Repo: firmware.RepoCurrent, Release: &firmware.Release{Version: "v1.3.0", HTMLURL: "https://example.com"}, CheckedAt: &checked},
+		{Repo: firmware.RepoLegacy, CheckedAt: &checked, LastError: "rate limit", LastErrorAt: &checked},
+	}
+
+	decode := func(t *testing.T, code int, raw []byte) []FirmwareReleaseView {
+		t.Helper()
+		require.Equal(t, http.StatusOK, code)
+
+		var body FirmwareReleasesResponseBody
+		require.NoError(t, json.Unmarshal(raw, &body))
+
+		return body.Releases
+	}
+
+	t.Run("lists the cached state", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterGetFirmwareReleases(h.API)
+		h.MockReleases.EXPECT().Statuses().Return(statuses)
+
+		resp := h.API.Get("/api/firmware/releases")
+		releases := decode(t, resp.Code, resp.Body.Bytes())
+
+		require.Len(t, releases, 2)
+		assert.Equal(t, "v1.3.0", *releases[0].Version)
+		assert.Nil(t, releases[0].LastError)
+		assert.Nil(t, releases[1].Version)
+		assert.Equal(t, "rate limit", *releases[1].LastError)
+	})
+
+	t.Run("check runs now", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterCheckFirmware(h.API)
+		h.MockReleases.EXPECT().Check(mock.Anything).Once()
+		h.MockReleases.EXPECT().Statuses().Return(statuses)
+
+		resp := h.API.Post("/api/firmware/check")
+		assert.Len(t, decode(t, resp.Code, resp.Body.Bytes()), 2)
 	})
 }
