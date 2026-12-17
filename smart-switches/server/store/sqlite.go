@@ -309,6 +309,110 @@ func (s *SQLite) GetSwitchMetadata(ctx context.Context, deviceUUID string) (*mod
 	return &md, nil
 }
 
+func (s *SQLite) UpsertDevice(ctx context.Context, d model.Device) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO devices
+		(device_id, name, layout, version, ip, uptime_s, ota_capable, last_boot_reason,
+		 mac, rssi, free_mem, micropython_version, last_seen)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (device_id) DO UPDATE SET
+			name                = excluded.name,
+			layout              = excluded.layout,
+			version             = excluded.version,
+			ip                  = excluded.ip,
+			uptime_s            = excluded.uptime_s,
+			ota_capable         = excluded.ota_capable,
+			last_boot_reason    = excluded.last_boot_reason,
+			mac                 = excluded.mac,
+			rssi                = excluded.rssi,
+			free_mem            = excluded.free_mem,
+			micropython_version = excluded.micropython_version,
+			last_seen           = excluded.last_seen`,
+		d.DeviceID, d.Name, d.Layout, d.Version, d.IP, d.UptimeS, d.OTACapable, d.LastBootReason,
+		d.MAC, d.RSSI, d.FreeMem, d.MicroPythonVersion,
+		d.LastSeen.UTC().Format(time.RFC3339Nano))
+
+	return err
+}
+
+const deviceColumns = `device_id, name, layout, version, ip, uptime_s, ota_capable, last_boot_reason,
+	mac, rssi, free_mem, micropython_version, last_seen`
+
+type rowScanner interface {
+	Scan(dest ...any) error
+}
+
+func scanDevice(row rowScanner) (*model.Device, error) {
+	var (
+		d        model.Device
+		mac      sql.NullString
+		rssi     sql.NullInt64
+		freeMem  sql.NullInt64
+		mpy      sql.NullString
+		lastSeen string
+	)
+
+	err := row.Scan(&d.DeviceID, &d.Name, &d.Layout, &d.Version, &d.IP, &d.UptimeS, &d.OTACapable,
+		&d.LastBootReason, &mac, &rssi, &freeMem, &mpy, &lastSeen)
+	if err != nil {
+		return nil, err
+	}
+
+	d.MAC = nullStringPtr(mac)
+	d.MicroPythonVersion = nullStringPtr(mpy)
+
+	if rssi.Valid {
+		v := int(rssi.Int64)
+		d.RSSI = &v
+	}
+
+	if freeMem.Valid {
+		v := freeMem.Int64
+		d.FreeMem = &v
+	}
+
+	d.LastSeen, err = time.Parse(time.RFC3339Nano, lastSeen)
+	if err != nil {
+		return nil, fmt.Errorf("decode last_seen %q: %w", lastSeen, err)
+	}
+
+	return &d, nil
+}
+
+func (s *SQLite) GetDevice(ctx context.Context, deviceID string) (*model.Device, error) {
+	d, err := scanDevice(s.db.QueryRowContext(ctx,
+		`SELECT `+deviceColumns+` FROM devices WHERE device_id = ?`, deviceID))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("%w: %q", ErrDeviceNotFound, deviceID)
+	}
+
+	return d, err
+}
+
+func (s *SQLite) ListDevices(ctx context.Context) ([]model.Device, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT `+deviceColumns+` FROM devices ORDER BY device_id`)
+	if err != nil {
+		return nil, err
+	}
+
+	devices := []model.Device{}
+
+	for rows.Next() {
+		d, err := scanDevice(rows)
+		if err != nil {
+			rows.Close()
+			return nil, err
+		}
+
+		devices = append(devices, *d)
+	}
+
+	if err := closeRows(rows); err != nil {
+		return nil, err
+	}
+
+	return devices, nil
+}
+
 func nullStringPtr(s sql.NullString) *string {
 	if !s.Valid {
 		return nil
