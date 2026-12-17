@@ -125,19 +125,17 @@ const SwitchModal: React.FC<SwitchModalProps> = ({ uuid, startEditing, areas, on
       headerIcon={editing ? "back" : "close"}
       busy={saving}
       onClose={editing ? cancel : onClose}
-      // Don't throw away edits with a stray click outside; Escape, Cancel and Save still work
+      // Don't throw away edits with a stray click outside; Escape, the back button and Save still work
       onDismiss={reason => {
         if (!editing) onClose()
         else if (reason === "escapeKeyDown") cancel()
       }}
       actions={sw && !editing ? (
         <>
-          <Button color="inherit" onClick={onClose}>Close</Button>
           <Button variant="contained" onClick={startEdit}>Edit</Button>
         </>
       ) : draft ? (
         <>
-          <Button color="inherit" disabled={saving} onClick={cancel}>Cancel</Button>
           <Button variant="contained" loading={saving} onClick={save}>Save</Button>
         </>
       ) : undefined}

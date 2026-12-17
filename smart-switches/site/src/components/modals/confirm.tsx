@@ -45,9 +45,6 @@ const ConfirmModal: React.FC<ConfirmProps> = props => {
             busy={loading}
             onClose={props.onCancel}
             actions={<>
-                <Button color="inherit" disabled={loading} onClick={props.onCancel}>
-                    Cancel
-                </Button>
                 <Button
                     variant="contained"
                     color={props.okColor === 'error' ? 'error' : 'primary'}

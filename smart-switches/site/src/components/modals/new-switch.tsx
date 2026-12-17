@@ -98,7 +98,6 @@ const NewSwitchModal: React.FC<NewSwitchModalProps> = ({ show, onHide, switches,
       onClose={() => onHide?.()}
       onSubmit={handleSubmit}
       actions={<>
-        <Button type="button" color="inherit" onClick={() => onHide?.()}>Cancel</Button>
         <Button type="submit" variant="contained" loading={submitting}>Save</Button>
       </>}
     >
