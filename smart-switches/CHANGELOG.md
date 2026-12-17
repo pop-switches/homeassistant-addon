@@ -1,6 +1,9 @@
+# v0.0.151
+ * [`f73ab63`](https://github.com/pop-switches/homeassistant-addon/commit/f73ab63) Match dialogs to Home Assistant UI (#83)
+
+
 # v0.0.150
  * [`86fc127`](https://github.com/pop-switches/homeassistant-addon/commit/86fc127) Make site hot reload work through the local server (#78)
-
 
 # v0.0.149
  * [`5701df0`](https://github.com/pop-switches/homeassistant-addon/commit/5701df0) ci: Rename promote to release (#82)

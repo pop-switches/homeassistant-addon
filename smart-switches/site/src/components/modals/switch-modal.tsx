@@ -1,16 +1,13 @@
 import * as React from "react"
 import Box from "@mui/material/Box"
 import Button from "@mui/material/Button"
-import Dialog from "@mui/material/Dialog"
-import DialogActions from "@mui/material/DialogActions"
-import DialogContent from "@mui/material/DialogContent"
-import DialogTitle from "@mui/material/DialogTitle"
 import Typography from "@mui/material/Typography"
 
 import type { Area, Config, SwitchV2 } from "../../api"
 import LayoutEditor from "../editors/layout"
 import { useConfig } from "../config-context"
 import { useSnackbar } from "../snackbar"
+import HaDialog from "./ha-dialog"
 
 export type SwitchModalProps = {
   // The switch to show; the modal is closed when this is undefined
@@ -119,62 +116,54 @@ const SwitchModal: React.FC<SwitchModalProps> = ({ uuid, startEditing, areas, on
       : version.state === "none" ? "Not reported yet" : "Unknown"
 
   return (
-    <Dialog
+    <HaDialog
       open={!!uuid}
-      fullWidth
-      maxWidth={false}
-      slotProps={{ paper: { sx: { maxWidth: editing ? 720 : 440 } } }}
-      aria-labelledby="switch-modal-title"
-      onClose={(_, reason) => {
-        if (saving) return
-        // Don't throw away edits with a stray click outside; the Cancel button and Save still work
-        if (editing) {
-          if (reason === "escapeKeyDown") cancel()
-          return
-        }
-        onClose()
+      width={editing ? 720 : 440}
+      titleId="switch-modal-title"
+      title={(editing ? draft?.name : sw?.name) || "Switch"}
+      supertitle={editing ? `Edit switch${areaName ? ` · ${areaName}` : ""}` : areaName ?? "Switch"}
+      headerIcon={editing ? "back" : "close"}
+      busy={saving}
+      onClose={editing ? cancel : onClose}
+      // Don't throw away edits with a stray click outside; Escape, the back button and Save still work
+      onDismiss={reason => {
+        if (!editing) onClose()
+        else if (reason === "escapeKeyDown") cancel()
       }}
+      actions={sw && !editing ? (
+        <>
+          <Button variant="contained" onClick={startEdit}>Edit</Button>
+        </>
+      ) : draft ? (
+        <>
+          <Button variant="contained" loading={saving} onClick={save}>Save</Button>
+        </>
+      ) : undefined}
     >
-      <DialogTitle id="switch-modal-title">{(editing ? draft?.name : sw?.name) || "Switch"}</DialogTitle>
-
       {sw && !editing && (
         <>
-          <DialogContent>
-            <MetaRow label="Name">{sw.name}</MetaRow>
-            <MetaRow label="Area">{areaName ?? (sw.areaId ? "Unknown area" : "No area")}</MetaRow>
-            <MetaRow label="Device id">{sw.uuid}</MetaRow>
-            <MetaRow label="Layout">{sw.layoutVersion}</MetaRow>
-            <MetaRow label="Software version">{versionText}</MetaRow>
-            <MetaRow label="Buttons configured">{configured}</MetaRow>
-          </DialogContent>
-          <DialogActions>
-            <Button color="inherit" onClick={onClose}>Close</Button>
-            <Button variant="contained" onClick={startEdit}>Edit</Button>
-          </DialogActions>
+          <MetaRow label="Name">{sw.name}</MetaRow>
+          <MetaRow label="Area">{areaName ?? (sw.areaId ? "Unknown area" : "No area")}</MetaRow>
+          <MetaRow label="Device id">{sw.uuid}</MetaRow>
+          <MetaRow label="Layout">{sw.layoutVersion}</MetaRow>
+          <MetaRow label="Software version">{versionText}</MetaRow>
+          <MetaRow label="Buttons configured">{configured}</MetaRow>
         </>
       )}
 
       {draft && draftConfig && (
-        <>
-          <DialogContent>
-            <LayoutEditor
-              api={api}
-              areas={areas}
-              config={draftConfig}
-              currentUuid={draft.uuid}
-              onUpdate={async latest => {
-                const next = latest.switchesV2[draft.uuid]
-                if (next) setDraft(cloneSwitch(next))
-              }}
-            />
-          </DialogContent>
-          <DialogActions>
-            <Button color="inherit" disabled={saving} onClick={cancel}>Cancel</Button>
-            <Button variant="contained" loading={saving} onClick={save}>Save</Button>
-          </DialogActions>
-        </>
+        <LayoutEditor
+          api={api}
+          areas={areas}
+          config={draftConfig}
+          currentUuid={draft.uuid}
+          onUpdate={async latest => {
+            const next = latest.switchesV2[draft.uuid]
+            if (next) setDraft(cloneSwitch(next))
+          }}
+        />
       )}
-    </Dialog>
+    </HaDialog>
   )
 }
 
