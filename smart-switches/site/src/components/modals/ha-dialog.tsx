@@ -43,11 +43,11 @@ const HaDialog: React.FC<HaDialogProps> = ({
 }) => {
   const body = (
     <>
-      <DialogTitle component="div" sx={{ display: "flex", alignItems: "center", gap: 1, py: 1.5, pl: 1.5 }}>
+      <DialogTitle component="div" sx={{ display: "flex", alignItems: "center", gap: 2 }}>
         <IconButton
           aria-label={headerIcon === "back" ? "Back" : "Close"}
-          edge="start"
           disabled={busy}
+          sx={{ borderRadius: 1 }}
           onClick={onClose}
         >
           {headerIcon === "back" ? <ArrowBackIcon /> : <CloseIcon />}

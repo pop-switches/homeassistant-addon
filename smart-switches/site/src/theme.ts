@@ -19,6 +19,9 @@ const theme = createTheme({
   components: {
     MuiButton: { styleOverrides: { root: { borderRadius: 9999 } } },
     MuiDialog: { styleOverrides: { paper: { borderRadius: 28 } } },
+    MuiDialogTitle: { styleOverrides: { root: { padding: "24px 24px 12px" } } },
+    MuiDialogContent: { styleOverrides: { root: { padding: "8px 24px 16px" } } },
+    MuiDialogActions: { styleOverrides: { root: { padding: "8px 24px 24px", gap: 8 } } },
   },
 })
 
