@@ -13,6 +13,7 @@ var (
 	ErrSwitchNotFound   = errors.New("switch not found")
 	ErrCommandNotFound  = errors.New("command not configured")
 	ErrMetadataNotFound = errors.New("no metadata reported")
+	ErrDeviceNotFound   = errors.New("device not found")
 )
 
 // Store is the persistence boundary for the server. Handlers depend on this
@@ -42,6 +43,18 @@ type Store interface {
 	// GetSwitchMetadata returns ErrMetadataNotFound when the device has never
 	// reported. The uuid must be normalized (see config.NormalizeUUID).
 	GetSwitchMetadata(ctx context.Context, deviceUUID string) (*model.SwitchMetadata, error)
+
+	// UpsertDevice stores d as the latest heartbeat for d.DeviceID, replacing
+	// any previous one. The device id must be normalized.
+	UpsertDevice(ctx context.Context, d model.Device) error
+
+	// GetDevice returns ErrDeviceNotFound when the device never sent a
+	// heartbeat. The id must be normalized (see config.NormalizeUUID).
+	GetDevice(ctx context.Context, deviceID string) (*model.Device, error)
+
+	// ListDevices returns every device that has sent a heartbeat, ordered by
+	// device id.
+	ListDevices(ctx context.Context) ([]model.Device, error)
 
 	Close() error
 }

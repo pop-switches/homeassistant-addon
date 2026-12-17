@@ -335,3 +335,82 @@ func (s *SQLiteSuite) TestSwitchMetadata() {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+func (s *SQLiteSuite) TestDevices() {
+	t1 := time.Date(2026, 12, 17, 3, 0, 0, 123456789, time.UTC)
+	mac := "28:CD:C1:00:00:01"
+	rssi := -61
+	freeMem := int64(81234)
+	mpy := "1.24.1"
+	full := model.Device{
+		DeviceID: uuidLiving, Name: "living-room", Layout: "v8", Version: "v1.2.3",
+		IP: "10.0.0.5", UptimeS: 42, OTACapable: true, LastBootReason: "ota",
+		MAC: &mac, RSSI: &rssi, FreeMem: &freeMem, MicroPythonVersion: &mpy,
+		LastSeen: t1,
+	}
+
+	s.Run("round trips every field", func() {
+		s.Require().NoError(s.store.UpsertDevice(s.ctx, full))
+
+		got, err := s.store.GetDevice(s.ctx, uuidLiving)
+		s.Require().NoError(err)
+		s.True(t1.Equal(got.LastSeen))
+		got.LastSeen = full.LastSeen
+		s.Equal(full, *got)
+	})
+
+	s.Run("optional fields stay nil", func() {
+		d := model.Device{DeviceID: uuidHall, Version: "v1.0.0", LastSeen: t1}
+		s.Require().NoError(s.store.UpsertDevice(s.ctx, d))
+
+		got, err := s.store.GetDevice(s.ctx, uuidHall)
+		s.Require().NoError(err)
+		s.Nil(got.MAC)
+		s.Nil(got.RSSI)
+		s.Nil(got.FreeMem)
+		s.Nil(got.MicroPythonVersion)
+		s.False(got.OTACapable)
+	})
+
+	s.Run("upsert replaces the previous heartbeat", func() {
+		s.Require().NoError(s.store.UpsertDevice(s.ctx, full))
+
+		next := full
+		next.Version = "v1.3.0"
+		next.IP = "10.0.0.9"
+		next.MAC = nil
+		next.LastSeen = t1.Add(5 * time.Minute)
+		s.Require().NoError(s.store.UpsertDevice(s.ctx, next))
+
+		got, err := s.store.GetDevice(s.ctx, uuidLiving)
+		s.Require().NoError(err)
+		s.Equal("v1.3.0", got.Version)
+		s.Equal("10.0.0.9", got.IP)
+		s.Nil(got.MAC)
+	})
+
+	s.Run("unknown device", func() {
+		_, err := s.store.GetDevice(s.ctx, "NOPE")
+		s.ErrorIs(err, ErrDeviceNotFound)
+	})
+
+	s.Run("lists devices by id", func() {
+		s.Require().NoError(s.store.UpsertDevice(s.ctx, full))
+		s.Require().NoError(s.store.UpsertDevice(s.ctx, model.Device{DeviceID: uuidHall, LastSeen: t1}))
+
+		got, err := s.store.ListDevices(s.ctx)
+		s.Require().NoError(err)
+		s.Require().Len(got, 2)
+		s.Equal(uuidHall, got[0].DeviceID)
+		s.Equal(uuidLiving, got[1].DeviceID)
+	})
+
+	s.Run("survives reopening", func() {
+		s.Require().NoError(s.store.UpsertDevice(s.ctx, full))
+		s.Require().NoError(s.store.Close())
+		s.store = s.open()
+
+		_, err := s.store.GetDevice(s.ctx, uuidLiving)
+		s.NoError(err)
+	})
+}
