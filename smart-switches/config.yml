@@ -29,3 +29,14 @@ ingress_port: 8124
 ports:
   8124/tcp: 8124
 webui: http://[HOST]:[PORT:8124]
+#
+# Options (written to /data/options.json)
+options:
+  github_token: ""
+  ota_key: ""
+schema:
+  # Raises GitHub's rate limit for firmware update checks; needed while the
+  # firmware repos are private
+  github_token: password?
+  # Sent to switches as X-OTA-Key; must match "ota-key" in their config.json
+  ota_key: password?

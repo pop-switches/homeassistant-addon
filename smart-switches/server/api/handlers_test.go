@@ -17,9 +17,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/pop-switches/homeassistant-addon/smart-switches/config"
+	fwmocks "github.com/pop-switches/homeassistant-addon/smart-switches/firmware/mocks"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/homeassistant"
 	hamocks "github.com/pop-switches/homeassistant-addon/smart-switches/homeassistant/mocks"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/model"
+	otamocks "github.com/pop-switches/homeassistant-addon/smart-switches/ota/mocks"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/store"
 	storemocks "github.com/pop-switches/homeassistant-addon/smart-switches/store/mocks"
 )
@@ -29,9 +31,11 @@ import (
 type serverHarness struct {
 	*server
 
-	MockHA    *hamocks.MockAPI
-	MockStore *storemocks.MockStore
-	API       humatest.TestAPI
+	MockHA       *hamocks.MockAPI
+	MockStore    *storemocks.MockStore
+	MockReleases *fwmocks.MockSource
+	MockUpdater  *otamocks.MockUpdater
+	API          humatest.TestAPI
 }
 
 func newServerHarness(t *testing.T) *serverHarness {
@@ -40,12 +44,16 @@ func newServerHarness(t *testing.T) *serverHarness {
 	_, api := humatest.New(t)
 	mockHA := hamocks.NewMockAPI(t)
 	mockStore := storemocks.NewMockStore(t)
+	mockReleases := fwmocks.NewMockSource(t)
+	mockUpdater := otamocks.NewMockUpdater(t)
 
 	return &serverHarness{
-		server:    &server{ha: mockHA, store: mockStore},
-		MockHA:    mockHA,
-		MockStore: mockStore,
-		API:       api,
+		server:       &server{ha: mockHA, store: mockStore, releases: mockReleases, updater: mockUpdater},
+		MockHA:       mockHA,
+		MockStore:    mockStore,
+		MockReleases: mockReleases,
+		MockUpdater:  mockUpdater,
+		API:          api,
 	}
 }
 
@@ -384,6 +392,6 @@ func TestAllowCORS(t *testing.T) {
 
 		assert.True(t, reached, "next handler was not called")
 		assert.Equal(t, "http://example.test", rec.Header().Get("Access-Control-Allow-Origin"))
-		assert.Equal(t, "GET, PUT, OPTIONS", rec.Header().Get("Access-Control-Allow-Methods"))
+		assert.Equal(t, "GET, PUT, POST, OPTIONS", rec.Header().Get("Access-Control-Allow-Methods"))
 	})
 }

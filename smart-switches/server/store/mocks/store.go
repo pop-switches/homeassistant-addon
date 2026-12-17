@@ -228,6 +228,74 @@ func (_c *MockStore_GetConfig_Call) RunAndReturn(run func(ctx context.Context) (
 	return _c
 }
 
+// GetDevice provides a mock function for the type MockStore
+func (_mock *MockStore) GetDevice(ctx context.Context, deviceID string) (*model.Device, error) {
+	ret := _mock.Called(ctx, deviceID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetDevice")
+	}
+
+	var r0 *model.Device
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*model.Device, error)); ok {
+		return returnFunc(ctx, deviceID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *model.Device); ok {
+		r0 = returnFunc(ctx, deviceID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.Device)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, deviceID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_GetDevice_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetDevice'
+type MockStore_GetDevice_Call struct {
+	*mock.Call
+}
+
+// GetDevice is a helper method to define mock.On call
+//   - ctx context.Context
+//   - deviceID string
+func (_e *MockStore_Expecter) GetDevice(ctx any, deviceID any) *MockStore_GetDevice_Call {
+	return &MockStore_GetDevice_Call{Call: _e.mock.On("GetDevice", ctx, deviceID)}
+}
+
+func (_c *MockStore_GetDevice_Call) Run(run func(ctx context.Context, deviceID string)) *MockStore_GetDevice_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_GetDevice_Call) Return(device *model.Device, err error) *MockStore_GetDevice_Call {
+	_c.Call.Return(device, err)
+	return _c
+}
+
+func (_c *MockStore_GetDevice_Call) RunAndReturn(run func(ctx context.Context, deviceID string) (*model.Device, error)) *MockStore_GetDevice_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetSwitch provides a mock function for the type MockStore
 func (_mock *MockStore) GetSwitch(ctx context.Context, uuid string) (*model.SwitchV2, error) {
 	ret := _mock.Called(ctx, uuid)
@@ -364,6 +432,68 @@ func (_c *MockStore_GetSwitchMetadata_Call) RunAndReturn(run func(ctx context.Co
 	return _c
 }
 
+// ListDevices provides a mock function for the type MockStore
+func (_mock *MockStore) ListDevices(ctx context.Context) ([]model.Device, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListDevices")
+	}
+
+	var r0 []model.Device
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]model.Device, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []model.Device); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]model.Device)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_ListDevices_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListDevices'
+type MockStore_ListDevices_Call struct {
+	*mock.Call
+}
+
+// ListDevices is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockStore_Expecter) ListDevices(ctx any) *MockStore_ListDevices_Call {
+	return &MockStore_ListDevices_Call{Call: _e.mock.On("ListDevices", ctx)}
+}
+
+func (_c *MockStore_ListDevices_Call) Run(run func(ctx context.Context)) *MockStore_ListDevices_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ListDevices_Call) Return(devices []model.Device, err error) *MockStore_ListDevices_Call {
+	_c.Call.Return(devices, err)
+	return _c
+}
+
+func (_c *MockStore_ListDevices_Call) RunAndReturn(run func(ctx context.Context) ([]model.Device, error)) *MockStore_ListDevices_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ReplaceConfig provides a mock function for the type MockStore
 func (_mock *MockStore) ReplaceConfig(ctx context.Context, cfg *config.Config) error {
 	ret := _mock.Called(ctx, cfg)
@@ -417,6 +547,63 @@ func (_c *MockStore_ReplaceConfig_Call) Return(err error) *MockStore_ReplaceConf
 }
 
 func (_c *MockStore_ReplaceConfig_Call) RunAndReturn(run func(ctx context.Context, cfg *config.Config) error) *MockStore_ReplaceConfig_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpsertDevice provides a mock function for the type MockStore
+func (_mock *MockStore) UpsertDevice(ctx context.Context, d model.Device) error {
+	ret := _mock.Called(ctx, d)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpsertDevice")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, model.Device) error); ok {
+		r0 = returnFunc(ctx, d)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_UpsertDevice_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpsertDevice'
+type MockStore_UpsertDevice_Call struct {
+	*mock.Call
+}
+
+// UpsertDevice is a helper method to define mock.On call
+//   - ctx context.Context
+//   - d model.Device
+func (_e *MockStore_Expecter) UpsertDevice(ctx any, d any) *MockStore_UpsertDevice_Call {
+	return &MockStore_UpsertDevice_Call{Call: _e.mock.On("UpsertDevice", ctx, d)}
+}
+
+func (_c *MockStore_UpsertDevice_Call) Run(run func(ctx context.Context, d model.Device)) *MockStore_UpsertDevice_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 model.Device
+		if args[1] != nil {
+			arg1 = args[1].(model.Device)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_UpsertDevice_Call) Return(err error) *MockStore_UpsertDevice_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_UpsertDevice_Call) RunAndReturn(run func(ctx context.Context, d model.Device) error) *MockStore_UpsertDevice_Call {
 	_c.Call.Return(run)
 	return _c
 }

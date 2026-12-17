@@ -1,32 +1,46 @@
 export * from '../models/Area';
 export * from '../models/Command';
 export * from '../models/Config';
+export * from '../models/DeviceView';
 export * from '../models/ErrorDetail';
 export * from '../models/ErrorModel';
 export * from '../models/Executable';
+export * from '../models/FirmwareReleaseView';
+export * from '../models/FirmwareReleasesResponseBody';
 export * from '../models/GetSwitchMetadataResponseBody';
 export * from '../models/LayoutDefinition';
 export * from '../models/ListAreasResponseBody';
+export * from '../models/ListDevicesResponseBody';
 export * from '../models/ListExecutablesResponseBody';
 export * from '../models/PingResponseBody';
+export * from '../models/PostHeartbeatRequestBody';
 export * from '../models/PostMetadataRequestBody';
 export * from '../models/PostPressRequestBody';
+export * from '../models/StartUpdateRequestBody';
 export * from '../models/SwitchV2';
+export * from '../models/UpdateJobView';
 
 import { Area } from '../models/Area';
 import { Command } from '../models/Command';
 import { Config } from '../models/Config';
+import { DeviceView } from '../models/DeviceView';
 import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
+import { FirmwareReleaseView } from '../models/FirmwareReleaseView';
+import { FirmwareReleasesResponseBody } from '../models/FirmwareReleasesResponseBody';
 import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
+import { ListDevicesResponseBody } from '../models/ListDevicesResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
+import { PostHeartbeatRequestBody } from '../models/PostHeartbeatRequestBody';
 import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
+import { StartUpdateRequestBody } from '../models/StartUpdateRequestBody';
 import { SwitchV2 } from '../models/SwitchV2';
+import { UpdateJobView      , UpdateJobViewStateEnum     } from '../models/UpdateJobView';
 
 /* tslint:disable:no-unused-variable */
 let primitives = [
@@ -41,23 +55,31 @@ let primitives = [
                  ];
 
 let enumsMap: Set<string> = new Set<string>([
+    "UpdateJobViewStateEnum",
 ]);
 
 let typeMap: {[index: string]: any} = {
     "Area": Area,
     "Command": Command,
     "Config": Config,
+    "DeviceView": DeviceView,
     "ErrorDetail": ErrorDetail,
     "ErrorModel": ErrorModel,
     "Executable": Executable,
+    "FirmwareReleaseView": FirmwareReleaseView,
+    "FirmwareReleasesResponseBody": FirmwareReleasesResponseBody,
     "GetSwitchMetadataResponseBody": GetSwitchMetadataResponseBody,
     "LayoutDefinition": LayoutDefinition,
     "ListAreasResponseBody": ListAreasResponseBody,
+    "ListDevicesResponseBody": ListDevicesResponseBody,
     "ListExecutablesResponseBody": ListExecutablesResponseBody,
     "PingResponseBody": PingResponseBody,
+    "PostHeartbeatRequestBody": PostHeartbeatRequestBody,
     "PostMetadataRequestBody": PostMetadataRequestBody,
     "PostPressRequestBody": PostPressRequestBody,
+    "StartUpdateRequestBody": StartUpdateRequestBody,
     "SwitchV2": SwitchV2,
+    "UpdateJobView": UpdateJobView,
 }
 
 type MimeTypeDescriptor = {
