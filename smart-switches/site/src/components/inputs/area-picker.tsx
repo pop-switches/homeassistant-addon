@@ -10,6 +10,9 @@ export type AreaPickerProps = {
   // Areas from Home Assistant, or undefined while they are still loading (or failed to load)
   areas?: Area[]
   value?: string
+  // For use inside a FormControl with an InputLabel
+  label?: string
+  labelId?: string
   onChange: (areaId: string | undefined) => Promise<void> | void
 }
 
@@ -19,12 +22,13 @@ const NONE = "__none__"
 // Dropdown for assigning a switch to a Home Assistant area. If the current value isn't in `areas`
 // it is shown (with a warning) alongside the real areas; once another area is chosen the saved
 // value changes and the stale entry disappears from the list.
-const AreaPicker: React.FC<AreaPickerProps> = ({ areas, value, onChange }) => {
+const AreaPicker: React.FC<AreaPickerProps> = ({ areas, value, label, labelId, onChange }) => {
   const missing = !!value && areas !== undefined && !areas.some(a => a.areaId === value)
 
   return (
     <Select
-      size="small"
+      label={label}
+      labelId={labelId}
       value={value || NONE}
       disabled={areas === undefined && !value}
       onChange={event => onChange(event.target.value === NONE ? undefined : event.target.value)}

@@ -1,6 +1,9 @@
+# v0.0.152
+ * [`fb45fe3`](https://github.com/pop-switches/homeassistant-addon/commit/fb45fe3) Edit switch name and area in the switch modal (#86)
+
+
 # v0.0.151
  * [`f73ab63`](https://github.com/pop-switches/homeassistant-addon/commit/f73ab63) Match dialogs to Home Assistant UI (#83)
-
 
 # v0.0.150
  * [`86fc127`](https://github.com/pop-switches/homeassistant-addon/commit/86fc127) Make site hot reload work through the local server (#78)
