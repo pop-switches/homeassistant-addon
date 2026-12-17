@@ -1,6 +1,9 @@
+# v0.0.150
+ * [`86fc127`](https://github.com/pop-switches/homeassistant-addon/commit/86fc127) Make site hot reload work through the local server (#78)
+
+
 # v0.0.149
  * [`5701df0`](https://github.com/pop-switches/homeassistant-addon/commit/5701df0) ci: Rename promote to release (#82)
-
 
 # v0.0.148
  * [`33889ce`](https://github.com/pop-switches/homeassistant-addon/commit/33889ce) Consolidate versioning and release workflows into promote.yml (#81)
