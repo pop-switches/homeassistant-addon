@@ -2,10 +2,10 @@ package api
 
 import (
 	"bytes"
-	"io"
-	"maps"
 	"mime"
 	"net/http"
+	"net/http/httputil"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -49,7 +49,27 @@ var rewritableExtensions = map[string]bool{
 	".css":  true,
 }
 
+// devSiteProxy returns a reverse proxy to the Gatsby dev server at target.
+func devSiteProxy(target string) *httputil.ReverseProxy {
+	u, err := url.Parse(target)
+	if err != nil {
+		return &httputil.ReverseProxy{Director: func(*http.Request) {}, ErrorHandler: func(w http.ResponseWriter, _ *http.Request, _ error) {
+			http.Error(w, "invalid "+envDevSiteURL+": "+err.Error(), http.StatusInternalServerError)
+		}}
+	}
+
+	return httputil.NewSingleHostReverseProxy(u)
+}
+
 func SiteMiddleware(local bool) func(next http.Handler) http.Handler {
+	// Reverse proxy to the Gatsby dev server. Unlike a buffered copy, it streams
+	// responses and upgrades websockets, which hot reload needs (/__webpack_hmr
+	// is an event stream, /socket.io is a websocket).
+	var devSite *httputil.ReverseProxy
+	if local {
+		devSite = devSiteProxy(util.GetEnv(envDevSiteURL, defaultDevSiteURL))
+	}
+
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if strings.HasPrefix(r.URL.Path, apiPrefix) {
@@ -57,52 +77,12 @@ func SiteMiddleware(local bool) func(next http.Handler) http.Handler {
 				return
 			}
 
-			subpath := r.URL.Path
-			// The Gatsby dev server serves "/" but 404s on "/index.html"
-			if !local && (subpath == "" || subpath == "/") {
-				subpath = "/index.html"
-			}
-
 			if local {
-				localSite := util.GetEnv(envDevSiteURL, defaultDevSiteURL)
-
-				proxyRequest, err := http.NewRequest(
-					r.Method,
-					localSite+subpath,
-					r.Body,
-				)
-
-				if err != nil {
-					w.WriteHeader(http.StatusInternalServerError)
-					w.Write([]byte(err.Error()))
-					return
-				}
-
-				res, err := http.DefaultClient.Do(proxyRequest)
-				if err != nil {
-					w.WriteHeader(http.StatusInternalServerError)
-					w.Write([]byte(err.Error()))
-					return
-				}
-
-				responseBody, err := io.ReadAll(res.Body)
-				if err != nil {
-					w.WriteHeader(http.StatusInternalServerError)
-					w.Write([]byte(err.Error()))
-					return
-				}
-
-				maps.Copy(w.Header(), res.Header)
-				w.Header().Del("Content-Length")
-				w.Header().Del("Transfer-Encoding")
-				w.WriteHeader(res.StatusCode)
-				w.Write(responseBody)
+				devSite.ServeHTTP(w, r)
 				return
-			} else {
-				serveSite(w, r, siteFolder)
 			}
 
-			return
+			serveSite(w, r, siteFolder)
 		})
 	}
 }
