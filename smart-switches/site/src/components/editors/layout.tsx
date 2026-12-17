@@ -117,7 +117,7 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
           ? { ...styles.editorRow, background: 'color-mix(in srgb, var(--mui-palette-primary-main) 12%, transparent)', borderRadius: 'var(--mui-shape-borderRadius)' }
           : styles.editorRow}
       >
-        {fill ? <div style={{ flexShrink: 0, minWidth: 64 }}>{title}</div> : title}
+        {fill ? <div style={{ flexShrink: 0, minWidth: 64, display: 'flex', justifyContent: 'center' }}>{title}</div> : title}
         {fill ? null : <div style={{ display: 'flex', height: 0, flexGrow: 2, }} />}
         {accessory}
       </div>
