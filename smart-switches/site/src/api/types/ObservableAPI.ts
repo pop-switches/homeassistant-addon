@@ -6,14 +6,17 @@ import {mergeMap, map} from  '../rxjsStub';
 import { Area } from '../models/Area';
 import { Command } from '../models/Command';
 import { Config } from '../models/Config';
+import { DeviceView } from '../models/DeviceView';
 import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
 import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
+import { ListDevicesResponseBody } from '../models/ListDevicesResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
+import { PostHeartbeatRequestBody } from '../models/PostHeartbeatRequestBody';
 import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
 import { SwitchV2 } from '../models/SwitchV2';
@@ -60,6 +63,38 @@ export class ObservableDefaultApi {
      */
     public getConfig(_options?: ConfigurationOptions): Observable<Config> {
         return this.getConfigWithHttpInfo(_options).pipe(map((apiResponse: HttpInfo<Config>) => apiResponse.data));
+    }
+
+    /**
+     * Get a device
+     * @param id Device id, case-insensitive
+     */
+    public getDeviceWithHttpInfo(id: string, _options?: ConfigurationOptions): Observable<HttpInfo<DeviceView>> {
+        const _config = mergeConfiguration(this.configuration, _options);
+
+        const requestContextPromise = this.requestFactory.getDevice(id, _config);
+        // build promise chain
+        let middlewarePreObservable = from<RequestContext>(requestContextPromise);
+        for (const middleware of _config.middleware) {
+            middlewarePreObservable = middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => middleware.pre(ctx)));
+        }
+
+        return middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => _config.httpApi.send(ctx))).
+            pipe(mergeMap((response: ResponseContext) => {
+                let middlewarePostObservable = of(response);
+                for (const middleware of _config.middleware.reverse()) {
+                    middlewarePostObservable = middlewarePostObservable.pipe(mergeMap((rsp: ResponseContext) => middleware.post(rsp)));
+                }
+                return middlewarePostObservable.pipe(map((rsp: ResponseContext) => this.responseProcessor.getDeviceWithHttpInfo(rsp)));
+            }));
+    }
+
+    /**
+     * Get a device
+     * @param id Device id, case-insensitive
+     */
+    public getDevice(id: string, _options?: ConfigurationOptions): Observable<DeviceView> {
+        return this.getDeviceWithHttpInfo(id, _options).pipe(map((apiResponse: HttpInfo<DeviceView>) => apiResponse.data));
     }
 
     /**
@@ -187,6 +222,36 @@ export class ObservableDefaultApi {
     }
 
     /**
+     * List devices that have sent a heartbeat
+     */
+    public listDevicesWithHttpInfo(_options?: ConfigurationOptions): Observable<HttpInfo<ListDevicesResponseBody>> {
+        const _config = mergeConfiguration(this.configuration, _options);
+
+        const requestContextPromise = this.requestFactory.listDevices(_config);
+        // build promise chain
+        let middlewarePreObservable = from<RequestContext>(requestContextPromise);
+        for (const middleware of _config.middleware) {
+            middlewarePreObservable = middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => middleware.pre(ctx)));
+        }
+
+        return middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => _config.httpApi.send(ctx))).
+            pipe(mergeMap((response: ResponseContext) => {
+                let middlewarePostObservable = of(response);
+                for (const middleware of _config.middleware.reverse()) {
+                    middlewarePostObservable = middlewarePostObservable.pipe(mergeMap((rsp: ResponseContext) => middleware.post(rsp)));
+                }
+                return middlewarePostObservable.pipe(map((rsp: ResponseContext) => this.responseProcessor.listDevicesWithHttpInfo(rsp)));
+            }));
+    }
+
+    /**
+     * List devices that have sent a heartbeat
+     */
+    public listDevices(_options?: ConfigurationOptions): Observable<ListDevicesResponseBody> {
+        return this.listDevicesWithHttpInfo(_options).pipe(map((apiResponse: HttpInfo<ListDevicesResponseBody>) => apiResponse.data));
+    }
+
+    /**
      */
     public listExecutablesWithHttpInfo(_options?: ConfigurationOptions): Observable<HttpInfo<ListExecutablesResponseBody>> {
         const _config = mergeConfiguration(this.configuration, _options);
@@ -276,6 +341,40 @@ export class ObservableDefaultApi {
      */
     public ping(_options?: ConfigurationOptions): Observable<PingResponseBody> {
         return this.pingWithHttpInfo(_options).pipe(map((apiResponse: HttpInfo<PingResponseBody>) => apiResponse.data));
+    }
+
+    /**
+     * Sent by switch firmware on boot, every ~5 minutes and after an update. Records the device by its id; the device need not be configured as a switch. A 200 also confirms a freshly installed update on the device.
+     * Report a device heartbeat
+     * @param PostHeartbeatRequestBody
+     */
+    public postDeviceHeartbeatWithHttpInfo(PostHeartbeatRequestBody: PostHeartbeatRequestBody, _options?: ConfigurationOptions): Observable<HttpInfo<void>> {
+        const _config = mergeConfiguration(this.configuration, _options);
+
+        const requestContextPromise = this.requestFactory.postDeviceHeartbeat(PostHeartbeatRequestBody, _config);
+        // build promise chain
+        let middlewarePreObservable = from<RequestContext>(requestContextPromise);
+        for (const middleware of _config.middleware) {
+            middlewarePreObservable = middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => middleware.pre(ctx)));
+        }
+
+        return middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => _config.httpApi.send(ctx))).
+            pipe(mergeMap((response: ResponseContext) => {
+                let middlewarePostObservable = of(response);
+                for (const middleware of _config.middleware.reverse()) {
+                    middlewarePostObservable = middlewarePostObservable.pipe(mergeMap((rsp: ResponseContext) => middleware.post(rsp)));
+                }
+                return middlewarePostObservable.pipe(map((rsp: ResponseContext) => this.responseProcessor.postDeviceHeartbeatWithHttpInfo(rsp)));
+            }));
+    }
+
+    /**
+     * Sent by switch firmware on boot, every ~5 minutes and after an update. Records the device by its id; the device need not be configured as a switch. A 200 also confirms a freshly installed update on the device.
+     * Report a device heartbeat
+     * @param PostHeartbeatRequestBody
+     */
+    public postDeviceHeartbeat(PostHeartbeatRequestBody: PostHeartbeatRequestBody, _options?: ConfigurationOptions): Observable<void> {
+        return this.postDeviceHeartbeatWithHttpInfo(PostHeartbeatRequestBody, _options).pipe(map((apiResponse: HttpInfo<void>) => apiResponse.data));
     }
 
     /**

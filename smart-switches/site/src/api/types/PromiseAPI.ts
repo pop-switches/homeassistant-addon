@@ -5,14 +5,17 @@ import { PromiseMiddleware, Middleware, PromiseMiddlewareWrapper } from '../midd
 import { Area } from '../models/Area';
 import { Command } from '../models/Command';
 import { Config } from '../models/Config';
+import { DeviceView } from '../models/DeviceView';
 import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
 import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
+import { ListDevicesResponseBody } from '../models/ListDevicesResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
+import { PostHeartbeatRequestBody } from '../models/PostHeartbeatRequestBody';
 import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
 import { SwitchV2 } from '../models/SwitchV2';
@@ -43,6 +46,26 @@ export class PromiseDefaultApi {
     public getConfig(_options?: PromiseConfigurationOptions): Promise<Config> {
         const observableOptions = wrapOptions(_options);
         const result = this.api.getConfig(observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * Get a device
+     * @param id Device id, case-insensitive
+     */
+    public getDeviceWithHttpInfo(id: string, _options?: PromiseConfigurationOptions): Promise<HttpInfo<DeviceView>> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.getDeviceWithHttpInfo(id, observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * Get a device
+     * @param id Device id, case-insensitive
+     */
+    public getDevice(id: string, _options?: PromiseConfigurationOptions): Promise<DeviceView> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.getDevice(id, observableOptions);
         return result.toPromise();
     }
 
@@ -123,6 +146,24 @@ export class PromiseDefaultApi {
     }
 
     /**
+     * List devices that have sent a heartbeat
+     */
+    public listDevicesWithHttpInfo(_options?: PromiseConfigurationOptions): Promise<HttpInfo<ListDevicesResponseBody>> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.listDevicesWithHttpInfo(observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * List devices that have sent a heartbeat
+     */
+    public listDevices(_options?: PromiseConfigurationOptions): Promise<ListDevicesResponseBody> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.listDevices(observableOptions);
+        return result.toPromise();
+    }
+
+    /**
      */
     public listExecutablesWithHttpInfo(_options?: PromiseConfigurationOptions): Promise<HttpInfo<ListExecutablesResponseBody>> {
         const observableOptions = wrapOptions(_options);
@@ -175,6 +216,28 @@ export class PromiseDefaultApi {
     public ping(_options?: PromiseConfigurationOptions): Promise<PingResponseBody> {
         const observableOptions = wrapOptions(_options);
         const result = this.api.ping(observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * Sent by switch firmware on boot, every ~5 minutes and after an update. Records the device by its id; the device need not be configured as a switch. A 200 also confirms a freshly installed update on the device.
+     * Report a device heartbeat
+     * @param PostHeartbeatRequestBody
+     */
+    public postDeviceHeartbeatWithHttpInfo(PostHeartbeatRequestBody: PostHeartbeatRequestBody, _options?: PromiseConfigurationOptions): Promise<HttpInfo<void>> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.postDeviceHeartbeatWithHttpInfo(PostHeartbeatRequestBody, observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * Sent by switch firmware on boot, every ~5 minutes and after an update. Records the device by its id; the device need not be configured as a switch. A 200 also confirms a freshly installed update on the device.
+     * Report a device heartbeat
+     * @param PostHeartbeatRequestBody
+     */
+    public postDeviceHeartbeat(PostHeartbeatRequestBody: PostHeartbeatRequestBody, _options?: PromiseConfigurationOptions): Promise<void> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.postDeviceHeartbeat(PostHeartbeatRequestBody, observableOptions);
         return result.toPromise();
     }
 

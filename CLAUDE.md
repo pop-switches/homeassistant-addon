@@ -29,6 +29,7 @@ All Home Assistant CSS variables are defined at https://github.com/home-assistan
 - [smart-switches/config.yml](smart-switches/config.yml) - HA add-on manifest
 - [smart-switches/server/api/press.go](smart-switches/server/api/press.go) - Button press handler
 - [smart-switches/server/homeassistant/api.go](smart-switches/server/homeassistant/api.go) - HA Supervisor integration
+- [smart-switches/server/api/devices.go](smart-switches/server/api/devices.go) - Device heartbeats and device list (ARCH-005)
 - [smart-switches/site/src/pages/index.tsx](smart-switches/site/src/pages/index.tsx) - Main UI
 
 ## Branches

@@ -384,6 +384,6 @@ func TestAllowCORS(t *testing.T) {
 
 		assert.True(t, reached, "next handler was not called")
 		assert.Equal(t, "http://example.test", rec.Header().Get("Access-Control-Allow-Origin"))
-		assert.Equal(t, "GET, PUT, OPTIONS", rec.Header().Get("Access-Control-Allow-Methods"))
+		assert.Equal(t, "GET, PUT, POST, OPTIONS", rec.Header().Get("Access-Control-Allow-Methods"))
 	})
 }
