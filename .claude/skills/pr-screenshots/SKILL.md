@@ -46,10 +46,28 @@ On the PR branch (never on `main`):
 
 ## 3. Embed in the PR body
 
-Add a `## Screenshots` section with one markdown image per file. The URL form is:
+Add a `## Screenshots` section with one markdown image per file. Every image must be written
+exactly like this:
 
 ```
 ![Edit modal, Basic tab](https://raw.githubusercontent.com/pop-switches/homeassistant-addon/<IMG_SHA>/docs/pr-screenshots/<topic>/<name>.png)
+```
+
+Syntax rules (GitHub only renders the image when all of them hold):
+
+1. It starts with `!`. Without it the result is a plain link, not an image.
+2. The alt text between `[` and `]` is never empty. Describe what the image shows
+   ("Edit modal, Basic tab"), not the file name.
+3. The URL goes in parentheses, **bare**: no quotes (`"` or `'`), no angle brackets, no
+   spaces, no trailing text. It is `![alt](url)`, not `![alt]("url")`.
+4. It is one line, and the URL ends in `.png`.
+
+Wrong, and why:
+
+```
+[Edit modal](https://raw.githubusercontent.com/...png)      <- missing "!": renders a link
+![](https://raw.githubusercontent.com/...png)               <- empty alt text
+![Edit modal]("https://raw.githubusercontent.com/...png")   <- quoted URL: broken image
 ```
 
 - Always use the commit SHA, never a branch name. The branch is deleted on merge, the
@@ -59,6 +77,16 @@ Add a `## Screenshots` section with one markdown image per file. The URL form is
 - Update the body with `gh api -X PATCH repos/pop-switches/homeassistant-addon/pulls/<n> -F body=@<file>`.
   Keep the attribution lines at the top of the body.
 - Check one URL with `curl -sI <url>`: expect `200` and `image/png`.
+- Before and after every body update, check the syntax. Save the body to `body.md` and run:
+
+  ```bash
+  urls=$(grep -o 'raw.githubusercontent.com' body.md | wc -l)
+  ok=$(grep -oE '!\[[^]]+\]\(https://raw\.githubusercontent\.com/[^)" ]+\.png\)' body.md | wc -l)
+  [ "$urls" = "$ok" ] && echo "image syntax ok ($ok)" || echo "BAD IMAGE SYNTAX: $urls urls, $ok valid"
+  ```
+
+  If it prints `BAD IMAGE SYNTAX`, fix the lines and re-check before you finish. In a
+  Before | After table, put each image on its own cell, still in the same `![alt](url)` form.
 
 ## 4. Refresh after more changes
 
