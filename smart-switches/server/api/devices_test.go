@@ -13,6 +13,7 @@ import (
 
 	"github.com/pop-switches/homeassistant-addon/smart-switches/firmware"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/model"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/ota"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/store"
 )
 
@@ -42,7 +43,7 @@ func TestPostHeartbeat(t *testing.T) {
 		return h.API.Post("/api/devices/heartbeat", "Content-Type: application/json", jsonBody(t, body)).Code
 	}
 
-	t.Run("stores a new device", func(t *testing.T) {
+	t.Run("stores a new device and tells the updater", func(t *testing.T) {
 		h := newServerHarness(t)
 		rssi := -61
 		want := model.Device{
@@ -50,6 +51,7 @@ func TestPostHeartbeat(t *testing.T) {
 			UptimeS: 12, OTACapable: true, LastBootReason: "ota", RSSI: &rssi, LastSeen: heartbeatNow,
 		}
 		h.MockStore.EXPECT().UpsertDevice(mock.Anything, want).Return(nil).Once()
+		h.MockUpdater.EXPECT().Heartbeat(want).Once()
 
 		assert.Equal(t, http.StatusOK, post(t, h, heartbeatBody()))
 	})
@@ -69,6 +71,7 @@ func TestPostHeartbeat(t *testing.T) {
 				h.MockStore.EXPECT().UpsertDevice(mock.Anything, mock.MatchedBy(func(d model.Device) bool {
 					return net.ParseIP(d.IP) != nil
 				})).Return(nil).Once()
+				h.MockUpdater.EXPECT().Heartbeat(mock.Anything).Once()
 
 				assert.Equal(t, http.StatusOK, post(t, h, body))
 			})
@@ -135,6 +138,8 @@ func TestListDevices(t *testing.T) {
 		h.MockStore.EXPECT().GetConfig(mock.Anything).Return(testConfig(), nil)
 		h.MockReleases.EXPECT().Latest(firmware.RepoCurrent).Return(release, true)
 		h.MockReleases.EXPECT().Latest(firmware.RepoLegacy).Return(nil, false)
+		h.MockUpdater.EXPECT().Job(testUUID).Return(ota.Job{State: ota.StateConfirming, TargetVersion: "v1.3.0"}, nil)
+		h.MockUpdater.EXPECT().Job("AAAA").Return(ota.Job{}, ota.ErrNoJob)
 
 		devices := list(t, h)
 		require.Len(t, devices, 2)
@@ -148,6 +153,8 @@ func TestListDevices(t *testing.T) {
 		assert.True(t, *d.UpdateAvailable)
 		require.NotNil(t, d.SwitchName)
 		assert.Equal(t, "living-room (v9)", *d.SwitchName)
+		require.NotNil(t, d.Update)
+		assert.Equal(t, ota.StateConfirming, d.Update.State)
 
 		u := devices[1]
 		assert.False(t, u.Online)
@@ -155,6 +162,7 @@ func TestListDevices(t *testing.T) {
 		assert.Nil(t, u.LatestVersion)
 		assert.Nil(t, u.UpdateAvailable)
 		assert.Nil(t, u.SwitchUUID, "unclaimed")
+		assert.Nil(t, u.Update)
 	})
 
 	t.Run("links by name when the uuid is not configured", func(t *testing.T) {
@@ -165,6 +173,7 @@ func TestListDevices(t *testing.T) {
 		h.MockStore.EXPECT().ListDevices(mock.Anything).Return([]model.Device{d}, nil)
 		h.MockStore.EXPECT().GetConfig(mock.Anything).Return(testConfig(), nil)
 		h.MockReleases.EXPECT().Latest(mock.Anything).Return(nil, false)
+		h.MockUpdater.EXPECT().Job(mock.Anything).Return(ota.Job{}, ota.ErrNoJob)
 
 		devices := list(t, h)
 		require.NotNil(t, devices[0].SwitchUUID)
@@ -178,6 +187,7 @@ func TestListDevices(t *testing.T) {
 		h.MockStore.EXPECT().ListDevices(mock.Anything).Return([]model.Device{d}, nil)
 		h.MockStore.EXPECT().GetConfig(mock.Anything).Return(testConfig(), nil)
 		h.MockReleases.EXPECT().Latest(firmware.RepoCurrent).Return(release, true)
+		h.MockUpdater.EXPECT().Job(mock.Anything).Return(ota.Job{}, ota.ErrNoJob)
 
 		assert.Nil(t, list(t, h)[0].UpdateAvailable)
 	})
@@ -199,6 +209,7 @@ func TestGetDevice(t *testing.T) {
 		h.MockStore.EXPECT().GetDevice(mock.Anything, testUUID).Return(new(storedDevice(heartbeatNow)), nil)
 		h.MockStore.EXPECT().GetConfig(mock.Anything).Return(testConfig(), nil)
 		h.MockReleases.EXPECT().Latest(mock.Anything).Return(nil, false)
+		h.MockUpdater.EXPECT().Job(testUUID).Return(ota.Job{}, ota.ErrNoJob)
 
 		resp := h.API.Get("/api/devices/e6614103e7a5a437")
 		assert.Equal(t, http.StatusOK, resp.Code)
@@ -210,6 +221,82 @@ func TestGetDevice(t *testing.T) {
 		h.MockStore.EXPECT().GetDevice(mock.Anything, "NOPE").Return(nil, store.ErrDeviceNotFound)
 
 		assert.Equal(t, http.StatusNotFound, h.API.Get("/api/devices/nope").Code)
+	})
+}
+
+func TestStartUpdate(t *testing.T) {
+	start := func(t *testing.T, h *serverHarness, body any) (int, string) {
+		t.Helper()
+
+		h.now = func() time.Time { return heartbeatNow }
+		h.RegisterStartUpdate(h.API)
+
+		resp := h.API.Post("/api/devices/"+testUUID+"/update", "Content-Type: application/json", jsonBody(t, body))
+
+		return resp.Code, resp.Body.String()
+	}
+
+	t.Run("starts a job for an online device", func(t *testing.T) {
+		h := newServerHarness(t)
+		d := storedDevice(heartbeatNow.Add(-time.Minute))
+		h.MockStore.EXPECT().GetDevice(mock.Anything, testUUID).Return(&d, nil)
+		h.MockUpdater.EXPECT().Start(d, true, "v1.3.0").Return(ota.Job{State: ota.StateQueued, TargetVersion: "v1.3.0"}, nil)
+
+		code, body := start(t, h, map[string]string{"version": "v1.3.0"})
+		assert.Equal(t, http.StatusAccepted, code)
+		assert.Contains(t, body, `"state":"queued"`)
+	})
+
+	t.Run("passes offline to the updater", func(t *testing.T) {
+		h := newServerHarness(t)
+		d := storedDevice(heartbeatNow.Add(-time.Hour))
+		h.MockStore.EXPECT().GetDevice(mock.Anything, testUUID).Return(&d, nil)
+		h.MockUpdater.EXPECT().Start(d, false, "").Return(ota.Job{}, ota.ErrOffline)
+
+		code, _ := start(t, h, map[string]string{})
+		assert.Equal(t, http.StatusUnprocessableEntity, code)
+	})
+
+	t.Run("busy is a conflict", func(t *testing.T) {
+		h := newServerHarness(t)
+		d := storedDevice(heartbeatNow)
+		h.MockStore.EXPECT().GetDevice(mock.Anything, testUUID).Return(&d, nil)
+		h.MockUpdater.EXPECT().Start(mock.Anything, true, "").Return(ota.Job{}, ota.ErrBusy)
+
+		code, _ := start(t, h, map[string]string{})
+		assert.Equal(t, http.StatusConflict, code)
+	})
+
+	t.Run("unknown device", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.MockStore.EXPECT().GetDevice(mock.Anything, testUUID).Return(nil, store.ErrDeviceNotFound)
+
+		code, _ := start(t, h, map[string]string{})
+		assert.Equal(t, http.StatusNotFound, code)
+	})
+}
+
+func TestGetUpdate(t *testing.T) {
+	t.Run("returns the job", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterGetUpdate(h.API)
+		h.MockUpdater.EXPECT().Job(testUUID).Return(ota.Job{State: ota.StateUploading, BytesSent: 10, BytesTotal: 20}, nil)
+
+		resp := h.API.Get("/api/devices/" + testUUID + "/update")
+		require.Equal(t, http.StatusOK, resp.Code)
+
+		var job UpdateJobView
+		require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &job))
+		assert.Equal(t, ota.StateUploading, job.State)
+		assert.Equal(t, int64(10), job.BytesSent)
+	})
+
+	t.Run("no job", func(t *testing.T) {
+		h := newServerHarness(t)
+		h.RegisterGetUpdate(h.API)
+		h.MockUpdater.EXPECT().Job(testUUID).Return(ota.Job{}, ota.ErrNoJob)
+
+		assert.Equal(t, http.StatusNotFound, h.API.Get("/api/devices/"+testUUID+"/update").Code)
 	})
 }
 

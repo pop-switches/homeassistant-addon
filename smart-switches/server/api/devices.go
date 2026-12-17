@@ -15,6 +15,7 @@ import (
 	"github.com/pop-switches/homeassistant-addon/smart-switches/config"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/firmware"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/model"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/ota"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/semver"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/store"
 )
@@ -120,6 +121,10 @@ func (s *server) postHeartbeat(ctx context.Context, req *PostHeartbeatRequest) (
 		return nil, err
 	}
 
+	if s.updater != nil {
+		s.updater.Heartbeat(d)
+	}
+
 	return &PostHeartbeatResponse{}, nil
 }
 
@@ -148,13 +153,39 @@ type DeviceView struct {
 
 	SwitchUUID *string `json:"switchUuid,omitempty" doc:"The configured switch this device is; unset for an unclaimed device"`
 	SwitchName *string `json:"switchName,omitempty"`
+
+	Update *UpdateJobView `json:"update,omitempty" doc:"The device's latest update since the add-on started"`
+}
+
+type UpdateJobView struct {
+	State         ota.State `json:"state" enum:"queued,downloading_bundle,uploading,verifying,rebooting,confirming,succeeded,failed,rolled_back"`
+	FromVersion   string    `json:"fromVersion"`
+	TargetVersion string    `json:"targetVersion"`
+	Error         string    `json:"error,omitempty"`
+	BytesSent     int64     `json:"bytesSent"`
+	BytesTotal    int64     `json:"bytesTotal"`
+	StartedAt     time.Time `json:"startedAt"`
+	UpdatedAt     time.Time `json:"updatedAt"`
+}
+
+func newJobView(j ota.Job) *UpdateJobView {
+	return &UpdateJobView{
+		State:         j.State,
+		FromVersion:   j.FromVersion,
+		TargetVersion: j.TargetVersion,
+		Error:         j.Error,
+		BytesSent:     j.BytesSent,
+		BytesTotal:    j.BytesTotal,
+		StartedAt:     j.StartedAt,
+		UpdatedAt:     j.UpdatedAt,
+	}
 }
 
 func (s *server) isOnline(d model.Device) bool {
 	return s.clock().Sub(d.LastSeen) <= OfflineAfter
 }
 
-// deviceView combines a device with its release and linked switch.
+// deviceView combines a device with its release, linked switch and job.
 func (s *server) deviceView(d model.Device, cfg *config.Config) DeviceView {
 	v := DeviceView{
 		DeviceID:           d.DeviceID,
@@ -189,6 +220,12 @@ func (s *server) deviceView(d model.Device, cfg *config.Config) DeviceView {
 	if sw, ok := linkedSwitch(d, cfg); ok {
 		v.SwitchUUID = &sw.UUID
 		v.SwitchName = &sw.Name
+	}
+
+	if s.updater != nil {
+		if job, err := s.updater.Job(d.DeviceID); err == nil {
+			v.Update = newJobView(job)
+		}
 	}
 
 	return v
@@ -310,4 +347,84 @@ func (s *server) getDevice(ctx context.Context, req *DeviceIDRequest) (*GetDevic
 	}
 
 	return &GetDeviceResponse{Body: s.deviceView(*d, cfg)}, nil
+}
+
+// ---- POST /api/devices/{id}/update ----
+
+type StartUpdateRequest struct {
+	ID   string `path:"id" example:"E6614103E7A5A437" doc:"Device id, case-insensitive"`
+	Body StartUpdateRequestBody
+}
+
+type StartUpdateRequestBody struct {
+	Version string `json:"version,omitempty" example:"v1.3.0" doc:"Version to install. Only the latest release is supported; empty means latest"`
+}
+
+type UpdateJobResponse struct {
+	Body UpdateJobView
+}
+
+func (s *server) RegisterStartUpdate(api huma.API) {
+	huma.Register(api, huma.Operation{
+		Method:        http.MethodPost,
+		OperationID:   "start-device-update",
+		Path:          "/api/devices/{id}/update",
+		DefaultStatus: http.StatusAccepted,
+		Summary:       "Update a device's firmware",
+		Description: "Pushes the latest firmware release to the device over the LAN. " +
+			"One update runs at a time. Poll GET on the same path for progress.",
+		Errors: []int{
+			http.StatusNotFound,
+			http.StatusConflict,
+			http.StatusUnprocessableEntity,
+			http.StatusInternalServerError,
+		},
+	}, s.startUpdate)
+}
+
+func (s *server) startUpdate(ctx context.Context, req *StartUpdateRequest) (*UpdateJobResponse, error) {
+	d, err := s.lookupDevice(ctx, req.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	job, err := s.updater.Start(*d, s.isOnline(*d), strings.TrimSpace(req.Body.Version))
+
+	switch {
+	case errors.Is(err, ota.ErrBusy):
+		return nil, huma.Error409Conflict(err.Error())
+	case errors.Is(err, ota.ErrOffline), errors.Is(err, ota.ErrNotCapable),
+		errors.Is(err, ota.ErrNoRelease), errors.Is(err, ota.ErrWrongVersion):
+		return nil, huma.Error422UnprocessableEntity(err.Error())
+	case err != nil:
+		return nil, err
+	}
+
+	return &UpdateJobResponse{Body: *newJobView(job)}, nil
+}
+
+// ---- GET /api/devices/{id}/update ----
+
+func (s *server) RegisterGetUpdate(api huma.API) {
+	huma.Register(api, huma.Operation{
+		Method:      http.MethodGet,
+		OperationID: "get-device-update",
+		Path:        "/api/devices/{id}/update",
+		Summary:     "Get the progress of a device's latest update",
+		Description: "Updates are kept in memory: after an add-on restart no update is known.",
+		Errors:      []int{http.StatusNotFound},
+	}, s.getUpdate)
+}
+
+func (s *server) getUpdate(ctx context.Context, req *DeviceIDRequest) (*UpdateJobResponse, error) {
+	job, err := s.updater.Job(config.NormalizeUUID(req.ID))
+	if errors.Is(err, ota.ErrNoJob) {
+		return nil, huma.Error404NotFound(err.Error())
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &UpdateJobResponse{Body: *newJobView(job)}, nil
 }

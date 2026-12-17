@@ -16,7 +16,9 @@ export * from '../models/PingResponseBody';
 export * from '../models/PostHeartbeatRequestBody';
 export * from '../models/PostMetadataRequestBody';
 export * from '../models/PostPressRequestBody';
+export * from '../models/StartUpdateRequestBody';
 export * from '../models/SwitchV2';
+export * from '../models/UpdateJobView';
 
 import { Area } from '../models/Area';
 import { Command } from '../models/Command';
@@ -36,7 +38,9 @@ import { PingResponseBody } from '../models/PingResponseBody';
 import { PostHeartbeatRequestBody } from '../models/PostHeartbeatRequestBody';
 import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
+import { StartUpdateRequestBody } from '../models/StartUpdateRequestBody';
 import { SwitchV2 } from '../models/SwitchV2';
+import { UpdateJobView      , UpdateJobViewStateEnum     } from '../models/UpdateJobView';
 
 /* tslint:disable:no-unused-variable */
 let primitives = [
@@ -51,6 +55,7 @@ let primitives = [
                  ];
 
 let enumsMap: Set<string> = new Set<string>([
+    "UpdateJobViewStateEnum",
 ]);
 
 let typeMap: {[index: string]: any} = {
@@ -72,7 +77,9 @@ let typeMap: {[index: string]: any} = {
     "PostHeartbeatRequestBody": PostHeartbeatRequestBody,
     "PostMetadataRequestBody": PostMetadataRequestBody,
     "PostPressRequestBody": PostPressRequestBody,
+    "StartUpdateRequestBody": StartUpdateRequestBody,
     "SwitchV2": SwitchV2,
+    "UpdateJobView": UpdateJobView,
 }
 
 type MimeTypeDescriptor = {

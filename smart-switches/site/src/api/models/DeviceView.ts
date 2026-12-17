@@ -10,6 +10,7 @@
  * Do not edit the class manually.
  */
 
+import { UpdateJobView } from '../models/UpdateJobView';
 import { HttpFile } from '../http/http';
 
 export class DeviceView {
@@ -48,6 +49,10 @@ export class DeviceView {
     * The configured switch this device is; unset for an unclaimed device
     */
     'switchUuid'?: string;
+    /**
+    * The device\'s latest update since the add-on started
+    */
+    'update'?: UpdateJobView;
     /**
     * Unset when either version is unknown
     */
@@ -163,6 +168,12 @@ export class DeviceView {
             "name": "switchUuid",
             "baseName": "switchUuid",
             "type": "string",
+            "format": ""
+        },
+        {
+            "name": "update",
+            "baseName": "update",
+            "type": "UpdateJobView",
             "format": ""
         },
         {

@@ -7,6 +7,7 @@ Method | HTTP request | Description
 [**checkFirmware**](DefaultApi.md#checkFirmware) | **POST** /api/firmware/check | Check GitHub for new firmware releases now
 [**getConfig**](DefaultApi.md#getConfig) | **GET** /api/config | 
 [**getDevice**](DefaultApi.md#getDevice) | **GET** /api/devices/{id} | Get a device
+[**getDeviceUpdate**](DefaultApi.md#getDeviceUpdate) | **GET** /api/devices/{id}/update | Get the progress of a device\&#39;s latest update
 [**getFirmwareReleases**](DefaultApi.md#getFirmwareReleases) | **GET** /api/firmware/releases | Get the latest known release of each firmware repo
 [**getLayoutDefinitions**](DefaultApi.md#getLayoutDefinitions) | **GET** /api/layout-definitions | Get available layout definitions
 [**getSwitchMetadata**](DefaultApi.md#getSwitchMetadata) | **GET** /api/switches-v2/{uuid}/metadata | Get the latest metadata reported by a switch
@@ -19,6 +20,7 @@ Method | HTTP request | Description
 [**postDeviceHeartbeat**](DefaultApi.md#postDeviceHeartbeat) | **POST** /api/devices/heartbeat | Report a device heartbeat
 [**press**](DefaultApi.md#press) | **POST** /api/press | 
 [**putConfig**](DefaultApi.md#putConfig) | **PUT** /api/config | 
+[**startDeviceUpdate**](DefaultApi.md#startDeviceUpdate) | **POST** /api/devices/{id}/update | Update a device\&#39;s firmware
 
 
 # **checkFirmware**
@@ -148,6 +150,62 @@ Name | Type | Description  | Notes
 ### Return type
 
 **DeviceView**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+**404** | Not Found |  -  |
+**422** | Unprocessable Entity |  -  |
+**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
+
+# **getDeviceUpdate**
+> UpdateJobView getDeviceUpdate()
+
+Updates are kept in memory: after an add-on restart no update is known.
+
+### Example
+
+
+```typescript
+import { createConfiguration, DefaultApi } from '';
+import type { DefaultApiGetDeviceUpdateRequest } from '';
+
+const configuration = createConfiguration();
+const apiInstance = new DefaultApi(configuration);
+
+const request: DefaultApiGetDeviceUpdateRequest = {
+    // Device id, case-insensitive
+  id: "E6614103E7A5A437",
+};
+
+const data = await apiInstance.getDeviceUpdate(request);
+console.log('API called successfully. Returned data:', data);
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **id** | [**string**] | Device id, case-insensitive | defaults to undefined
+
+
+### Return type
+
+**UpdateJobView**
 
 ### Authorization
 
@@ -813,6 +871,68 @@ No authorization required
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **200** | OK |  -  |
+**422** | Unprocessable Entity |  -  |
+**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
+
+# **startDeviceUpdate**
+> UpdateJobView startDeviceUpdate(StartUpdateRequestBody)
+
+Pushes the latest firmware release to the device over the LAN. One update runs at a time. Poll GET on the same path for progress.
+
+### Example
+
+
+```typescript
+import { createConfiguration, DefaultApi } from '';
+import type { DefaultApiStartDeviceUpdateRequest } from '';
+
+const configuration = createConfiguration();
+const apiInstance = new DefaultApi(configuration);
+
+const request: DefaultApiStartDeviceUpdateRequest = {
+    // Device id, case-insensitive
+  id: "E6614103E7A5A437",
+  
+  StartUpdateRequestBody: {
+    version: "version_example",
+  },
+};
+
+const data = await apiInstance.startDeviceUpdate(request);
+console.log('API called successfully. Returned data:', data);
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **StartUpdateRequestBody** | **StartUpdateRequestBody**|  |
+ **id** | [**string**] | Device id, case-insensitive | defaults to undefined
+
+
+### Return type
+
+**UpdateJobView**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json, application/problem+json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**202** | Accepted |  -  |
+**404** | Not Found |  -  |
+**409** | Conflict |  -  |
 **422** | Unprocessable Entity |  -  |
 **500** | Internal Server Error |  -  |
 

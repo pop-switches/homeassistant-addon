@@ -108,6 +108,9 @@ components:
         switchUuid:
           description: The configured switch this device is; unset for an unclaimed device
           type: string
+        update:
+          $ref: '#/components/schemas/UpdateJobView'
+          description: The device's latest update since the add-on started
         updateAvailable:
           description: Unset when either version is unknown
           type: boolean
@@ -508,6 +511,22 @@ components:
         - layout
         - uuid
       type: object
+    StartUpdateRequestBody:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/api/schemas/StartUpdateRequestBody.json
+          format: uri
+          readOnly: true
+          type: string
+        version:
+          description: Version to install. Only the latest release is supported; empty means latest
+          examples:
+            - v1.3.0
+          type: string
+      type: object
     SwitchV2:
       additionalProperties: false
       properties:
@@ -545,6 +564,55 @@ components:
         - layoutVersion
         - flipped
         - buttons
+      type: object
+    UpdateJobView:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/api/schemas/UpdateJobView.json
+          format: uri
+          readOnly: true
+          type: string
+        bytesSent:
+          format: int64
+          type: integer
+        bytesTotal:
+          format: int64
+          type: integer
+        error:
+          type: string
+        fromVersion:
+          type: string
+        startedAt:
+          format: date-time
+          type: string
+        state:
+          enum:
+            - queued
+            - downloading_bundle
+            - uploading
+            - verifying
+            - rebooting
+            - confirming
+            - succeeded
+            - failed
+            - rolled_back
+          type: string
+        targetVersion:
+          type: string
+        updatedAt:
+          format: date-time
+          type: string
+      required:
+        - state
+        - fromVersion
+        - targetVersion
+        - bytesSent
+        - bytesTotal
+        - startedAt
+        - updatedAt
       type: object
 info:
   title: Smart Switches
@@ -700,6 +768,99 @@ paths:
                 $ref: '#/components/schemas/ErrorModel'
           description: Internal Server Error
       summary: Get a device
+  /api/devices/{id}/update:
+    get:
+      description: 'Updates are kept in memory: after an add-on restart no update is known.'
+      operationId: get-device-update
+      parameters:
+        - description: Device id, case-insensitive
+          example: E6614103E7A5A437
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Device id, case-insensitive
+            examples:
+              - E6614103E7A5A437
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateJobView'
+          description: OK
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Not Found
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Internal Server Error
+      summary: Get the progress of a device's latest update
+    post:
+      description: Pushes the latest firmware release to the device over the LAN. One update runs at a time. Poll GET on the same path for progress.
+      operationId: start-device-update
+      parameters:
+        - description: Device id, case-insensitive
+          example: E6614103E7A5A437
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Device id, case-insensitive
+            examples:
+              - E6614103E7A5A437
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartUpdateRequestBody'
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateJobView'
+          description: Accepted
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Not Found
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Conflict
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Internal Server Error
+      summary: Update a device's firmware
   /api/executables:
     get:
       operationId: list-executables

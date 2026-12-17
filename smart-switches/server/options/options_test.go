@@ -11,14 +11,15 @@ import (
 
 func TestLoad(t *testing.T) {
 	t.Setenv(EnvGitHubToken, "")
+	t.Setenv(EnvOTAKey, "")
 
 	t.Run("reads the file", func(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "options.json")
-		require.NoError(t, os.WriteFile(path, []byte(`{"github_token":" tok "}`), 0o600))
+		require.NoError(t, os.WriteFile(path, []byte(`{"github_token":" tok ","ota_key":"k"}`), 0o600))
 
 		o, err := Load(path)
 		require.NoError(t, err)
-		assert.Equal(t, Options{GitHubToken: "tok"}, o)
+		assert.Equal(t, Options{GitHubToken: "tok", OTAKey: "k"}, o)
 	})
 
 	t.Run("missing file is empty", func(t *testing.T) {
