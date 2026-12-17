@@ -18,8 +18,8 @@ import { groupSwitchesV2, normalizeUuid } from "../lib/switches-v2"
 // What the delete confirmation is for
 type DeleteTarget = { uuid: string, name: string }
 
-// The switch whose dialog is open, and whether it opens straight into edit mode
-type OpenSwitch = { uuid: string, edit: boolean }
+// The switch whose dialog is open, and whether it opens straight onto the button editor
+type OpenSwitch = { uuid: string, buttons: boolean }
 
 const IndexPage: React.FC<PageProps> = ({ location }) => {
   const { config, loading, error, saveConfig } = useConfig()
@@ -36,7 +36,7 @@ const IndexPage: React.FC<PageProps> = ({ location }) => {
   // ?switch=<uuid> opens that switch's dialog (what old /switches/<uuid> links redirect to)
   const [open, setOpen] = React.useState<OpenSwitch | undefined>(() => {
     const uuid = new URLSearchParams(location.search).get("switch")
-    return uuid ? { uuid: normalizeUuid(uuid), edit: false } : undefined
+    return uuid ? { uuid: normalizeUuid(uuid), buttons: false } : undefined
   })
   const [toDelete, setToDelete] = React.useState<DeleteTarget | undefined>(undefined)
 
@@ -67,7 +67,7 @@ const IndexPage: React.FC<PageProps> = ({ location }) => {
     content = (
       <SwitchesV2Table
         groups={groups}
-        onOpen={uuid => setOpen({ uuid, edit: false })}
+        onOpen={uuid => setOpen({ uuid, buttons: false })}
         onDelete={(uuid, name) => setToDelete({ uuid, name })}
       />
     )
@@ -106,7 +106,7 @@ const IndexPage: React.FC<PageProps> = ({ location }) => {
 
       <SwitchModal
         uuid={open && config?.switchesV2[open.uuid] ? open.uuid : undefined}
-        startEditing={open?.edit}
+        startOnButtons={open?.buttons}
         areas={areas}
         onClose={() => setOpen(undefined)}
       />
@@ -123,8 +123,8 @@ const IndexPage: React.FC<PageProps> = ({ location }) => {
               [uuid]: { uuid, name, layoutVersion, buttons: {}, flipped: false },
             },
           })
-          // Straight into edit mode so the new switch can be set up
-          setOpen({ uuid, edit: true })
+          // Straight to the button editor so the new switch can be set up
+          setOpen({ uuid, buttons: true })
         }}
       />
     </PageShell>

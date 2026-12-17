@@ -7,9 +7,7 @@ import Typography from '@mui/material/Typography';
 import ColorPicker from '../inputs/color-picker';
 import ButtonIcon from '../inputs/button-icon';
 import ExecutablePicker from '../inputs/executable-picker';
-import AreaPicker from '../inputs/area-picker';
-import { DefaultApi, Config, Area } from '../../api';
-import NameInput from './name-input';
+import { DefaultApi, Config } from '../../api';
 import { ButtonsByLayout } from '../../api/convenience';
 import SwitchLayout from '../switch/switch-layout';
 import { getGeometry } from '../switch/geometry';
@@ -38,8 +36,7 @@ const styles: { [key: string]: React.CSSProperties } = {
 
 export type LayoutEditorProps = {
     api: DefaultApi,
-    areas?: Area[],
-    config?: Config,
+        config?: Config,
     currentUuid?: string,
     onUpdate: (latestConfig: Config) => Promise<void>,
 }
@@ -66,15 +63,13 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
 
     const layoutVersion = currentSwitch.layoutVersion
 
-    // Saves the config with `next` in place of the current switch. Edits other than renaming
-    // mutate currentSwitch in place; a rename passes a copy, so a rejected name (they must be
-    // unique) is never left in the shared config.
-    const onUpdate = async (next: typeof currentSwitch = currentSwitch) => {
+    // Reports the config with the (mutated in place) current switch
+    const onUpdate = async () => {
       return props.onUpdate({
         ...props.config,
         switchesV2: {
           ...(props.config?.switchesV2 ?? {}),
-          [next.uuid]: next,
+          [currentSwitch.uuid]: currentSwitch,
         }
       })
     }
@@ -178,21 +173,6 @@ const LayoutEditor: React.FC<LayoutEditorProps> = props => {
             />
           )}
           <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 400px', minWidth: 0, maxWidth: '100%' }}>
-            <Typography variant="caption" component="div" color="text.secondary" style={{ ...styles.caption, fontWeight: 'bold' }}>Switch</Typography>
-            {row('name', 'Name', <NameInput
-              value={currentSwitch.name}
-              onCommit={name => onUpdate({ ...currentSwitch, name })}
-            />)}
-            {row('layout', 'Layout', <Typography variant="body2" color="text.secondary">{layoutVersion}</Typography>)}
-            {row('uuid', 'Device id', <Typography variant="body2" color="text.secondary">{currentSwitch.uuid}</Typography>)}
-            {row('area', 'Area', <AreaPicker
-              areas={props.areas}
-              value={currentSwitch.areaId}
-              onChange={areaId => {
-                currentSwitch.areaId = areaId
-                return onUpdate()
-              }}
-            />)}
             {canFlip
               ? <>
               {
