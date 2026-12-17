@@ -21,6 +21,7 @@ import (
 	"github.com/pop-switches/homeassistant-addon/smart-switches/homeassistant"
 	hamocks "github.com/pop-switches/homeassistant-addon/smart-switches/homeassistant/mocks"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/model"
+	otamocks "github.com/pop-switches/homeassistant-addon/smart-switches/ota/mocks"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/store"
 	storemocks "github.com/pop-switches/homeassistant-addon/smart-switches/store/mocks"
 )
@@ -33,6 +34,7 @@ type serverHarness struct {
 	MockHA       *hamocks.MockAPI
 	MockStore    *storemocks.MockStore
 	MockReleases *fwmocks.MockSource
+	MockUpdater  *otamocks.MockUpdater
 	API          humatest.TestAPI
 }
 
@@ -43,12 +45,14 @@ func newServerHarness(t *testing.T) *serverHarness {
 	mockHA := hamocks.NewMockAPI(t)
 	mockStore := storemocks.NewMockStore(t)
 	mockReleases := fwmocks.NewMockSource(t)
+	mockUpdater := otamocks.NewMockUpdater(t)
 
 	return &serverHarness{
-		server:       &server{ha: mockHA, store: mockStore, releases: mockReleases},
+		server:       &server{ha: mockHA, store: mockStore, releases: mockReleases, updater: mockUpdater},
 		MockHA:       mockHA,
 		MockStore:    mockStore,
 		MockReleases: mockReleases,
+		MockUpdater:  mockUpdater,
 		API:          api,
 	}
 }

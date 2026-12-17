@@ -20,7 +20,9 @@ import { PingResponseBody } from '../models/PingResponseBody';
 import { PostHeartbeatRequestBody } from '../models/PostHeartbeatRequestBody';
 import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
+import { StartUpdateRequestBody } from '../models/StartUpdateRequestBody';
 import { SwitchV2 } from '../models/SwitchV2';
+import { UpdateJobView } from '../models/UpdateJobView';
 
 import { ObservableDefaultApi } from "./ObservableAPI";
 import { DefaultApiRequestFactory, DefaultApiResponseProcessor} from "../apis/DefaultApi";
@@ -37,6 +39,16 @@ export interface DefaultApiGetDeviceRequest {
      * Defaults to: undefined
      * @type string
      * @memberof DefaultApigetDevice
+     */
+    id: string
+}
+
+export interface DefaultApiGetDeviceUpdateRequest {
+    /**
+     * Device id, case-insensitive
+     * Defaults to: undefined
+     * @type string
+     * @memberof DefaultApigetDeviceUpdate
      */
     id: string
 }
@@ -115,6 +127,22 @@ export interface DefaultApiPutConfigRequest {
     Config: Config
 }
 
+export interface DefaultApiStartDeviceUpdateRequest {
+    /**
+     * Device id, case-insensitive
+     * Defaults to: undefined
+     * @type string
+     * @memberof DefaultApistartDeviceUpdate
+     */
+    id: string
+    /**
+     * 
+     * @type StartUpdateRequestBody
+     * @memberof DefaultApistartDeviceUpdate
+     */
+    StartUpdateRequestBody: StartUpdateRequestBody
+}
+
 export class ObjectDefaultApi {
     private api: ObservableDefaultApi
 
@@ -168,6 +196,24 @@ export class ObjectDefaultApi {
      */
     public getDevice(param: DefaultApiGetDeviceRequest, options?: ConfigurationOptions): Promise<DeviceView> {
         return this.api.getDevice(param.id,  options).toPromise();
+    }
+
+    /**
+     * Updates are kept in memory: after an add-on restart no update is known.
+     * Get the progress of a device\'s latest update
+     * @param param the request object
+     */
+    public getDeviceUpdateWithHttpInfo(param: DefaultApiGetDeviceUpdateRequest, options?: ConfigurationOptions): Promise<HttpInfo<UpdateJobView>> {
+        return this.api.getDeviceUpdateWithHttpInfo(param.id,  options).toPromise();
+    }
+
+    /**
+     * Updates are kept in memory: after an add-on restart no update is known.
+     * Get the progress of a device\'s latest update
+     * @param param the request object
+     */
+    public getDeviceUpdate(param: DefaultApiGetDeviceUpdateRequest, options?: ConfigurationOptions): Promise<UpdateJobView> {
+        return this.api.getDeviceUpdate(param.id,  options).toPromise();
     }
 
     /**
@@ -358,6 +404,24 @@ export class ObjectDefaultApi {
      */
     public putConfig(param: DefaultApiPutConfigRequest, options?: ConfigurationOptions): Promise<Config> {
         return this.api.putConfig(param.Config,  options).toPromise();
+    }
+
+    /**
+     * Pushes the latest firmware release to the device over the LAN. One update runs at a time. Poll GET on the same path for progress.
+     * Update a device\'s firmware
+     * @param param the request object
+     */
+    public startDeviceUpdateWithHttpInfo(param: DefaultApiStartDeviceUpdateRequest, options?: ConfigurationOptions): Promise<HttpInfo<UpdateJobView>> {
+        return this.api.startDeviceUpdateWithHttpInfo(param.id, param.StartUpdateRequestBody,  options).toPromise();
+    }
+
+    /**
+     * Pushes the latest firmware release to the device over the LAN. One update runs at a time. Poll GET on the same path for progress.
+     * Update a device\'s firmware
+     * @param param the request object
+     */
+    public startDeviceUpdate(param: DefaultApiStartDeviceUpdateRequest, options?: ConfigurationOptions): Promise<UpdateJobView> {
+        return this.api.startDeviceUpdate(param.id, param.StartUpdateRequestBody,  options).toPromise();
     }
 
 }

@@ -21,7 +21,9 @@ import { PingResponseBody } from '../models/PingResponseBody';
 import { PostHeartbeatRequestBody } from '../models/PostHeartbeatRequestBody';
 import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
+import { StartUpdateRequestBody } from '../models/StartUpdateRequestBody';
 import { SwitchV2 } from '../models/SwitchV2';
+import { UpdateJobView } from '../models/UpdateJobView';
 
 import { DefaultApiRequestFactory, DefaultApiResponseProcessor} from "../apis/DefaultApi";
 export class ObservableDefaultApi {
@@ -129,6 +131,40 @@ export class ObservableDefaultApi {
      */
     public getDevice(id: string, _options?: ConfigurationOptions): Observable<DeviceView> {
         return this.getDeviceWithHttpInfo(id, _options).pipe(map((apiResponse: HttpInfo<DeviceView>) => apiResponse.data));
+    }
+
+    /**
+     * Updates are kept in memory: after an add-on restart no update is known.
+     * Get the progress of a device\'s latest update
+     * @param id Device id, case-insensitive
+     */
+    public getDeviceUpdateWithHttpInfo(id: string, _options?: ConfigurationOptions): Observable<HttpInfo<UpdateJobView>> {
+        const _config = mergeConfiguration(this.configuration, _options);
+
+        const requestContextPromise = this.requestFactory.getDeviceUpdate(id, _config);
+        // build promise chain
+        let middlewarePreObservable = from<RequestContext>(requestContextPromise);
+        for (const middleware of _config.middleware) {
+            middlewarePreObservable = middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => middleware.pre(ctx)));
+        }
+
+        return middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => _config.httpApi.send(ctx))).
+            pipe(mergeMap((response: ResponseContext) => {
+                let middlewarePostObservable = of(response);
+                for (const middleware of _config.middleware.reverse()) {
+                    middlewarePostObservable = middlewarePostObservable.pipe(mergeMap((rsp: ResponseContext) => middleware.post(rsp)));
+                }
+                return middlewarePostObservable.pipe(map((rsp: ResponseContext) => this.responseProcessor.getDeviceUpdateWithHttpInfo(rsp)));
+            }));
+    }
+
+    /**
+     * Updates are kept in memory: after an add-on restart no update is known.
+     * Get the progress of a device\'s latest update
+     * @param id Device id, case-insensitive
+     */
+    public getDeviceUpdate(id: string, _options?: ConfigurationOptions): Observable<UpdateJobView> {
+        return this.getDeviceUpdateWithHttpInfo(id, _options).pipe(map((apiResponse: HttpInfo<UpdateJobView>) => apiResponse.data));
     }
 
     /**
@@ -499,6 +535,42 @@ export class ObservableDefaultApi {
      */
     public putConfig(Config: Config, _options?: ConfigurationOptions): Observable<Config> {
         return this.putConfigWithHttpInfo(Config, _options).pipe(map((apiResponse: HttpInfo<Config>) => apiResponse.data));
+    }
+
+    /**
+     * Pushes the latest firmware release to the device over the LAN. One update runs at a time. Poll GET on the same path for progress.
+     * Update a device\'s firmware
+     * @param id Device id, case-insensitive
+     * @param StartUpdateRequestBody
+     */
+    public startDeviceUpdateWithHttpInfo(id: string, StartUpdateRequestBody: StartUpdateRequestBody, _options?: ConfigurationOptions): Observable<HttpInfo<UpdateJobView>> {
+        const _config = mergeConfiguration(this.configuration, _options);
+
+        const requestContextPromise = this.requestFactory.startDeviceUpdate(id, StartUpdateRequestBody, _config);
+        // build promise chain
+        let middlewarePreObservable = from<RequestContext>(requestContextPromise);
+        for (const middleware of _config.middleware) {
+            middlewarePreObservable = middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => middleware.pre(ctx)));
+        }
+
+        return middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => _config.httpApi.send(ctx))).
+            pipe(mergeMap((response: ResponseContext) => {
+                let middlewarePostObservable = of(response);
+                for (const middleware of _config.middleware.reverse()) {
+                    middlewarePostObservable = middlewarePostObservable.pipe(mergeMap((rsp: ResponseContext) => middleware.post(rsp)));
+                }
+                return middlewarePostObservable.pipe(map((rsp: ResponseContext) => this.responseProcessor.startDeviceUpdateWithHttpInfo(rsp)));
+            }));
+    }
+
+    /**
+     * Pushes the latest firmware release to the device over the LAN. One update runs at a time. Poll GET on the same path for progress.
+     * Update a device\'s firmware
+     * @param id Device id, case-insensitive
+     * @param StartUpdateRequestBody
+     */
+    public startDeviceUpdate(id: string, StartUpdateRequestBody: StartUpdateRequestBody, _options?: ConfigurationOptions): Observable<UpdateJobView> {
+        return this.startDeviceUpdateWithHttpInfo(id, StartUpdateRequestBody, _options).pipe(map((apiResponse: HttpInfo<UpdateJobView>) => apiResponse.data));
     }
 
 }

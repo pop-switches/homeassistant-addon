@@ -19,6 +19,7 @@ import (
 	"github.com/pop-switches/homeassistant-addon/smart-switches/firmware"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/homeassistant"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/options"
+	"github.com/pop-switches/homeassistant-addon/smart-switches/ota"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/store"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/util"
 )
@@ -49,8 +50,10 @@ type server struct {
 
 	scripts []string
 
-	// releases knows the latest firmware releases (ARCH-005)
+	// releases knows the latest firmware releases; updater pushes them to
+	// devices (ARCH-005)
 	releases firmware.Source
+	updater  ota.Updater
 
 	// now overrides the clock in tests; nil means time.Now.
 	now func() time.Time
@@ -79,6 +82,7 @@ func (s *server) onStart() {
 		func() string { return opts.GitHubToken },
 	)
 	s.releases = checker
+	s.updater = ota.NewOrchestrator(checker, ota.NewClient(func() string { return opts.OTAKey }))
 
 	// Only detects new releases; nothing is installed without the user
 	go checker.Run(ctx, firmware.DefaultInterval)

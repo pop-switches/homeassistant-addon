@@ -31,7 +31,9 @@ models/PingResponseBody.ts
 models/PostHeartbeatRequestBody.ts
 models/PostMetadataRequestBody.ts
 models/PostPressRequestBody.ts
+models/StartUpdateRequestBody.ts
 models/SwitchV2.ts
+models/UpdateJobView.ts
 models/all.ts
 package.json
 rxjsStub.ts

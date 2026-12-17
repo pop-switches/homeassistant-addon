@@ -9,17 +9,23 @@ import (
 	"strings"
 )
 
-// EnvGitHubToken overrides the option for local development.
-const EnvGitHubToken = "SMART_SWITCHES_GITHUB_TOKEN"
+// Environment overrides for local development
+const (
+	EnvGitHubToken = "SMART_SWITCHES_GITHUB_TOKEN"
+	EnvOTAKey      = "SMART_SWITCHES_OTA_KEY"
+)
 
 type Options struct {
 	// GitHubToken is optional. It raises GitHub's rate limit and is needed
 	// while the firmware repos are private.
 	GitHubToken string `json:"github_token"`
+	// OTAKey is sent as X-OTA-Key to devices. It must match "ota-key" in each
+	// device's config.json; empty sends none.
+	OTAKey string `json:"ota_key"`
 }
 
-// Load reads path. A missing file gives empty options. EnvGitHubToken in the
-// environment overrides the file, for local development.
+// Load reads path. A missing file gives empty options. EnvGitHubToken and
+// EnvOTAKey in the environment override the file, for local development.
 func Load(path string) (Options, error) {
 	var o Options
 
@@ -38,7 +44,12 @@ func Load(path string) (Options, error) {
 		o.GitHubToken = v
 	}
 
+	if v := os.Getenv(EnvOTAKey); v != "" {
+		o.OTAKey = v
+	}
+
 	o.GitHubToken = strings.TrimSpace(o.GitHubToken)
+	o.OTAKey = strings.TrimSpace(o.OTAKey)
 
 	return o, nil
 }
