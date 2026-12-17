@@ -88,6 +88,7 @@ const IndexPage: React.FC<PageProps> = ({ location }) => {
 
       <ConfirmModal
         title="Confirm deletion"
+        supertitle={toDelete?.name}
         body={<>
           {`Are you sure you want to delete ${toDelete?.name}?`}
           <br />

@@ -15,6 +15,11 @@ const theme = createTheme({
     ].join(","),
     button: { textTransform: "none" },
   },
+  // Home Assistant style: fully rounded buttons, large rounded dialogs
+  components: {
+    MuiButton: { styleOverrides: { root: { borderRadius: 9999 } } },
+    MuiDialog: { styleOverrides: { paper: { borderRadius: 28 } } },
+  },
 })
 
 export default theme
