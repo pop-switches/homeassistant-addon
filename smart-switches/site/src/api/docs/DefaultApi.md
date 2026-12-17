@@ -5,13 +5,16 @@ All URIs are relative to *http://localhost*
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**getConfig**](DefaultApi.md#getConfig) | **GET** /api/config | 
+[**getDevice**](DefaultApi.md#getDevice) | **GET** /api/devices/{id} | Get a device
 [**getLayoutDefinitions**](DefaultApi.md#getLayoutDefinitions) | **GET** /api/layout-definitions | Get available layout definitions
 [**getSwitchMetadata**](DefaultApi.md#getSwitchMetadata) | **GET** /api/switches-v2/{uuid}/metadata | Get the latest metadata reported by a switch
 [**getSwitchV2**](DefaultApi.md#getSwitchV2) | **GET** /api/switches-v2/{uuid} | 
 [**listAreas**](DefaultApi.md#listAreas) | **GET** /api/areas | List the areas configured in Home Assistant
+[**listDevices**](DefaultApi.md#listDevices) | **GET** /api/devices | List devices that have sent a heartbeat
 [**listExecutables**](DefaultApi.md#listExecutables) | **GET** /api/executables | 
 [**metadata**](DefaultApi.md#metadata) | **POST** /api/metadata | Report switch metadata
 [**ping**](DefaultApi.md#ping) | **GET** /api/ping | Validate connectivity to the server
+[**postDeviceHeartbeat**](DefaultApi.md#postDeviceHeartbeat) | **POST** /api/devices/heartbeat | Report a device heartbeat
 [**press**](DefaultApi.md#press) | **POST** /api/press | 
 [**putConfig**](DefaultApi.md#putConfig) | **PUT** /api/config | 
 
@@ -58,6 +61,61 @@ No authorization required
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **200** | OK |  -  |
+**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
+
+# **getDevice**
+> DeviceView getDevice()
+
+
+### Example
+
+
+```typescript
+import { createConfiguration, DefaultApi } from '';
+import type { DefaultApiGetDeviceRequest } from '';
+
+const configuration = createConfiguration();
+const apiInstance = new DefaultApi(configuration);
+
+const request: DefaultApiGetDeviceRequest = {
+    // Device id, case-insensitive
+  id: "E6614103E7A5A437",
+};
+
+const data = await apiInstance.getDevice(request);
+console.log('API called successfully. Returned data:', data);
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **id** | [**string**] | Device id, case-insensitive | defaults to undefined
+
+
+### Return type
+
+**DeviceView**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+**404** | Not Found |  -  |
+**422** | Unprocessable Entity |  -  |
 **500** | Internal Server Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
@@ -265,6 +323,52 @@ No authorization required
 
 [[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
 
+# **listDevices**
+> ListDevicesResponseBody listDevices()
+
+
+### Example
+
+
+```typescript
+import { createConfiguration, DefaultApi } from '';
+
+const configuration = createConfiguration();
+const apiInstance = new DefaultApi(configuration);
+
+const request = {};
+
+const data = await apiInstance.listDevices(request);
+console.log('API called successfully. Returned data:', data);
+```
+
+
+### Parameters
+This endpoint does not need any parameter.
+
+
+### Return type
+
+**ListDevicesResponseBody**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
+
 # **listExecutables**
 > ListExecutablesResponseBody listExecutables()
 
@@ -414,6 +518,75 @@ No authorization required
 |-------------|-------------|------------------|
 **200** | OK |  -  |
 **0** | Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
+
+# **postDeviceHeartbeat**
+> void postDeviceHeartbeat(PostHeartbeatRequestBody)
+
+Sent by switch firmware on boot, every ~5 minutes and after an update. Records the device by its id; the device need not be configured as a switch. A 200 also confirms a freshly installed update on the device.
+
+### Example
+
+
+```typescript
+import { createConfiguration, DefaultApi } from '';
+import type { DefaultApiPostDeviceHeartbeatRequest } from '';
+
+const configuration = createConfiguration();
+const apiInstance = new DefaultApi(configuration);
+
+const request: DefaultApiPostDeviceHeartbeatRequest = {
+  
+  PostHeartbeatRequestBody: {
+    device_id: "device_id_example",
+    free_mem: 1,
+    ip: "ip_example",
+    last_boot_reason: "last_boot_reason_example",
+    layout: "layout_example",
+    mac: "mac_example",
+    micropython_version: "micropython_version_example",
+    name: "name_example",
+    ota_capable: true,
+    rssi: 1,
+    uptime_s: 0,
+    version: "version_example",
+  },
+};
+
+const data = await apiInstance.postDeviceHeartbeat(request);
+console.log('API called successfully. Returned data:', data);
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **PostHeartbeatRequestBody** | **PostHeartbeatRequestBody**|  |
+
+
+### Return type
+
+**void**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/problem+json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+**400** | Bad Request |  -  |
+**422** | Unprocessable Entity |  -  |
+**500** | Internal Server Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
 

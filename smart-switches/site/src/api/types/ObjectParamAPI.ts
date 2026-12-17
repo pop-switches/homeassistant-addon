@@ -5,14 +5,17 @@ import type { Middleware } from '../middleware';
 import { Area } from '../models/Area';
 import { Command } from '../models/Command';
 import { Config } from '../models/Config';
+import { DeviceView } from '../models/DeviceView';
 import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
 import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
+import { ListDevicesResponseBody } from '../models/ListDevicesResponseBody';
 import { ListExecutablesResponseBody } from '../models/ListExecutablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
+import { PostHeartbeatRequestBody } from '../models/PostHeartbeatRequestBody';
 import { PostMetadataRequestBody } from '../models/PostMetadataRequestBody';
 import { PostPressRequestBody } from '../models/PostPressRequestBody';
 import { SwitchV2 } from '../models/SwitchV2';
@@ -21,6 +24,16 @@ import { ObservableDefaultApi } from "./ObservableAPI";
 import { DefaultApiRequestFactory, DefaultApiResponseProcessor} from "../apis/DefaultApi";
 
 export interface DefaultApiGetConfigRequest {
+}
+
+export interface DefaultApiGetDeviceRequest {
+    /**
+     * Device id, case-insensitive
+     * Defaults to: undefined
+     * @type string
+     * @memberof DefaultApigetDevice
+     */
+    id: string
 }
 
 export interface DefaultApiGetLayoutDefinitionsRequest {
@@ -49,6 +62,9 @@ export interface DefaultApiGetSwitchV2Request {
 export interface DefaultApiListAreasRequest {
 }
 
+export interface DefaultApiListDevicesRequest {
+}
+
 export interface DefaultApiListExecutablesRequest {
 }
 
@@ -62,6 +78,15 @@ export interface DefaultApiMetadataRequest {
 }
 
 export interface DefaultApiPingRequest {
+}
+
+export interface DefaultApiPostDeviceHeartbeatRequest {
+    /**
+     * 
+     * @type PostHeartbeatRequestBody
+     * @memberof DefaultApipostDeviceHeartbeat
+     */
+    PostHeartbeatRequestBody: PostHeartbeatRequestBody
 }
 
 export interface DefaultApiPressRequest {
@@ -101,6 +126,22 @@ export class ObjectDefaultApi {
      */
     public getConfig(param: DefaultApiGetConfigRequest = {}, options?: ConfigurationOptions): Promise<Config> {
         return this.api.getConfig( options).toPromise();
+    }
+
+    /**
+     * Get a device
+     * @param param the request object
+     */
+    public getDeviceWithHttpInfo(param: DefaultApiGetDeviceRequest, options?: ConfigurationOptions): Promise<HttpInfo<DeviceView>> {
+        return this.api.getDeviceWithHttpInfo(param.id,  options).toPromise();
+    }
+
+    /**
+     * Get a device
+     * @param param the request object
+     */
+    public getDevice(param: DefaultApiGetDeviceRequest, options?: ConfigurationOptions): Promise<DeviceView> {
+        return this.api.getDevice(param.id,  options).toPromise();
     }
 
     /**
@@ -168,6 +209,22 @@ export class ObjectDefaultApi {
     }
 
     /**
+     * List devices that have sent a heartbeat
+     * @param param the request object
+     */
+    public listDevicesWithHttpInfo(param: DefaultApiListDevicesRequest = {}, options?: ConfigurationOptions): Promise<HttpInfo<ListDevicesResponseBody>> {
+        return this.api.listDevicesWithHttpInfo( options).toPromise();
+    }
+
+    /**
+     * List devices that have sent a heartbeat
+     * @param param the request object
+     */
+    public listDevices(param: DefaultApiListDevicesRequest = {}, options?: ConfigurationOptions): Promise<ListDevicesResponseBody> {
+        return this.api.listDevices( options).toPromise();
+    }
+
+    /**
      * @param param the request object
      */
     public listExecutablesWithHttpInfo(param: DefaultApiListExecutablesRequest = {}, options?: ConfigurationOptions): Promise<HttpInfo<ListExecutablesResponseBody>> {
@@ -213,6 +270,24 @@ export class ObjectDefaultApi {
      */
     public ping(param: DefaultApiPingRequest = {}, options?: ConfigurationOptions): Promise<PingResponseBody> {
         return this.api.ping( options).toPromise();
+    }
+
+    /**
+     * Sent by switch firmware on boot, every ~5 minutes and after an update. Records the device by its id; the device need not be configured as a switch. A 200 also confirms a freshly installed update on the device.
+     * Report a device heartbeat
+     * @param param the request object
+     */
+    public postDeviceHeartbeatWithHttpInfo(param: DefaultApiPostDeviceHeartbeatRequest, options?: ConfigurationOptions): Promise<HttpInfo<void>> {
+        return this.api.postDeviceHeartbeatWithHttpInfo(param.PostHeartbeatRequestBody,  options).toPromise();
+    }
+
+    /**
+     * Sent by switch firmware on boot, every ~5 minutes and after an update. Records the device by its id; the device need not be configured as a switch. A 200 also confirms a freshly installed update on the device.
+     * Report a device heartbeat
+     * @param param the request object
+     */
+    public postDeviceHeartbeat(param: DefaultApiPostDeviceHeartbeatRequest, options?: ConfigurationOptions): Promise<void> {
+        return this.api.postDeviceHeartbeat(param.PostHeartbeatRequestBody,  options).toPromise();
     }
 
     /**

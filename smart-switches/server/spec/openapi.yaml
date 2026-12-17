@@ -54,6 +54,70 @@ components:
       required:
         - switchesV2
       type: object
+    DeviceView:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/api/schemas/DeviceView.json
+          format: uri
+          readOnly: true
+          type: string
+        deviceId:
+          examples:
+            - E6614103E7A5A437
+          type: string
+        freeMem:
+          format: int64
+          type: integer
+        ip:
+          type: string
+        lastBootReason:
+          type: string
+        lastSeen:
+          format: date-time
+          type: string
+        layout:
+          type: string
+        mac:
+          type: string
+        micropythonVersion:
+          type: string
+        name:
+          description: Name configured on the device
+          type: string
+        online:
+          description: False after 3 missed heartbeats
+          type: boolean
+        otaCapable:
+          type: boolean
+        rssi:
+          format: int64
+          type: integer
+        switchName:
+          type: string
+        switchUuid:
+          description: The configured switch this device is; unset for an unclaimed device
+          type: string
+        uptimeS:
+          format: int64
+          type: integer
+        version:
+          description: Installed firmware version
+          type: string
+      required:
+        - deviceId
+        - name
+        - layout
+        - version
+        - ip
+        - uptimeS
+        - otaCapable
+        - lastBootReason
+        - lastSeen
+        - online
+      type: object
     ErrorDetail:
       additionalProperties: false
       properties:
@@ -187,6 +251,25 @@ components:
       required:
         - areas
       type: object
+    ListDevicesResponseBody:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/api/schemas/ListDevicesResponseBody.json
+          format: uri
+          readOnly: true
+          type: string
+        devices:
+          items:
+            $ref: '#/components/schemas/DeviceView'
+          type:
+            - array
+            - "null"
+      required:
+        - devices
+      type: object
     ListExecutablesResponseBody:
       additionalProperties: false
       properties:
@@ -221,6 +304,81 @@ components:
           type: string
       required:
         - message
+      type: object
+    PostHeartbeatRequestBody:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/api/schemas/PostHeartbeatRequestBody.json
+          format: uri
+          readOnly: true
+          type: string
+        device_id:
+          description: Uppercase hex of machine.unique_id(); the same value as a switch's uuid
+          examples:
+            - E6614103E7A5A437
+          minLength: 1
+          type: string
+        free_mem:
+          description: Free heap in bytes
+          format: int64
+          type: integer
+        ip:
+          description: Device's IP address; the TCP source address is used when missing
+          examples:
+            - 192.168.1.40
+          type: string
+        last_boot_reason:
+          description: power, ota, rollback or watchdog
+          examples:
+            - ota
+          type: string
+        layout:
+          description: Layout key of the device; picks the firmware repo
+          examples:
+            - v8
+          type: string
+        mac:
+          examples:
+            - 28:CD:C1:00:00:01
+          type: string
+        micropython_version:
+          examples:
+            - 1.24.1
+          type: string
+        name:
+          description: Name configured on the device
+          examples:
+            - living-room
+          type: string
+        ota_capable:
+          description: Whether the device serves the /ota/* endpoints
+          type: boolean
+        rssi:
+          description: WiFi signal strength in dBm
+          examples:
+            - -61
+          format: int64
+          type: integer
+        uptime_s:
+          description: Seconds since boot
+          format: int64
+          minimum: 0
+          type: integer
+        version:
+          description: Installed firmware version
+          examples:
+            - v1.2.3
+          type: string
+      required:
+        - device_id
+        - name
+        - layout
+        - version
+        - uptime_s
+        - ota_capable
       type: object
     PostMetadataRequestBody:
       additionalProperties: false
@@ -391,6 +549,95 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorModel'
           description: Internal Server Error
+  /api/devices:
+    get:
+      operationId: list-devices
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDevicesResponseBody'
+          description: OK
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Internal Server Error
+      summary: List devices that have sent a heartbeat
+  /api/devices/heartbeat:
+    post:
+      description: Sent by switch firmware on boot, every ~5 minutes and after an update. Records the device by its id; the device need not be configured as a switch. A 200 also confirms a freshly installed update on the device.
+      operationId: post-device-heartbeat
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostHeartbeatRequestBody'
+        required: true
+      responses:
+        "200":
+          description: OK
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Bad Request
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Internal Server Error
+      summary: Report a device heartbeat
+  /api/devices/{id}:
+    get:
+      operationId: get-device
+      parameters:
+        - description: Device id, case-insensitive
+          example: E6614103E7A5A437
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Device id, case-insensitive
+            examples:
+              - E6614103E7A5A437
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceView'
+          description: OK
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Not Found
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Internal Server Error
+      summary: Get a device
   /api/executables:
     get:
       operationId: list-executables
