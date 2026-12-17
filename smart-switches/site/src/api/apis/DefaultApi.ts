@@ -11,6 +11,7 @@ import {SecurityAuthentication} from '../auth/auth';
 import { Config } from '../models/Config';
 import { DeviceView } from '../models/DeviceView';
 import { ErrorModel } from '../models/ErrorModel';
+import { FirmwareReleasesResponseBody } from '../models/FirmwareReleasesResponseBody';
 import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
@@ -26,6 +27,30 @@ import { SwitchV2 } from '../models/SwitchV2';
  * no description
  */
 export class DefaultApiRequestFactory extends BaseAPIRequestFactory {
+
+    /**
+     * Never installs anything. Failures are reported per repo in lastError.
+     * Check GitHub for new firmware releases now
+     */
+    public async checkFirmware(_options?: Configuration): Promise<RequestContext> {
+        let _config = _options || this.configuration;
+
+        // Path Params
+        const localVarPath = '/api/firmware/check';
+
+        // Make Request Context
+        const requestContext = _config.baseServer.makeRequestContext(localVarPath, HttpMethod.POST);
+        requestContext.setHeaderParam("Accept", "application/json, */*;q=0.8")
+
+
+        
+        const defaultAuth: SecurityAuthentication | undefined = _config?.authMethods?.default
+        if (defaultAuth?.applySecurityAuthentication) {
+            await defaultAuth?.applySecurityAuthentication(requestContext);
+        }
+
+        return requestContext;
+    }
 
     /**
      */
@@ -65,6 +90,29 @@ export class DefaultApiRequestFactory extends BaseAPIRequestFactory {
         // Path Params
         const localVarPath = '/api/devices/{id}'
             .replace('{id}', encodeURIComponent(String(id)));
+
+        // Make Request Context
+        const requestContext = _config.baseServer.makeRequestContext(localVarPath, HttpMethod.GET);
+        requestContext.setHeaderParam("Accept", "application/json, */*;q=0.8")
+
+
+        
+        const defaultAuth: SecurityAuthentication | undefined = _config?.authMethods?.default
+        if (defaultAuth?.applySecurityAuthentication) {
+            await defaultAuth?.applySecurityAuthentication(requestContext);
+        }
+
+        return requestContext;
+    }
+
+    /**
+     * Get the latest known release of each firmware repo
+     */
+    public async getFirmwareReleases(_options?: Configuration): Promise<RequestContext> {
+        let _config = _options || this.configuration;
+
+        // Path Params
+        const localVarPath = '/api/firmware/releases';
 
         // Make Request Context
         const requestContext = _config.baseServer.makeRequestContext(localVarPath, HttpMethod.GET);
@@ -428,6 +476,42 @@ export class DefaultApiResponseProcessor {
      * Unwraps the actual response sent by the server from the response context and deserializes the response content
      * to the expected objects
      *
+     * @params response Response returned by the server for a request to checkFirmware
+     * @throws ApiException if the response code was not in [200, 299]
+     */
+     public async checkFirmwareWithHttpInfo(response: ResponseContext): Promise<HttpInfo<FirmwareReleasesResponseBody >> {
+        const contentType = ObjectSerializer.normalizeMediaType(response.headers["content-type"]);
+        if (isCodeInRange("200", response.httpStatusCode)) {
+            const body: FirmwareReleasesResponseBody = ObjectSerializer.deserialize(
+                ObjectSerializer.parse(await response.body.text(), contentType),
+                "FirmwareReleasesResponseBody", ""
+            ) as FirmwareReleasesResponseBody;
+            return new HttpInfo(response.httpStatusCode, response.headers, response.body, body);
+        }
+        if (isCodeInRange("0", response.httpStatusCode)) {
+            const body: ErrorModel = ObjectSerializer.deserialize(
+                ObjectSerializer.parse(await response.body.text(), contentType),
+                "ErrorModel", ""
+            ) as ErrorModel;
+            throw new ApiException<ErrorModel>(response.httpStatusCode, "Error", body, response.headers);
+        }
+
+        // Work around for missing responses in specification, e.g. for petstore.yaml
+        if (response.httpStatusCode >= 200 && response.httpStatusCode <= 299) {
+            const body: FirmwareReleasesResponseBody = ObjectSerializer.deserialize(
+                ObjectSerializer.parse(await response.body.text(), contentType),
+                "FirmwareReleasesResponseBody", ""
+            ) as FirmwareReleasesResponseBody;
+            return new HttpInfo(response.httpStatusCode, response.headers, response.body, body);
+        }
+
+        throw new ApiException<string | Blob | undefined>(response.httpStatusCode, "Unknown API Status Code!", await response.getBodyAsAny(), response.headers);
+    }
+
+    /**
+     * Unwraps the actual response sent by the server from the response context and deserializes the response content
+     * to the expected objects
+     *
      * @params response Response returned by the server for a request to getConfig
      * @throws ApiException if the response code was not in [200, 299]
      */
@@ -504,6 +588,42 @@ export class DefaultApiResponseProcessor {
                 ObjectSerializer.parse(await response.body.text(), contentType),
                 "DeviceView", ""
             ) as DeviceView;
+            return new HttpInfo(response.httpStatusCode, response.headers, response.body, body);
+        }
+
+        throw new ApiException<string | Blob | undefined>(response.httpStatusCode, "Unknown API Status Code!", await response.getBodyAsAny(), response.headers);
+    }
+
+    /**
+     * Unwraps the actual response sent by the server from the response context and deserializes the response content
+     * to the expected objects
+     *
+     * @params response Response returned by the server for a request to getFirmwareReleases
+     * @throws ApiException if the response code was not in [200, 299]
+     */
+     public async getFirmwareReleasesWithHttpInfo(response: ResponseContext): Promise<HttpInfo<FirmwareReleasesResponseBody >> {
+        const contentType = ObjectSerializer.normalizeMediaType(response.headers["content-type"]);
+        if (isCodeInRange("200", response.httpStatusCode)) {
+            const body: FirmwareReleasesResponseBody = ObjectSerializer.deserialize(
+                ObjectSerializer.parse(await response.body.text(), contentType),
+                "FirmwareReleasesResponseBody", ""
+            ) as FirmwareReleasesResponseBody;
+            return new HttpInfo(response.httpStatusCode, response.headers, response.body, body);
+        }
+        if (isCodeInRange("0", response.httpStatusCode)) {
+            const body: ErrorModel = ObjectSerializer.deserialize(
+                ObjectSerializer.parse(await response.body.text(), contentType),
+                "ErrorModel", ""
+            ) as ErrorModel;
+            throw new ApiException<ErrorModel>(response.httpStatusCode, "Error", body, response.headers);
+        }
+
+        // Work around for missing responses in specification, e.g. for petstore.yaml
+        if (response.httpStatusCode >= 200 && response.httpStatusCode <= 299) {
+            const body: FirmwareReleasesResponseBody = ObjectSerializer.deserialize(
+                ObjectSerializer.parse(await response.body.text(), contentType),
+                "FirmwareReleasesResponseBody", ""
+            ) as FirmwareReleasesResponseBody;
             return new HttpInfo(response.httpStatusCode, response.headers, response.body, body);
         }
 

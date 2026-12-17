@@ -22,6 +22,10 @@ export class DeviceView {
     'ip': string;
     'lastBootReason': string;
     'lastSeen': Date;
+    /**
+    * Latest release of the device\'s firmware repo, if known
+    */
+    'latestVersion'?: string;
     'layout': string;
     'mac'?: string;
     'micropythonVersion'?: string;
@@ -34,12 +38,20 @@ export class DeviceView {
     */
     'online': boolean;
     'otaCapable': boolean;
+    /**
+    * Firmware repo for the device\'s layout
+    */
+    'repo': string;
     'rssi'?: number;
     'switchName'?: string;
     /**
     * The configured switch this device is; unset for an unclaimed device
     */
     'switchUuid'?: string;
+    /**
+    * Unset when either version is unknown
+    */
+    'updateAvailable'?: boolean;
     'uptimeS': number;
     /**
     * Installed firmware version
@@ -88,6 +100,12 @@ export class DeviceView {
             "format": "date-time"
         },
         {
+            "name": "latestVersion",
+            "baseName": "latestVersion",
+            "type": "string",
+            "format": ""
+        },
+        {
             "name": "layout",
             "baseName": "layout",
             "type": "string",
@@ -124,6 +142,12 @@ export class DeviceView {
             "format": ""
         },
         {
+            "name": "repo",
+            "baseName": "repo",
+            "type": "string",
+            "format": ""
+        },
+        {
             "name": "rssi",
             "baseName": "rssi",
             "type": "number",
@@ -139,6 +163,12 @@ export class DeviceView {
             "name": "switchUuid",
             "baseName": "switchUuid",
             "type": "string",
+            "format": ""
+        },
+        {
+            "name": "updateAvailable",
+            "baseName": "updateAvailable",
+            "type": "boolean",
             "format": ""
         },
         {

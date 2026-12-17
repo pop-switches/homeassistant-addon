@@ -5,6 +5,8 @@ export * from '../models/DeviceView';
 export * from '../models/ErrorDetail';
 export * from '../models/ErrorModel';
 export * from '../models/Executable';
+export * from '../models/FirmwareReleaseView';
+export * from '../models/FirmwareReleasesResponseBody';
 export * from '../models/GetSwitchMetadataResponseBody';
 export * from '../models/LayoutDefinition';
 export * from '../models/ListAreasResponseBody';
@@ -23,6 +25,8 @@ import { DeviceView } from '../models/DeviceView';
 import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
+import { FirmwareReleaseView } from '../models/FirmwareReleaseView';
+import { FirmwareReleasesResponseBody } from '../models/FirmwareReleasesResponseBody';
 import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
@@ -57,6 +61,8 @@ let typeMap: {[index: string]: any} = {
     "ErrorDetail": ErrorDetail,
     "ErrorModel": ErrorModel,
     "Executable": Executable,
+    "FirmwareReleaseView": FirmwareReleaseView,
+    "FirmwareReleasesResponseBody": FirmwareReleasesResponseBody,
     "GetSwitchMetadataResponseBody": GetSwitchMetadataResponseBody,
     "LayoutDefinition": LayoutDefinition,
     "ListAreasResponseBody": ListAreasResponseBody,

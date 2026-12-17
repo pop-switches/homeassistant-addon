@@ -19,6 +19,8 @@ models/DeviceView.ts
 models/ErrorDetail.ts
 models/ErrorModel.ts
 models/Executable.ts
+models/FirmwareReleaseView.ts
+models/FirmwareReleasesResponseBody.ts
 models/GetSwitchMetadataResponseBody.ts
 models/LayoutDefinition.ts
 models/ListAreasResponseBody.ts

@@ -9,6 +9,8 @@ import { DeviceView } from '../models/DeviceView';
 import { ErrorDetail } from '../models/ErrorDetail';
 import { ErrorModel } from '../models/ErrorModel';
 import { Executable } from '../models/Executable';
+import { FirmwareReleaseView } from '../models/FirmwareReleaseView';
+import { FirmwareReleasesResponseBody } from '../models/FirmwareReleasesResponseBody';
 import { GetSwitchMetadataResponseBody } from '../models/GetSwitchMetadataResponseBody';
 import { LayoutDefinition } from '../models/LayoutDefinition';
 import { ListAreasResponseBody } from '../models/ListAreasResponseBody';
@@ -31,6 +33,26 @@ export class PromiseDefaultApi {
         responseProcessor?: DefaultApiResponseProcessor
     ) {
         this.api = new ObservableDefaultApi(configuration, requestFactory, responseProcessor);
+    }
+
+    /**
+     * Never installs anything. Failures are reported per repo in lastError.
+     * Check GitHub for new firmware releases now
+     */
+    public checkFirmwareWithHttpInfo(_options?: PromiseConfigurationOptions): Promise<HttpInfo<FirmwareReleasesResponseBody>> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.checkFirmwareWithHttpInfo(observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * Never installs anything. Failures are reported per repo in lastError.
+     * Check GitHub for new firmware releases now
+     */
+    public checkFirmware(_options?: PromiseConfigurationOptions): Promise<FirmwareReleasesResponseBody> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.checkFirmware(observableOptions);
+        return result.toPromise();
     }
 
     /**
@@ -66,6 +88,24 @@ export class PromiseDefaultApi {
     public getDevice(id: string, _options?: PromiseConfigurationOptions): Promise<DeviceView> {
         const observableOptions = wrapOptions(_options);
         const result = this.api.getDevice(id, observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * Get the latest known release of each firmware repo
+     */
+    public getFirmwareReleasesWithHttpInfo(_options?: PromiseConfigurationOptions): Promise<HttpInfo<FirmwareReleasesResponseBody>> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.getFirmwareReleasesWithHttpInfo(observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * Get the latest known release of each firmware repo
+     */
+    public getFirmwareReleases(_options?: PromiseConfigurationOptions): Promise<FirmwareReleasesResponseBody> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.getFirmwareReleases(observableOptions);
         return result.toPromise();
     }
 

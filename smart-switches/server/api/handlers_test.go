@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/pop-switches/homeassistant-addon/smart-switches/config"
+	fwmocks "github.com/pop-switches/homeassistant-addon/smart-switches/firmware/mocks"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/homeassistant"
 	hamocks "github.com/pop-switches/homeassistant-addon/smart-switches/homeassistant/mocks"
 	"github.com/pop-switches/homeassistant-addon/smart-switches/model"
@@ -29,9 +30,10 @@ import (
 type serverHarness struct {
 	*server
 
-	MockHA    *hamocks.MockAPI
-	MockStore *storemocks.MockStore
-	API       humatest.TestAPI
+	MockHA       *hamocks.MockAPI
+	MockStore    *storemocks.MockStore
+	MockReleases *fwmocks.MockSource
+	API          humatest.TestAPI
 }
 
 func newServerHarness(t *testing.T) *serverHarness {
@@ -40,12 +42,14 @@ func newServerHarness(t *testing.T) *serverHarness {
 	_, api := humatest.New(t)
 	mockHA := hamocks.NewMockAPI(t)
 	mockStore := storemocks.NewMockStore(t)
+	mockReleases := fwmocks.NewMockSource(t)
 
 	return &serverHarness{
-		server:    &server{ha: mockHA, store: mockStore},
-		MockHA:    mockHA,
-		MockStore: mockStore,
-		API:       api,
+		server:       &server{ha: mockHA, store: mockStore, releases: mockReleases},
+		MockHA:       mockHA,
+		MockStore:    mockStore,
+		MockReleases: mockReleases,
+		API:          api,
 	}
 }
 
