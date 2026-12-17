@@ -1,14 +1,13 @@
 import Button from "@mui/material/Button"
-import Dialog from "@mui/material/Dialog"
-import DialogActions from "@mui/material/DialogActions"
-import DialogContent from "@mui/material/DialogContent"
 import DialogContentText from "@mui/material/DialogContentText"
-import DialogTitle from "@mui/material/DialogTitle"
 import React from "react"
+
+import HaDialog from "./ha-dialog"
 
 export type ConfirmProps = {
     body: React.ReactNode,
     title: string,
+    supertitle?: string,
     open: boolean,
     onOk: () => Promise<void>,
     onCancel: () => void,
@@ -38,21 +37,14 @@ const ConfirmModal: React.FC<ConfirmProps> = props => {
     }
 
     return (
-        <Dialog
+        <HaDialog
             open={props.open}
-            maxWidth="xs"
-            fullWidth
             role="alertdialog"
-            onClose={() => { if (!loading) props.onCancel() }}
-        >
-            <DialogTitle>{props.title}</DialogTitle>
-            <DialogContent>
-                <DialogContentText>{props.body}</DialogContentText>
-            </DialogContent>
-            <DialogActions>
-                <Button color="inherit" disabled={loading} onClick={props.onCancel}>
-                    Cancel
-                </Button>
+            title={props.title}
+            supertitle={props.supertitle}
+            busy={loading}
+            onClose={props.onCancel}
+            actions={<>
                 <Button
                     variant="contained"
                     color={props.okColor === 'error' ? 'error' : 'primary'}
@@ -61,8 +53,10 @@ const ConfirmModal: React.FC<ConfirmProps> = props => {
                 >
                     {props.okText ?? 'OK'}
                 </Button>
-            </DialogActions>
-        </Dialog>
+            </>}
+        >
+            <DialogContentText>{props.body}</DialogContentText>
+        </HaDialog>
     )
 }
 
