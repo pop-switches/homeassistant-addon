@@ -27,7 +27,6 @@ const AreaPicker: React.FC<AreaPickerProps> = ({ areas, value, label, labelId, o
 
   return (
     <Select
-      size="small"
       label={label}
       labelId={labelId}
       value={value || NONE}

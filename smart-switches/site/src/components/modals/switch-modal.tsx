@@ -137,25 +137,34 @@ const SwitchModal: React.FC<SwitchModalProps> = ({ uuid, startOnButtons, areas, 
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
           <TextField
             label="Name"
-            size="small"
+            variant="filled"
             value={sw.name}
             error={sw.name.trim() === ""}
             slotProps={{ htmlInput: { maxLength: 50 } }}
             onChange={event => setDraft({ ...sw, name: event.target.value })}
           />
-          <FormControl size="small">
+          <FormControl variant="filled">
             <InputLabel id="switch-area-label">Area</InputLabel>
             <AreaPicker
               labelId="switch-area-label"
-              label="Area"
               areas={areas}
               value={sw.areaId}
               onChange={areaId => setDraft({ ...sw, areaId })}
             />
           </FormControl>
-          <TextField label="Device id" size="small" value={sw.uuid} slotProps={{ input: { readOnly: true } }} />
-          <TextField label="Software version" size="small" value={versionText} slotProps={{ input: { readOnly: true } }} />
-          <Button variant="outlined" onClick={() => setView("buttons")}>Edit buttons</Button>
+          <TextField
+            label="Device ID"
+            variant="filled"
+            value={sw.uuid}
+            disabled
+          />
+          <TextField
+            label="Software version"
+            variant="filled"
+            value={versionText}
+            disabled
+          />
+          <Button onClick={() => setView("buttons")}>Edit buttons</Button>
         </Box>
       )}
 
