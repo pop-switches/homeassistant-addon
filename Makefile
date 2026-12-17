@@ -73,11 +73,28 @@ generate-server-sdk:
 		&& mv $(ADDON_ROOT)/site/src/api/package.json.tmp $(ADDON_ROOT)/site/src/api/package.json
 .PHONY: generate-server-sdk
 
-build-site:
+install-site:
+	@TARGET_VERSION=$$(cat $(ADDON_ROOT)/site/.nvmrc); \
+	\
+	if [[ -z "$$TARGET_VERSION" ]]; then \
+		echo "ERROR: .nvmrc file is missing or empty" >&2; \
+		exit 1; \
+	fi; \
+	\
+	if [[ -n "$$NVM_DIR" ]]; then \
+		. "/usr/local/opt/nvm/nvm.sh"; \
+		nvm install "$$TARGET_VERSION"; \
+	fi; \
+	\
+	cd $(ADDON_ROOT)/site; \
+	npm ci
+.PHONY: install-site
+
+build-site: install-site
 	@cd $(ADDON_ROOT)/site && npm run build
 .PHONY: build-site
 
-run-site:
+run-site: install-site
 	@cd $(ADDON_ROOT)/site && npm run develop
 .PHONY: run-site
 
